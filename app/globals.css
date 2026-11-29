@@ -836,3 +836,26 @@ html.op .hdr.is-stuck.is-hidden[data-tone="dark"] .lg-w{display:block!important}
  .hdr.tn.is-stuck[data-tone] .menu-b{color:#fff}
  .hdr.tn.is-stuck img{height:26px}
 }
+
+
+/* round 5: ideas from the reel */
+.fd h1 .pill{font-style:italic;font-weight:400;padding:.02em .3em .06em;margin:0 .04em;border:1px solid rgba(255,255,255,.6);border-radius:999px;background:rgba(255,255,255,.12);white-space:nowrap}
+.mo .fd h1 .pill{animation:pillIn 1.1s var(--ez2) 1.2s backwards}
+@keyframes pillIn{from{background:rgba(255,255,255,0);border-color:rgba(255,255,255,0);letter-spacing:.2em}to{letter-spacing:0}}
+/* key words go from dim to full as the paragraph arrives */
+.fd .hl{background:none;color:inherit;font-weight:600;transition:color .9s var(--ez) .7s}
+.mo .fd-txt p:not(.in) .hl{color:rgba(255,255,255,.35)}
+.fd .hl{position:relative}
+.fd .hl:after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform 1.1s var(--ez2) .9s}
+.fd .fd-txt p.in .hl:after,.fd .fd-txt p:not([data-rv]) .hl:after{transform:scaleX(1)}
+/* oversized ghost word behind the copy */
+.ghost{position:absolute;left:0;right:0;bottom:-.12em;text-align:center;font:600 clamp(110px,21vw,300px)/.8 var(--serif);letter-spacing:.06em;color:rgba(255,255,255,.07);pointer-events:none;user-select:none;-webkit-mask-image:linear-gradient(180deg,#000 30%,transparent 95%);mask-image:linear-gradient(180deg,#000 30%,transparent 95%);z-index:0;overflow:hidden;white-space:nowrap}
+.fd-pn .fd-in{position:relative;z-index:1}
+html.op .ghost{transform:translateY(40px);opacity:0;transition:transform 1.6s var(--ez2) .5s,opacity 1.4s .5s}
+html.op .fd.active .ghost{transform:none;opacity:1}
+/* statue rises into frame when the section arrives */
+html.op #about .fd-img{transition:transform 2.8s var(--ez2)}
+html.op #about:not(.active) .fd-img{transform:translateY(8%) scale(1.22)}
+html.op #about.active .fd-img{transform:none}
+@media(max-width:899px){.ghost{font-size:34vw;bottom:70px}}
+.fd mark.hl{display:inline;padding:0;margin:0;background:none}

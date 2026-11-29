@@ -11,6 +11,13 @@ import { FounderTile, AreaIcon } from '@/components/blocks';
 const Ck = () => (
   <svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12.4" /><path d="M7.5 13.5l4 4 7-8.5" /></svg>
 );
+const KEY = ['full-service law firm', 'enforceable legal solutions', 'will this stand the test of law', 'structured legal institution'];
+const hl = (t) => {
+  const k = KEY.find((x) => t.includes(x));
+  if (!k) return t;
+  const [a, b] = t.split(k);
+  return <>{a}<mark className="hl">{k}</mark>{b}</>;
+};
 const SP = [2, 1, 1, 1, 1, 2, 2, 2];
 const PV = ['f', 'o', 't', 't', 'o', 'f', 'o', 't'];
 const bg = (u, extra = {}) => ({ '--bg': `url(${u})`, ...extra });
@@ -32,7 +39,7 @@ export default function Home() {
               <div className="pillars" aria-hidden="true"><i /><i /><i /><i /><i /></div>
               <div className="fd-in">
                 <p className="eyebrow hx hx1">Advocates &amp; Consultants · Nagpur</p>
-                <div className="hm"><h1 className="hx hx2">Committed to protecting your rights with precision and dedication.</h1></div>
+                <div className="hm"><h1 className="hx hx2">Committed to protecting your <em className="pill">rights</em> with precision and dedication.</h1></div>
                 <div className="fd-btns hx hx3">
                   <Btn href="/practice-areas" className="btn btn-w">Practice areas</Btn>
                   <Btn href="/contact" className="btn btn-ow">Contact the office</Btn>
@@ -63,10 +70,10 @@ export default function Home() {
           {/* WHO WE ARE */}
           <section className="fd fd-half fd-r" id="about" data-tone="light" data-tone-m="dark" data-ch="Who we are" style={bg('/images/statue.jpg', { '--bgp': '30% 40%' })}>
             <div className="fd-img" aria-hidden="true" />
-            <div className="fd-pn"><div className="fd-in">
+            <div className="fd-pn"><span className="ghost" aria-hidden="true">LEXORA</span><div className="fd-in">
               <div className="mk"><h2 className="h2" data-rv="rise">Who We Are</h2></div>
               <div className="fd-txt">
-                {WHO_SHORT.map((t, i) => <p key={i} data-rv="up" style={{ '--d': `${0.1 + i * 0.12}s` }}>{t}</p>)}
+                {WHO_SHORT.map((t, i) => <p key={i} data-rv="up" style={{ '--d': `${0.1 + i * 0.12}s` }}>{hl(t)}</p>)}
               </div>
               <div className="fd-btns"><Btn href="/the-firm" className="btn btn-w">More about the firm</Btn></div>
             </div></div>
