@@ -11,6 +11,20 @@ export default function OnePage() {
     if (!wrap || !track) return undefined;
     const panels = [...track.children];
     let on = false, stops = [], cur = 0, busyUntil = 0, lastWheel = 0, prevMag = 0, ty0 = null;
+    // every reveal element can replay each time its panel comes back, so the motion keeps flowing in both directions
+    const rv = panels.map((p) => [...p.querySelectorAll('[data-rv]')]);
+    rv.forEach((l) => l.forEach((el) => { el.dataset.rvk = el.getAttribute('data-rv'); }));
+    const was = panels.map(() => false), tm = panels.map(() => null);
+    const revealIn = (i) => {
+      clearTimeout(tm[i]);
+      rv[i].forEach((el) => { if (!el.hasAttribute('data-rv')) el.setAttribute('data-rv', el.dataset.rvk); });
+      requestAnimationFrame(() => requestAnimationFrame(() => rv[i].forEach((el) => el.classList.add('in'))));
+      tm[i] = setTimeout(() => rv[i].forEach((el) => el.removeAttribute('data-rv')), 3000);
+    };
+    const resetOut = (i) => {
+      clearTimeout(tm[i]);
+      tm[i] = setTimeout(() => rv[i].forEach((el) => { el.classList.remove('in'); el.setAttribute('data-rv', el.dataset.rvk); }), 1500);
+    };
 
     const wanted = () => window.innerWidth >= 900 && window.innerHeight >= 520 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const build = () => {
@@ -22,7 +36,15 @@ export default function OnePage() {
     };
     const announce = () => {
       const s = stops[cur];
-      panels.forEach((p, i) => p.classList.toggle('active', i === s.i));
+      panels.forEach((p, i) => {
+        const act = i === s.i;
+        p.classList.toggle('active', act);
+        p.classList.toggle('p-before', i < s.i);
+        p.classList.toggle('p-after', i > s.i);
+        if (act && !was[i]) revealIn(i);
+        else if (!act && was[i]) resetOut(i);
+        was[i] = act;
+      });
       window.dispatchEvent(new CustomEvent('op:index', { detail: { index: s.i, step: cur, total: stops.length } }));
     };
     const go = (n, instant) => {
@@ -71,7 +93,7 @@ export default function OnePage() {
     const apply = () => {
       const w = wanted();
       if (w && !on) { on = true; root.classList.add('op'); build(); window.scrollTo(0, 0); go(Math.min(cur, stops.length - 1), true); }
-      else if (!w && on) { on = false; root.classList.remove('op'); track.style.transform = ''; panels.forEach((p) => p.classList.remove('active')); window.dispatchEvent(new CustomEvent('op:index', { detail: { index: -1 } })); }
+      else if (!w && on) { on = false; root.classList.remove('op'); track.style.transform = ''; panels.forEach((p, i) => { p.classList.remove('active', 'p-before', 'p-after'); clearTimeout(tm[i]); was[i] = false; rv[i].forEach((el) => el.classList.add('in')); }); window.dispatchEvent(new CustomEvent('op:index', { detail: { index: -1 } })); }
       else if (on) { const cp = stops[cur].i; build(); const n = stops.findIndex((s) => s.i === cp); go(n < 0 ? 0 : n, true); }
     };
     apply();
