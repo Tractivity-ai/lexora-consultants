@@ -18,8 +18,8 @@ const hl = (t) => {
   const [a, b] = t.split(k);
   return <>{a}<mark className="hl">{k}</mark>{b}</>;
 };
-const SP = [2, 1, 1, 1, 1, 2, 2, 2];
-const PV = ['f', 'o', 't', 't', 'o', 'f', 'o', 't'];
+const PV = ['h', 'o', 'w', 'l2', 'd', 's', 'c', 'i'];
+const TAG = ['Banking & finance', 'Property', 'Litigation', 'Government', 'Corporate', 'Real estate', 'Family', 'Dispute resolution'];
 const bg = (u, extra = {}) => ({ '--bg': `url(${u})`, ...extra });
 
 export default function Home() {
@@ -57,9 +57,10 @@ export default function Home() {
               <div className="mk"><h2 className="h2" data-rv="rise">Practice Areas &amp; Services</h2></div>
               <div className="pgrid">
                 {AREAS.map((a, i) => (
-                  <Link href={`/practice-areas/${a.slug}`} className={`pg pg-${PV[i]}`} key={a.slug} data-rv="up" data-fx style={{ '--d': `${i * 0.09}s`, '--sp': SP[i] }}>
+                  <Link href={`/practice-areas/${a.slug}`} className={`pg pg-${PV[i]}`} key={a.slug} data-rv="up" data-fx style={{ '--d': `${i * 0.09}s` }}>
                     <span className="pg-ic"><AreaIcon d={a.icon} size={30} /></span>
-                    <span className="pg-b"><h3>{a.t.replace(/:$/, '')}</h3><p>{a.short}</p></span>
+                    <span className="pg-b"><small className="pg-k">{TAG[i]}</small><h3>{a.t.replace(/:$/, '')}</h3><p>{a.short}</p>
+                      {PV[i] === 'h' && <ul className="pg-l">{a.inc.slice(0, 3).map((x) => <li key={x}>{x}</li>)}</ul>}</span>
                     <span className="pg-go"><Arrow /></span>
                   </Link>
                 ))}
