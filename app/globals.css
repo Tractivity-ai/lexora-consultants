@@ -859,3 +859,53 @@ html.op #about:not(.active) .fd-img{transform:translateY(8%) scale(1.22)}
 html.op #about.active .fd-img{transform:none}
 @media(max-width:899px){.ghost{font-size:34vw;bottom:70px}}
 .fd mark.hl{display:inline;padding:0;margin:0;background:none}
+
+
+/* ===== round 6: glass cards, corner brackets, editorial cards ===== */
+.glass{position:relative;overflow:hidden;isolation:isolate;padding:24px 22px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.24);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:2px}
+.glass:after{content:"";position:absolute;inset:0;z-index:-1;opacity:0;transition:opacity .5s;background:radial-gradient(320px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.14),transparent 65%);pointer-events:none}
+.glass:hover:after{opacity:1}
+.cb{position:absolute;width:22px;height:22px;pointer-events:none;border:0 solid #fff;transition:width .9s var(--ez2) .5s,height .9s var(--ez2) .5s,opacity .6s}
+.cb1{left:8px;top:8px;border-left-width:1.5px;border-top-width:1.5px}
+.cb2{right:8px;top:8px;border-right-width:1.5px;border-top-width:1.5px}
+.cb3{right:8px;bottom:8px;border-right-width:1.5px;border-bottom-width:1.5px}
+.cb4{left:8px;bottom:8px;border-left-width:1.5px;border-bottom-width:1.5px}
+.mo .glass:not(.in) .cb{width:0;height:0}
+.glass:hover .cb{width:38px;height:38px}
+.mo .glass[data-rv]:not(.in){transition:none}
+.mo .glass.in{animation:cIn 1s var(--ez2) backwards;animation-delay:calc(var(--d,0s) + var(--od))}
+.glass .fd-txt p:first-child{margin-top:0}
+.fd .mk:after{content:"";display:block;margin-top:14px;height:1px;width:72px;background:currentColor;opacity:.7;transform-origin:left;transition:transform 1.3s var(--ez2) .7s}
+html.op .fd:not(.active) .mk:after{transform:scaleX(0)}
+
+/* Know Your Law: one feature card, two glass cards, border draws on hover, cards tilt */
+.kc3{position:relative;overflow:hidden;isolation:isolate;border:1px solid rgba(255,255,255,.26);background:rgba(255,255,255,.07);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transform:perspective(1000px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .45s ease-out,background .4s,box-shadow .5s}
+.kc3:before{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;background:linear-gradient(#fff,#fff) 0 0/0 1.5px no-repeat,linear-gradient(#fff,#fff) 100% 0/1.5px 0 no-repeat,linear-gradient(#fff,#fff) 100% 100%/0 1.5px no-repeat,linear-gradient(#fff,#fff) 0 100%/1.5px 0 no-repeat;transition:background-size .9s var(--ez2)}
+.kc3:hover:before{background-size:100% 1.5px,1.5px 100%,100% 1.5px,1.5px 100%}
+.kc3:after{content:"";position:absolute;inset:0;z-index:-1;opacity:0;transition:opacity .4s;background:radial-gradient(280px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.2),transparent 65%)}
+.kc3:hover:after{opacity:1}
+.kc3:hover{box-shadow:0 26px 46px -22px rgba(0,0,0,.7)}
+.kc3 .meta{letter-spacing:.04em;text-transform:uppercase;font-size:11.5px}
+.kc3 .rd .ar{transition:transform .5s var(--ez)}.kc3:hover .rd .ar{transform:translateX(7px)}
+.kc-f{background:rgba(255,255,255,.93);color:#14161a;border-color:#fff}
+.kc-f .meta{color:rgba(20,22,26,.6)}.kc-f .ex{color:rgba(20,22,26,.8)}
+.kc-f:before{background:linear-gradient(#14161a,#14161a) 0 0/0 1.5px no-repeat,linear-gradient(#14161a,#14161a) 100% 0/1.5px 0 no-repeat,linear-gradient(#14161a,#14161a) 100% 100%/0 1.5px no-repeat,linear-gradient(#14161a,#14161a) 0 100%/1.5px 0 no-repeat}
+.kc-f:hover{background:#fff}
+.kc-f:after{background:radial-gradient(300px circle at var(--mx,50%) var(--my,50%),rgba(20,22,26,.1),transparent 65%)}
+.mo .kc3[data-rv]:not(.in){transition:none}
+.mo .kc3.in{animation:cIn 1s var(--ez2) backwards;animation-delay:calc(var(--d,0s) + var(--od))}
+@media(min-width:900px){
+ .kgrid{grid-template-columns:1.2fr 1fr;grid-template-rows:auto auto;gap:16px}
+ .kc-f{grid-row:1/3;justify-content:flex-end;padding:34px}
+ .kc-f .ttl{font-size:clamp(28px,2.6vw,38px);line-height:1.15}
+ .kc-f .ex{font-size:16px;margin-top:6px}
+}
+@media(hover:none){.kc3{transform:none}}
+
+/* contact: two glass cards */
+.fin{align-items:stretch}
+.fin .glass{padding:26px 26px 24px}
+.fin .glass .mk .h2{margin-top:0}
+.fin-o .map{margin-top:14px}
+@media(min-width:900px) and (max-height:820px){.fin .glass{padding:18px 20px}}
+.kc-f,.kc-f .ttl,.kc-f .rd{color:#14161a!important}

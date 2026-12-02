@@ -72,10 +72,12 @@ export default function Home() {
             <div className="fd-img" aria-hidden="true" />
             <div className="fd-pn"><span className="ghost" aria-hidden="true">LEXORA</span><div className="fd-in">
               <div className="mk"><h2 className="h2" data-rv="rise">Who We Are</h2></div>
-              <div className="fd-txt">
-                {WHO_SHORT.map((t, i) => <p key={i} data-rv="up" style={{ '--d': `${0.1 + i * 0.12}s` }}>{hl(t)}</p>)}
+              <div className="glass" data-rv="up" data-fx><i className="cb cb1" /><i className="cb cb2" /><i className="cb cb3" /><i className="cb cb4" />
+                <div className="fd-txt">
+                  {WHO_SHORT.map((t, i) => <p key={i} data-rv="up" style={{ '--d': `${0.25 + i * 0.14}s` }}>{hl(t)}</p>)}
+                </div>
+                <div className="fd-btns"><Btn href="/the-firm" className="btn btn-w">More about the firm</Btn></div>
               </div>
-              <div className="fd-btns"><Btn href="/the-firm" className="btn btn-w">More about the firm</Btn></div>
             </div></div>
           </section>
 
@@ -125,7 +127,7 @@ export default function Home() {
               <div className="mk"><h2 className="h2" data-rv="rise">Know Your Law</h2></div>
               <div className="kgrid">
                 {ARTICLES.map((a, i) => (
-                  <Link href={`/knowledge-centre/${a.slug}`} className="kc3" key={a.slug} data-rv="up" style={{ '--d': `${i * 0.1}s` }}>
+                  <Link href={`/knowledge-centre/${a.slug}`} className={`kc3${i === 0 ? ' kc-f' : ''}`} key={a.slug} data-rv="up" data-fx data-tilt style={{ '--d': `${i * 0.14}s` }}>
                     <span className="meta">{a.cat} · {a.date} · {a.rt}</span>
                     <span className="ttl">{a.t}</span>
                     <span className="ex">{a.ex}</span>
@@ -142,15 +144,15 @@ export default function Home() {
             <div className="fd-img" aria-hidden="true" />
             <div className="fd-pn"><div className="fd-in fd-wide">
               <div className="fin">
-                <div>
+                <div className="glass" data-rv="up" data-fx><i className="cb cb1" /><i className="cb cb2" /><i className="cb cb3" /><i className="cb cb4" />
                   <div className="mk"><h2 className="h2" data-rv="rise">Discuss a legal matter</h2></div>
-                  <p className="fd-lead" data-rv="up">Call {SITE.phone1} / {SITE.phone2} or send an enquiry. The office responds on working days.</p>
-                  <div className="fd-btns" data-rv="up" style={{ '--d': '.1s' }}>
+                  <p className="fd-lead">Call {SITE.phone1} / {SITE.phone2} or send an enquiry. The office responds on working days.</p>
+                  <div className="fd-btns">
                     <Btn href="/contact" className="btn btn-w">Send an enquiry</Btn>
                     <Btn href={`tel:${SITE.phone1Tel}`} className="btn btn-ow">Call the office</Btn>
                   </div>
                 </div>
-                <div className="fin-o">
+                <div className="glass fin-o" data-rv="up" data-fx style={{ '--d': '.15s' }}><i className="cb cb1" /><i className="cb cb2" /><i className="cb cb3" /><i className="cb cb4" />
                   <address>{SITE.address[0]}<br />{SITE.address[1]}</address>
                   <p><a href={`tel:${SITE.phone1Tel}`}>{SITE.phone1}</a> / <a href={`tel:${SITE.phone2Tel}`}>{SITE.phone2}</a><br /><a href={`mailto:${SITE.email}`}>{SITE.email}</a></p>
                   <p className="fin-h">{SITE.hours}</p>
