@@ -18,6 +18,20 @@ const hl = (t) => {
   const [a, b] = t.split(k);
   return <>{a}<mark className="hl">{k}</mark>{b}</>;
 };
+const HERO_WORDS = ['Committed', 'to', 'protecting', 'your', 'rights', 'with', 'precision', 'and', 'dedication.'];
+function ScalesMark() {
+  const L = (d, k) => <path d={d} pathLength="1" className={`sc-d sc-${k}`} />;
+  return (
+    <svg className="scales" viewBox="0 0 200 240" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="100" cy="22" r="5" pathLength="1" className="sc-d sc-0" />
+      {L('M100 30V212', 1)}{L('M62 212H138', 1)}{L('M72 212C76 200 124 200 128 212', 2)}
+      <g className="sc-beam">{L('M28 42H172', 2)}
+        <g className="sc-pan sc-pl">{L('M28 42L8 112', 3)}{L('M28 42L48 112', 3)}{L('M4 112C10 140 46 140 52 112Z', 4)}</g>
+        <g className="sc-pan sc-pr">{L('M172 42L152 112', 3)}{L('M172 42L192 112', 3)}{L('M148 112C154 140 190 140 196 112Z', 4)}</g>
+      </g>
+    </svg>
+  );
+}
 const PV = ['h', 'o', 'w', 'l2', 'd', 's', 'c', 'i'];
 const TAG = ['Banking & finance', 'Property', 'Litigation', 'Government', 'Corporate', 'Real estate', 'Family', 'Dispute resolution'];
 const bg = (u, extra = {}) => ({ '--bg': `url(${u})`, ...extra });
@@ -34,12 +48,15 @@ export default function Home() {
           {/* HERO */}
           <section className="fd fd-half fd-hero" id="top" data-tone="dark" data-ch="Home" style={bg('/images/library.jpg')}>
             <div className="fd-img" aria-hidden="true" />
-            <img className="hero-ph only-m" src="/images/library.jpg" alt="" />
+            <div className="hero-phw only-m"><img className="hero-ph" src="/images/library.jpg" alt="" /></div>
             <div className="fd-pn">
               <div className="pillars" aria-hidden="true"><i /><i /><i /><i /><i /></div>
               <div className="fd-in">
+                <ScalesMark />
                 <p className="eyebrow hx hx1">Advocates &amp; Consultants · Nagpur</p>
-                <div className="hm"><h1 className="hx hx2">Committed to protecting your <em className="pill">rights</em> with precision and dedication.</h1></div>
+                <div className="hm"><h1 aria-label="Committed to protecting your rights with precision and dedication.">{HERO_WORDS.map((w, i) => (
+                  <span key={i} aria-hidden="true"><span className="w">{w === 'rights' ? <span style={{ '--i': i }}><em className="pill">rights</em></span> : <span style={{ '--i': i }}>{w}</span>}</span>{' '}</span>
+                ))}</h1></div>
                 <div className="fd-btns hx hx3">
                   <Btn href="/practice-areas" className="btn btn-w">Practice areas</Btn>
                   <Btn href="/contact" className="btn btn-ow">Contact the office</Btn>
