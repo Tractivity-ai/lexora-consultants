@@ -56,7 +56,7 @@ nav.nv{display:none}
 .cntnt h1{font:700 6.1vw/1.12 Hk,Dv;letter-spacing:-.035em}
 .cntnt h1 .ln{display:inline-block;position:relative}
 .ln-msk{position:absolute;left:0;top:0;width:100%;height:100%;background:#000;pointer-events:none}
-.bnr{position:relative;width:100%;aspect-ratio:4/3;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#303030 0%,#161616 55%,#090909 100%);transform-origin:100% 100%;will-change:transform;margin-top:5vw}
+.bnr{position:relative;width:100%;aspect-ratio:4/3;overflow:hidden;background:transparent;transform-origin:100% 100%;will-change:transform;margin-top:5vw}
 .sl{position:absolute;inset:0;opacity:0}
 .pgl{position:absolute;left:0;bottom:0;height:3px;width:100%;background:#fff;transform:scaleX(0);transform-origin:left;z-index:5}
 .ps{display:none}
@@ -64,7 +64,7 @@ nav.nv{display:none}
 .ch.cur::after{content:"";position:absolute;right:-.07em;top:.12em;width:.07em;height:.82em;background:currentColor;animation:bl .7s steps(1) infinite}
 @keyframes bl{50%{opacity:0}}
 .cap span{display:block}
-.sl img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sl img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;-webkit-mask-image:linear-gradient(#000 78%,transparent 100%);mask-image:linear-gradient(#000 78%,transparent 100%);filter:drop-shadow(0 0 28px rgba(255,255,255,.07))}
 .cap{position:absolute;left:5%;top:6%;color:#fff;font:800 5.2vw/1 Hk,Dv;letter-spacing:-.03em;text-transform:uppercase}
 .cap small{display:block;font:500 2.7vw/1.2 Hk,Dv;letter-spacing:0;text-transform:none;margin-top:.9em;opacity:.7}
 @media(min-width:900px){
@@ -139,7 +139,7 @@ nav.nv{display:none}
 <section id="hm-in"><div class="c-lg"><div class="cntnt"><h1 id="h1" data-t="h1"></h1>
 <div class="bnr" id="bnr">
 <div class="sl"><img src="/home/img/shahid.webp" alt="Adv. Shahid Raza" style="object-position:50% 8%"><div class="cap"><span data-t="n_shahid"></span><small data-t="r_senior"></small></div></div>
-<div class="sl"><img src="/home/img/shreyash.webp" alt="Adv. Shreyash Kumbhalkar" style="object-position:50% 16%"><div class="cap"><span data-t="n_shreyash"></span><small data-t="r_found"></small></div></div>
+<div class="sl"><img src="/home/img/shreyash.webp" alt="Adv. Shreyash Kumbhalkar" style="object-position:50% 0%"><div class="cap"><span data-t="n_shreyash"></span><small data-t="r_found"></small></div></div>
 <div class="sl"><img src="/home/img/adesh.webp" alt="Adv. Adesh Thakur" style="object-position:50% 6%"><div class="cap"><span data-t="n_adesh"></span><small data-t="r_found"></small></div></div>
 <div class="pgl" id="pgl"></div>
 </div></div><div id="tcap">Partners in every<br>significant matter.</div></div></section>
@@ -170,16 +170,18 @@ let si=0;
 let cur=-1;
 const FLIP=el=>{const html=I18[LANG][el.dataset.t];if(LANG==='hi'||!html){return []}el.innerHTML='';html.split('<br>').forEach((line,li)=>{if(li)el.appendChild(document.createElement('br'));[...line].forEach(ch=>{const c=document.createElement('span');c.textContent=ch;c.style.cssText='display:inline-block;transform-origin:50% 100%;will-change:transform';el.appendChild(c)})});return [...el.querySelectorAll('span')]};
 function showSlide(i,first){
- const n=sls[i],p=cur>=0?sls[cur]:null,im=n.querySelector('img'),cap=n.querySelector('.cap'),nm=cap.querySelector('span'),rl=cap.querySelector('small');
- sls.forEach((x,k)=>{if(k!==i&&x!==p)gsap.set(x,{opacity:0,zIndex:0})});
- gsap.set(n,{opacity:1,zIndex:3,clipPath:first?'inset(0% 0 0 0)':'inset(100% 0 0 0)'});
- gsap.set(im,{scale:1.12,yPercent:first?0:7});
- gsap.set(cap,{opacity:1});gsap.set(nm,{clipPath:'inset(0 0 100% 0)',y:14});gsap.set(rl,{opacity:0,y:8});
- const tl=gsap.timeline({onComplete:()=>{if(p){gsap.set(p,{opacity:0,zIndex:0});gsap.set(p.querySelector('img'),{yPercent:0})}gsap.set(n,{clipPath:'none',zIndex:2})}});
- if(!first){tl.to(n,{clipPath:'inset(0% 0 0 0)',duration:1.2,ease:'power4.inOut'},0);tl.to(im,{yPercent:0,duration:1.5,ease:'power3.out'},0);if(p){tl.to(p.querySelector('img'),{yPercent:-7,duration:1.2,ease:'power4.inOut'},0);tl.to(p.querySelector('.cap'),{opacity:0,duration:.35,ease:'power2.in'},0)}}
- tl.to(nm,{clipPath:'inset(0 0 0% 0)',y:0,duration:.8,ease:'power3.out'},first?.2:.8);
- tl.to(rl,{opacity:.7,y:0,duration:.7,ease:'power3.out'},first?.45:1.0);
- tl.fromTo('#pgl',{scaleX:0},{scaleX:1,duration:3.6,ease:'none'},first?.2:.9);
+ const n=sls[i],p=cur>=0&&cur!==i?sls[cur]:null,im=n.querySelector('img'),cap=n.querySelector('.cap'),nm=cap.querySelector('span'),rl=cap.querySelector('small');
+ sls.forEach((x,k)=>{if(k!==i&&x!==p)gsap.set(x,{opacity:0})});
+ const start=p?.5:0;
+ gsap.set(n,{opacity:0});gsap.set(im,{opacity:0,yPercent:5});gsap.set(cap,{opacity:1});
+ gsap.set(nm,{clipPath:'inset(0 0 100% 0)',y:14});gsap.set(rl,{opacity:0,y:8});
+ const tl=gsap.timeline();
+ if(p){tl.to(p.querySelector('img'),{opacity:0,yPercent:-4,duration:.55,ease:'power2.in'},0);tl.to(p.querySelector('.cap'),{opacity:0,duration:.3,ease:'power2.in'},0);tl.set(p,{opacity:0},.56)}
+ tl.set(n,{opacity:1},start);
+ tl.to(im,{opacity:1,yPercent:0,duration:1.1,ease:'power3.out'},start);
+ tl.to(nm,{clipPath:'inset(0 0 0% 0)',y:0,duration:.8,ease:'power3.out'},start+.5);
+ tl.to(rl,{opacity:.7,y:0,duration:.7,ease:'power3.out'},start+.75);
+ tl.fromTo('#pgl',{scaleX:0},{scaleX:1,duration:3.6,ease:'none'},start+.3);
  cur=i;
 }
 function cycle(){showSlide(si,true);setInterval(()=>{si=(si+1)%sls.length;showSlide(si)},4800)}
