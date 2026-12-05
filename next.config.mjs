@@ -2,5 +2,8 @@
 const nextConfig = {
   reactStrictMode: true,
   eslint: { ignoreDuringBuilds: true },
+  async rewrites() {
+    return [{ source: '/hero-3d', destination: '/hero-3d/index.html' }];
+  },
 };
 export default nextConfig;
