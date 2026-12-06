@@ -228,12 +228,21 @@ function setupFilmPlayback(phone) {
   const canvas = $('.justice-figure');
   const context = canvas.getContext('2d', { willReadFrequently: true });
   const backdropLuminance = setupFigureContrast();
+  const bronzePalette = Array.from({ length: 256 }, (_, luminance) => {
+    const shadow = [60, 30, 13];
+    const middle = [153, 92, 36];
+    const highlight = [238, 183, 98];
+    const shade = gsap.utils.clamp(0, 2, (luminance - 13) / 81);
+    const from = shade < 1 ? shadow : middle;
+    const to = shade < 1 ? middle : highlight;
+    return from.map((channel, index) => gsap.utils.interpolate(channel, to[index], shade < 1 ? shade : shade - 1));
+  });
   let visible = false;
   let landed = false;
   let traveling = false;
   let frameTime = -1;
   let drawing = false;
-  let darkFigure = false;
+  let bronzeFigure = false;
   let nextToneCheck = 0;
 
   function draw() {
@@ -244,8 +253,9 @@ function setupFilmPlayback(phone) {
       const rect = canvas.getBoundingClientRect();
       const x = rect.left + rect.width * .54;
       const background = [.34, .54, .76].map(part => backdropLuminance(x, rect.top + rect.height * part)).sort((a, b) => a - b)[1];
-      darkFigure = background > (darkFigure ? 114 : 136);
-      canvas.dataset.tone = darkFigure ? 'dark' : 'light';
+      const overPartners = document.elementFromPoint(x, rect.top + rect.height * .54)?.closest('#partners');
+      bronzeFigure = Boolean(overPartners) || background > (bronzeFigure ? 114 : 136);
+      canvas.dataset.tone = bronzeFigure ? 'bronze' : 'stone';
       nextToneCheck = now + 105;
     }
     const height = settling.videoHeight;
@@ -254,9 +264,15 @@ function setupFilmPlayback(phone) {
     const frame = context.getImageData(0, 0, canvas.width, canvas.height);
     for (let pixel = 0; pixel < frame.data.length; pixel += 4) {
       const luminance = frame.data[pixel];
-      const tone = darkFigure ? 68 - luminance * .2 : 171 + luminance * .42;
       frame.data[pixel + 3] = (luminance - 12) * 5.4;
-      frame.data[pixel] = frame.data[pixel + 1] = frame.data[pixel + 2] = tone;
+      if (bronzeFigure) {
+        const [red, green, blue] = bronzePalette[luminance];
+        frame.data[pixel] = red;
+        frame.data[pixel + 1] = green;
+        frame.data[pixel + 2] = blue;
+      } else {
+        frame.data[pixel] = frame.data[pixel + 1] = frame.data[pixel + 2] = 171 + luminance * .42;
+      }
     }
     context.putImageData(frame, 0, 0);
   }
@@ -635,12 +651,13 @@ menu.addEventListener('cancel', event => { event.preventDefault(); closeMenu(); 
 $$('.menu nav a').forEach(link => link.addEventListener('click', event => { event.preventDefault(); closeMenu(link.hash); }));
 notice.addEventListener('cancel', event => event.preventDefault());
 $('#decline').addEventListener('click', () => { $('#declined').hidden = false; });
+const disclaimerConsentKey = 'lexora-brief-consent-v2';
 $('#accept').addEventListener('click', () => {
-  try { localStorage.setItem('lexora-brief-consent', 'accepted'); } catch { /* Consent remains valid for this page. */ }
+  try { localStorage.setItem(disclaimerConsentKey, 'accepted'); } catch { /* Consent remains valid for this page. */ }
   begin();
 });
 
 let accepted = false;
-try { accepted = localStorage.getItem('lexora-brief-consent') === 'accepted'; } catch { /* Storage is optional. */ }
+try { accepted = localStorage.getItem(disclaimerConsentKey) === 'accepted'; } catch { /* Storage is optional. */ }
 if (accepted) begin();
 else { lock(true); notice.showModal(); }

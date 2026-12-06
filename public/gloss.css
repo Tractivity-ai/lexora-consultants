@@ -5,6 +5,25 @@
 body { background: var(--ink); }
 #main { overflow-x: clip; }
 .site-head, .menu[open], .notice { background: linear-gradient(158deg, #151515, #060606 78%); }
+.notice {
+  width: min(calc(100% - 32px), 760px);
+  height: min(calc(100svh - 32px), 720px);
+  max-height: none;
+  padding: clamp(17px, 3vw, 34px);
+  overflow: hidden;
+}
+.notice[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.notice-header { padding-bottom: 15px; }
+.notice-header .lockup { width: clamp(130px, 25vw, 172px); margin-bottom: 12px; }
+.notice-header h2 { font-size: clamp(19px, 3.4vw, 32px); line-height: 1.15; letter-spacing: -.035em; }
+.notice-document { overflow-y: auto; overscroll-behavior: contain; padding: 13px 12px 8px 0; border-block: 1px solid var(--rule); }
+.notice-document:focus-visible { outline: 1px solid var(--muted); outline-offset: -1px; }
+.notice-document p { margin: 0 0 12px; }
+.notice-document section { margin-block: 18px; }
+.notice-document h3 { margin: 0 0 8px; font-size: .92em; line-height: 1.4; }
+.notice-footer { padding-top: 12px; }
+.notice-footer .notice-actions { gap: 8px 20px; margin: 0; }
+.notice-footer #declined { margin: 9px 0 0; }
 .practice, .mission, .blogs, .contact { background: var(--gloss); }
 .hero { background: radial-gradient(ellipse at 68% 70%, #1e1e1e, #060606 61%); --camera-scale: 1; }
 .hero-shot { inset: 0; transform-origin: center; mask-image: radial-gradient(ellipse 58% 59% at 52% 55%, #000 64%, transparent 98%); }
@@ -32,7 +51,7 @@ body { background: var(--ink); }
   filter: drop-shadow(0 0 1.5px #121212bf);
   mask-image: radial-gradient(ellipse 61% 58% at 50% 54%, #000 66%, transparent 100%);
 }
-.justice-figure[data-tone='dark'] { filter: drop-shadow(0 0 1.5px #eee9dfaa); }
+.justice-figure[data-tone='bronze'] { filter: drop-shadow(0 0 1.5px #ecd4ae9c); }
 @media (max-width: 760px) {
   .justice-figure { width: clamp(60px, 17vw, 77px); }
 }

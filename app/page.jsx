@@ -1,4 +1,5 @@
 import BriefMotion from './brief-motion';
+import disclaimer from './disclaimer.json';
 
 const partners = [
   { slug: 'shahid', name: 'Adv. Shahid Raza', surname: 'Raza', role: 'Senior Partner', quote: 'Every opinion is argued against first.' },
@@ -13,13 +14,25 @@ function FooterIcon({ name }) {
 export default function HomePage() {
   return <>
     <dialog id="notice" className="notice" aria-labelledby="notice-title">
-    <img className="lockup" src="/media/logo.png" alt="Lexora Advocates & Consultants" />
-    <h2 id="notice-title">Before you proceed.</h2>
-    <p>Under the rules of the Bar Council of India, advocates are not permitted to solicit work or advertise. By proceeding, you confirm that you seek information about Lexora Advocates &amp; Consultants of your own accord and that the firm has not solicited or induced your visit.</p>
-    <p>The information on this site is for general information. It does not constitute legal advice or create an advocate-client relationship.</p>
-    <div className="notice-actions"><button className="pill solid" id="accept">I Accept &amp; Proceed</button><button className="plain" id="decline">I Do Not Accept</button></div>
-    <p id="declined" role="status" hidden>You have chosen not to proceed. You may close this page or reconsider above.</p>
-  </dialog>
+      <header className="notice-header">
+        <img className="lockup" src="/media/logo.png" alt={disclaimer.firm} />
+        <h2 id="notice-title">{disclaimer.title}</h2>
+      </header>
+      <div className="notice-document" role="region" aria-label="Full disclaimer" tabIndex={0}>
+        <p><strong>{disclaimer.intro}</strong></p>
+        {disclaimer.sections.map(({ heading, clauses }) => <section key={heading}>
+          <h3>{heading}</h3>
+          {clauses.map(clause => <p key={clause}>{clause}</p>)}
+        </section>)}
+        <p><strong>{disclaimer.closing[0]}</strong><br />{disclaimer.closing[1]}</p>
+        <h3>{disclaimer.acknowledgementTitle}</h3>
+        <p>{disclaimer.acknowledgement}</p>
+      </div>
+      <div className="notice-footer">
+        <div className="notice-actions"><button className="pill solid" id="accept">I AGREE</button><button className="plain" id="decline">I DISAGREE / EXIT</button></div>
+        <p id="declined" role="status" hidden>You have chosen not to proceed. You may close this page.</p>
+      </div>
+    </dialog>
   <div className="opening" id="opening" aria-hidden="true">
     <div className="opening-letters"><span></span><span></span><span></span><span></span><span></span><span></span></div>
     <img className="opening-logo lockup" src="/media/logo.png" width="960" height="200" alt="" />
