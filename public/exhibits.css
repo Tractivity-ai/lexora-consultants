@@ -28,30 +28,27 @@
   min-height: clamp(305px, 83vw, 440px);
   background: #dcd3c3;
 }
-.partner-shreyash .partner-image { background: #d5d8d5; }
-.partner-adesh .partner-image { background: #d9cbbd; }
-.partner-image img {
+.partner-backdrop {
   position: absolute;
-  z-index: 1;
-  justify-self: center;
-  bottom: 0;
-  width: 78%;
-  height: 90%;
+  inset: -5%;
+}
+.partner-backdrop img, .partner-portrait img { width: 100%; height: 100%; }
+.partner-backdrop img {
+  object-fit: cover;
+  object-position: 50% 44%;
+  filter: brightness(.94) saturate(.83);
+}
+.partner-shreyash .partner-backdrop img { object-position: 58% 50%; }
+.partner-adesh .partner-backdrop img { object-position: 45% 50%; }
+.partner-portrait {
+  position: absolute;
+  inset: 10% 11% 0;
+  transform-origin: center bottom;
+}
+.partner-portrait img {
   object-fit: contain;
   object-position: center bottom;
   transform-origin: center bottom;
-}
-.partner-surname {
-  position: absolute;
-  inset: 12% 0 auto;
-  color: transparent;
-  -webkit-text-stroke: 1px #201d1970;
-  font-size: clamp(49px, 13vw, 190px);
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: -.065em;
-  white-space: nowrap;
-  text-align: center;
 }
 .partner-copy {
   display: grid;
@@ -62,7 +59,13 @@
 }
 .partner-copy .label { color: #534d43; }
 .partner-copy h3 { font-size: clamp(28px, 7.3vw, 49px); letter-spacing: -.05em; overflow-wrap: anywhere; }
-.partner-copy blockquote { max-width: 29ch; padding-top: 13px; border-top: 1px solid #201d1954; font-size: clamp(18px, 2vw, 28px); line-height: 1.32; }
+.partner-copy blockquote { max-width: 29ch; padding-top: 13px; position: relative; font-size: clamp(18px, 2vw, 28px); line-height: 1.32; }
+.partner-copy blockquote::before { content: ''; position: absolute; inset: 0 0 auto; height: 1px; background: #201d1954; transform: scaleX(var(--rule-progress, 1)); transform-origin: left; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .partner-backdrop img, .partner-portrait img { transition: scale .85s cubic-bezier(.22,.72,.18,1), filter .7s ease; }
+  .partner-spread:hover .partner-backdrop img { scale: 1.045; filter: brightness(1.02) saturate(.9); }
+  .partner-spread:hover .partner-portrait img { scale: 1.025; }
+}
 @media (min-width: 761px) {
   .partner-spread {
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
@@ -70,7 +73,6 @@
   }
   .partner-shreyash { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
   .partner-shreyash .partner-image { order: 1; }
-  .partner-surname { font-size: clamp(75px, 8.2vw, 175px); }
   .partner-copy { padding: clamp(28px, 5vw, 94px); }
   .partner-copy h3 { font-size: clamp(33px, 4.05vw, 75px); }
 }

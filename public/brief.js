@@ -129,7 +129,7 @@ function setupHeroScroll(conditions, pinStart) {
       '--frame-top': '0%', '--frame-left': '0%', '--frame-right': '0%', '--frame-bottom': '0%',
       '--camera-scale': .96, duration: .56, ease: 'power1.inOut',
     }, 0)
-    .to('.hero-copy', { y: phone ? -42 : -66, autoAlpha: 0, duration: .31, ease: 'power1.in' }, .15)
+    .to('.hero-copy', { y: phone ? -18 : -26, autoAlpha: 0, duration: .39, ease: 'power1.inOut' }, .24)
     .to(hero, {
       '--frame-bottom': phone ? '12%' : '16%', '--camera-scale': 1,
       duration: .43, ease: 'power2.inOut',
@@ -150,18 +150,18 @@ function setupHeroScroll(conditions, pinStart) {
 }
 
 function setupPartnerSpreads(phone) {
-  const apertures = ['inset(16% 0% 0% 0%)', 'inset(0% 18% 0% 0%)', 'inset(0% 0% 0% 16%)'];
   $$('.partner-spread').forEach((spread, index) => {
-    const portrait = spread.querySelector('.partner-image img');
-    const surname = spread.querySelector('.partner-surname');
+    const backdrop = spread.querySelector('.partner-backdrop');
+    const portrait = spread.querySelector('.partner-portrait');
     const copy = spread.querySelectorAll('.partner-copy > *');
+    const direction = index === 1 ? -1 : 1;
     gsap.timeline({
-      scrollTrigger: { trigger: spread, start: 'top 86%', end: phone ? 'top 32%' : 'top 23%', scrub: .38 },
+      scrollTrigger: { trigger: spread, start: 'top 91%', end: phone ? 'top 27%' : 'top 19%', scrub: .42 },
     })
-      .fromTo(portrait, { clipPath: apertures[index], y: phone ? 35 : 64, scale: 1.07 },
-        { clipPath: 'inset(0% 0% 0% 0%)', y: 0, scale: 1, duration: 1, ease: 'power2.out' }, 0)
-      .from(surname, { xPercent: index === 1 ? -8 : 8, opacity: .4, duration: .85 }, 0)
-      .from(copy, { y: 27, opacity: .35, stagger: .13, duration: .53, ease: 'power2.out' }, .16);
+      .from(backdrop, { xPercent: direction * 3, yPercent: -4, scale: 1.13, duration: 1, ease: 'power1.out' }, 0)
+      .from(portrait, { xPercent: -direction * 3, y: phone ? 23 : 41, scale: 1.045, opacity: .65, duration: .8, ease: 'power2.out' }, .08)
+      .from(copy, { y: 23, opacity: .35, stagger: .11, duration: .54, ease: 'power2.out' }, .22)
+      .fromTo(copy[2], { '--rule-progress': 0 }, { '--rule-progress': 1, duration: .48, ease: 'power2.out' }, .45);
   });
 }
 

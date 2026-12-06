@@ -38,7 +38,12 @@ export default function HomePage() {
         <video id="justice-video" muted playsInline preload="none" poster="/media/justice-hero.webp" />
         <video id="justice-settling" muted playsInline loop preload="none" />
       </div></div>
-      <div className="hero-copy"><div className="label file-tab">The Brief</div><h1><span><span>Committed to protecting</span></span>{' '}<span><span>your rights with precision and dedication.</span></span></h1><p>Every opinion we write must stand the test of law if challenged tomorrow.</p><a className="pill magnetic" href="#contact"><span className="roll"><span>Book a consultation</span><span aria-hidden="true">Book a consultation</span></span><span className="chip" aria-hidden="true">↗</span></a></div>
+      <div className="hero-copy">
+        <div className="label file-tab">The Brief</div>
+        <h1>Committed to protecting your rights with precision and dedication.</h1>
+        <p>Every opinion we write must stand the test of law if challenged tomorrow.</p>
+        <div className="hero-actions"><a className="pill magnetic" href="#contact"><span className="roll"><span>Book a consultation</span><span aria-hidden="true">Book a consultation</span></span><span className="chip" aria-hidden="true">↗</span></a></div>
+      </div>
       <a className="hero-scroll label" href="#practice"><span className="hero-scroll-track" aria-hidden="true"><span></span></span><span>Explore the brief</span><span aria-hidden="true">↓</span></a>
     </section>
     <section id="practice" className="practice section">
@@ -67,7 +72,10 @@ export default function HomePage() {
         <nav aria-label="Jump to a partner">{partners.map(({ slug, surname }) => <a key={slug} href={`#partner-${slug}`}>{surname}</a>)}</nav>
       </div>
       {partners.map(({ slug, name, surname, role, quote }) => <article className={`partner-spread partner-${slug}`} id={`partner-${slug}`} key={slug} aria-labelledby={`name-${slug}`}>
-        <div className="partner-image" aria-hidden="true"><span className="partner-surname">{surname}</span><img src={`/media/${slug}.webp`} loading="lazy" alt="" /></div>
+        <div className="partner-image" aria-hidden="true">
+          <div className="partner-backdrop"><img src={`/media/partner-${surname.toLowerCase()}-backdrop.webp`} loading="lazy" alt="" /></div>
+          <div className="partner-portrait"><img src={`/media/${slug}.webp`} loading="lazy" alt="" /></div>
+        </div>
         <div className="partner-copy"><p className="label">{role}</p><h3 id={`name-${slug}`}>{name}</h3><blockquote>{quote}</blockquote></div>
       </article>)}
     </section>
