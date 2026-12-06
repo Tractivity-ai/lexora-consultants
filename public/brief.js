@@ -58,6 +58,7 @@ function setupJusticeTravel(phone, setActive) {
   const figure = $('.justice-figure');
   const moveX = gsap.quickTo(figure, 'x', { duration: .3, ease: 'power2.out' });
   const moveY = gsap.quickTo(figure, 'y', { duration: .3, ease: 'power2.out' });
+  const practicePin = ScrollTrigger.getById('practice-cards');
   const setTilt = gsap.quickSetter(figure, 'rotation', 'deg');
   const setOpacity = gsap.quickSetter(figure, 'opacity');
   const waypoints = [
@@ -73,6 +74,7 @@ function setupJusticeTravel(phone, setActive) {
   let path = [];
   let bounds;
   let wasActive = false;
+  let heldInPractice = false;
 
   function placeFigure(y, drift) {
     const { width, height, right, top, bottom } = bounds;
@@ -116,9 +118,22 @@ function setupJusticeTravel(phone, setActive) {
     figure.style.visibility = active ? 'visible' : 'hidden';
     if (!active) {
       wasActive = false;
+      heldInPractice = false;
       setOpacity(0);
       return;
     }
+    if (practicePin && position >= practicePin.start && position <= practicePin.end) {
+      if (!heldInPractice) {
+        moveX(bounds.right - bounds.width - (phone ? 12 : 32));
+        moveY(bounds.top);
+        setTilt(0);
+        heldInPractice = true;
+        wasActive = true;
+      }
+      setOpacity(.98);
+      return;
+    }
+    heldInPractice = false;
     let index = path.findIndex(({ at }) => at > position) - 1;
     if (index < 0) index = position < path[0].at ? 0 : path.length - 2;
     const from = path[index];
@@ -136,7 +151,7 @@ function setupJusticeTravel(phone, setActive) {
       wasActive = true;
     }
     setTilt(2.4 * drift);
-    setOpacity(gsap.utils.clamp(0, 1, (position - start) / 135) * (placement.crowded ? .54 : .9));
+    setOpacity(gsap.utils.clamp(0, 1, (position - start) / 135) * (placement.crowded ? .78 : .98));
   };
   const tracker = ScrollTrigger.create({
     id: 'justice-travel', trigger: '#practice', refreshPriority: -2,
@@ -151,6 +166,7 @@ function setupJusticeTravel(phone, setActive) {
     const top = $('#site-head').offsetHeight + 10;
     const height = figure.offsetHeight;
     bounds = { top, height, width: figure.offsetWidth, right: document.documentElement.clientWidth, bottom: Math.max(top, innerHeight - height - 10) };
+    heldInPractice = false;
     path = [{ at: tracker.start, height: .72 }, ...waypoints.map(({ height, marker }) => ({ at: marker.start, height })), { at: tracker.end, height: .84 }]
       .filter(({ at }, index, points) => index === points.length - 1 || at < points[index + 1].at);
     drawPath(tracker);
@@ -160,28 +176,87 @@ function setupJusticeTravel(phone, setActive) {
   return () => ScrollTrigger.removeEventListener('refresh', measurePath);
 }
 
+function setupFigureContrast() {
+  const sample = document.createElement('canvas');
+  sample.width = sample.height = 24;
+  const context = sample.getContext('2d', { willReadFrequently: true });
+  const cache = new WeakMap();
+  const luminance = (red, green, blue) => red * .2126 + green * .7152 + blue * .0722;
+
+  function sampleImage(image, x, y) {
+    if (!context || !image?.complete || !image.naturalWidth || image.naturalWidth < 100) return;
+    if (new URL(image.currentSrc, location.href).origin !== location.origin) return;
+    let pixels = cache.get(image);
+    if (!pixels) {
+      context.clearRect(0, 0, 24, 24);
+      context.drawImage(image, 0, 0, 24, 24);
+      pixels = context.getImageData(0, 0, 24, 24).data;
+      cache.set(image, pixels);
+    }
+    const rect = image.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const style = getComputedStyle(image);
+    const scale = Math.max(rect.width / image.naturalWidth, rect.height / image.naturalHeight);
+    const width = image.naturalWidth * scale;
+    const height = image.naturalHeight * scale;
+    const [horizontal = .5, vertical = .5] = style.objectPosition.split(' ').map(value => value.endsWith('%') ? parseFloat(value) / 100 : .5);
+    const pixelX = Math.floor(gsap.utils.clamp(0, 23, (x - rect.left + (width - rect.width) * horizontal) / width * 24));
+    const pixelY = Math.floor(gsap.utils.clamp(0, 23, (y - rect.top + (height - rect.height) * vertical) / height * 24));
+    const index = (pixelY * 24 + pixelX) * 4;
+    if (pixels[index + 3] < 200) return;
+    const brightness = Number(style.filter.match(/brightness\(([\d.]+)\)/)?.[1] ?? 1);
+    return luminance(pixels[index], pixels[index + 1], pixels[index + 2]) * brightness;
+  }
+
+  return (x, y) => {
+    const under = document.elementFromPoint(x, y);
+    const image = under?.closest('.partner-image')?.querySelector('.partner-backdrop img')
+      ?? (under instanceof HTMLImageElement ? under : null);
+    const value = sampleImage(image, x, y);
+    if (value !== undefined) return value;
+    for (let element = under; element; element = element.parentElement) {
+      const channels = getComputedStyle(element).backgroundColor.match(/[\d.]+/g)?.map(Number);
+      if (channels?.length >= 3 && (channels[3] ?? 1) > .6) return luminance(...channels);
+    }
+    return 16;
+  };
+}
+
 function setupFilmPlayback(phone) {
   const landing = $('#justice-video');
   const settling = $('#justice-settling');
   const canvas = $('.justice-figure');
   const context = canvas.getContext('2d', { willReadFrequently: true });
+  const backdropLuminance = setupFigureContrast();
   let visible = false;
   let landed = false;
   let traveling = false;
   let frameTime = -1;
   let drawing = false;
+  let darkFigure = false;
+  let nextToneCheck = 0;
 
   function draw() {
     if (!context || settling.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || frameTime === settling.currentTime) return;
     frameTime = settling.currentTime;
+    const now = performance.now();
+    if (now >= nextToneCheck) {
+      const rect = canvas.getBoundingClientRect();
+      const x = rect.left + rect.width * .54;
+      const background = [.34, .54, .76].map(part => backdropLuminance(x, rect.top + rect.height * part)).sort((a, b) => a - b)[1];
+      darkFigure = background > (darkFigure ? 114 : 136);
+      canvas.dataset.tone = darkFigure ? 'dark' : 'light';
+      nextToneCheck = now + 105;
+    }
     const height = settling.videoHeight;
     const width = height * canvas.width / canvas.height;
     context.drawImage(settling, (settling.videoWidth - width) / 2, 0, width, height, 0, 0, canvas.width, canvas.height);
     const frame = context.getImageData(0, 0, canvas.width, canvas.height);
     for (let pixel = 0; pixel < frame.data.length; pixel += 4) {
       const luminance = frame.data[pixel];
-      frame.data[pixel + 3] = (luminance - 14) * 4.5;
-      frame.data[pixel] = frame.data[pixel + 1] = frame.data[pixel + 2] = 255;
+      const tone = darkFigure ? 68 - luminance * .2 : 171 + luminance * .42;
+      frame.data[pixel + 3] = (luminance - 12) * 5.4;
+      frame.data[pixel] = frame.data[pixel + 1] = frame.data[pixel + 2] = tone;
     }
     context.putImageData(frame, 0, 0);
   }

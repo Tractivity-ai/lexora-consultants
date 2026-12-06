@@ -29,9 +29,10 @@ body { background: var(--ink); }
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  mix-blend-mode: difference;
+  filter: drop-shadow(0 0 1.5px #121212bf);
   mask-image: radial-gradient(ellipse 61% 58% at 50% 54%, #000 66%, transparent 100%);
 }
+.justice-figure[data-tone='dark'] { filter: drop-shadow(0 0 1.5px #eee9dfaa); }
 @media (max-width: 760px) {
   .justice-figure { width: clamp(60px, 17vw, 77px); }
 }

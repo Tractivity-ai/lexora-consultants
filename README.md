@@ -1,6 +1,6 @@
 # The Brief | Lexora Advocates & Consultants
 
-The Brief runs on the Next.js App Router. GSAP and Lenis drive the scroll effects. The supplied `Statue_of_Lady_Justice_descending_80ab435c.mp4` is the source of the silent hero video and last-frame poster. The accelerated landing starts loading during the logo opening. One small figure reuses the decoded settling loop and moves over the existing page from Practice Areas to Contact. Its transparent footage blends with the background, and the motion favors open space near the right edge. ScrollTrigger recalculates the section waypoints after layout changes. Reduced motion and data saver show the hero poster.
+The Brief runs on the Next.js App Router. GSAP and Lenis drive the scroll effects. The supplied `Statue_of_Lady_Justice_descending_80ab435c.mp4` is the source of the silent hero video and last-frame poster. The accelerated landing starts loading during the logo opening. One small figure reuses the decoded settling loop and moves over the existing page from Practice Areas to Contact. The figure holds at the upper right during the pinned practice sequence. Its tone adapts to the background, and its motion favors open space near the right edge. ScrollTrigger recalculates the section waypoints after layout changes. Reduced motion and data saver show the hero poster.
 
 Run `npm install` and `npm run dev` in this directory, then open the URL printed by Next.js. For production, run `npm run build` followed by `npm start`.
 
