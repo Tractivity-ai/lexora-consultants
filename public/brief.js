@@ -47,17 +47,83 @@ function playHero() {
   hero.classList.add('has-entrance');
 }
 
+function createLandingDust(canvas) {
+  const context = canvas.getContext('2d');
+  if (!context) return { setActive() {} };
+
+  const width = canvas.width;
+  const height = canvas.height;
+  const sprite = document.createElement('canvas');
+  sprite.width = sprite.height = 96;
+  const brush = sprite.getContext('2d');
+  const haze = brush.createRadialGradient(48, 48, 2, 48, 48, 48);
+  haze.addColorStop(0, 'rgba(190, 193, 191, .85)');
+  haze.addColorStop(.45, 'rgba(183, 188, 186, .4)');
+  haze.addColorStop(1, 'rgba(183, 188, 186, 0)');
+  brush.fillStyle = haze;
+  brush.fillRect(0, 0, 96, 96);
+
+  const clouds = Array.from({ length: 16 }, (_, i) => ({ side: i % 2 ? -1 : 1, phase: ((i * 7) % 17) / 17, radius: 27 + (i * 11) % 26, speed: 5.4 + i % 4 }));
+  const motes = Array.from({ length: 22 }, (_, i) => ({ side: i % 2 ? -1 : 1, phase: ((i * 11) % 23) / 23, radius: .45 + (i % 4) * .24, speed: 3.4 + i % 5 }));
+  let active = false;
+  let frame = 0;
+  let first = 0;
+  let lastPaint = 0;
+
+  function draw(now) {
+    if (!active) return;
+    frame = requestAnimationFrame(draw);
+    if (now - lastPaint < 31) return;
+    lastPaint = now;
+    if (!first) first = now;
+    const time = (now - first) / 1000;
+    const fadeIn = Math.min(1, time / .9);
+    context.clearRect(0, 0, width, height);
+    for (const [i, cloud] of clouds.entries()) {
+      const life = (cloud.phase + time / cloud.speed) % 1;
+      const radius = cloud.radius * (.68 + life * .9);
+      const x = width * .53 + cloud.side * (28 + i * 6 + life * 91);
+      const y = height * .89 - life * (14 + i % 5 * 8);
+      context.globalAlpha = Math.sin(Math.PI * life) * .16 * fadeIn;
+      context.drawImage(sprite, x - radius, y - radius * .48, radius * 2, radius * .96);
+    }
+    context.fillStyle = '#d6d9d7';
+    for (const [i, mote] of motes.entries()) {
+      const life = (mote.phase + time / mote.speed) % 1;
+      context.globalAlpha = Math.sin(Math.PI * life) * .28 * fadeIn;
+      context.beginPath();
+      context.arc(width * .53 + mote.side * (38 + i * 4 + life * 102), height * .90 - life * (16 + i % 6 * 10), mote.radius, 0, Math.PI * 2);
+      context.fill();
+    }
+    context.globalAlpha = 1;
+  }
+
+  return { setActive(next) {
+    if (active === next) return;
+    active = next;
+    canvas.classList.toggle('active', active);
+    if (active) { first = lastPaint = 0; frame = requestAnimationFrame(draw); }
+    else { cancelAnimationFrame(frame); context.clearRect(0, 0, width, height); }
+  } };
+}
+
 function setupFilmPlayback() {
   const hero = $('#home');
   const video = $('#justice-video');
   const control = $('.film-control');
+  const dust = createLandingDust($('.hero-dust'));
   let visible = false;
   let manuallyStarted = false;
-  const updateControl = () => { control.textContent = control.dataset.completed === 'true' ? 'Replay film' : video.paused ? 'Play film' : 'Pause film'; };
+  const syncDust = () => {
+    const landed = video.ended || control.dataset.completed === 'true' || (video.currentTime >= 1.85 && !video.paused);
+    dust.setActive(visible && !document.hidden && !video.error && control.dataset.paused !== 'true' && landed);
+  };
+  const updateControl = () => { control.textContent = control.dataset.completed === 'true' ? 'Replay film' : video.paused ? 'Play film' : 'Pause film'; syncDust(); };
   const revealFrame = () => { video.classList.add('playing'); updateControl(); };
   const complete = () => { control.dataset.completed = 'true'; updateControl(); };
-  const onError = () => { video.classList.remove('playing'); control.hidden = true; };
+  const onError = () => { video.classList.remove('playing'); control.hidden = true; syncDust(); };
   function sync() {
+    syncDust();
     if (!visible || document.hidden || control.dataset.completed === 'true' || control.dataset.paused === 'true' || video.error || (navigator.connection?.saveData && !manuallyStarted)) { video.pause(); return; }
     if (!video.src) {
       video.preload = 'auto';
@@ -84,6 +150,7 @@ function setupFilmPlayback() {
   video.addEventListener('playing', revealFrame);
   video.addEventListener('pause', updateControl);
   video.addEventListener('ended', complete);
+  video.addEventListener('timeupdate', syncDust);
   video.addEventListener('error', onError);
   document.addEventListener('visibilitychange', sync);
   return () => {
@@ -93,11 +160,13 @@ function setupFilmPlayback() {
     video.removeEventListener('playing', revealFrame);
     video.removeEventListener('pause', updateControl);
     video.removeEventListener('ended', complete);
+    video.removeEventListener('timeupdate', syncDust);
     video.removeEventListener('error', onError);
     document.removeEventListener('visibilitychange', sync);
     video.pause();
     video.classList.remove('playing');
     if (video.getAttribute('src')) { video.removeAttribute('src'); video.load(); }
+    visible = false;
     updateControl();
   };
 }
@@ -293,16 +362,17 @@ function initMotion() {
 function setupBlogMotion() {
   const feature = $('.blog-feature');
   gsap.timeline({ scrollTrigger: { trigger: feature, start: 'top 93%', end: 'top 36%', scrub: .28 } })
-    .fromTo('.blog-feature-media', { clipPath: 'inset(16% 0 45% 0)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: .75, ease: 'power2.out' }, 0)
-    .fromTo('.blog-feature-media img', { scale: 1.22, yPercent: 6 }, { scale: 1.03, yPercent: 0, duration: 1, ease: 'none' }, 0)
+    .fromTo('.blog-feature-media', { clipPath: 'inset(39% 0% 41% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: .75, ease: 'power2.out' }, 0)
+    .fromTo('.blog-feature-media img', { scale: 1.25, yPercent: 8 }, { scale: 1.07, yPercent: -2, duration: 1, ease: 'none' }, 0)
     .from('.blog-feature-copy > *', { y: 21, opacity: .35, stagger: .065, duration: .36, ease: 'power2.out' }, .23);
 
-  for (const article of $$('.blog-grid article')) {
+  $$('.blog-grid article').forEach((article, index) => {
     const timeline = gsap.timeline({ scrollTrigger: { trigger: article, start: 'top 94%' } });
-    timeline.from(article.querySelector('.blog-thumb'), { clipPath: 'inset(12% 0 26% 0)', duration: .62, ease: 'power3.out' })
-      .from(article.querySelector('img'), { scale: 1.16, yPercent: 4, duration: .72, ease: 'power2.out' }, 0)
+    const shutter = index % 2 === 0 ? 'inset(0% 42% 0% 0%)' : 'inset(0% 0% 0% 42%)';
+    timeline.fromTo(article.querySelector('.blog-thumb'), { clipPath: shutter }, { clipPath: 'inset(0% 0% 0% 0%)', duration: .7, ease: 'power3.out' })
+      .from(article.querySelector('img'), { scale: 1.17, xPercent: index % 2 ? 6 : -6, duration: .82, ease: 'power2.out' }, 0)
       .from(article.querySelector('details'), { y: 12, opacity: .45, duration: .4 }, .16);
-  }
+  });
 }
 
 function setupMission(conditions) {

@@ -1,12 +1,20 @@
 # The Brief | Lexora Advocates & Consultants
 
-The Brief runs on the Next.js App Router. GSAP and Lenis drive the scroll effects. The supplied `Statue_of_Lady_Justice_descending_80ab435c.mp4` is the source of the silent hero video and last-frame poster. The film plays once, then holds on its final frame. It pauses offscreen and can be replayed by hand. Scroll opens and then settles the frame independently. Reduced motion shows the poster. Data saver requires pressing Play.
+The Brief runs on the Next.js App Router. GSAP and Lenis drive the scroll effects. The supplied `Statue_of_Lady_Justice_descending_80ab435c.mp4` is the source of the silent hero video and last-frame poster. The film plays once, then holds on its final frame while a lightweight canvas layer carries the landing dust forward. It pauses offscreen and can be replayed by hand. Scroll opens and then settles the frame independently. Reduced motion shows the poster. Data saver requires pressing Play.
 
 Run `npm install` and `npm run dev` in this directory, then open the URL printed by Next.js. For production, run `npm run build` followed by `npm start`.
 
 The page order is The Brief, Practice Areas, The Firm, Mission and Vision, Meet the Partners, Blogs, and Contact.
 
-The desktop practice rail runs from the leading edge of the first card to the trailing edge of the last card. The featured blog is a static editorial pick. Its image opens with a scroll-driven crop, then settles as the headline enters. The remaining articles follow with individual image reveals. The footer groups contact information, consultation and section navigation.
+The desktop practice rail runs from the leading edge of the first card to the trailing edge of the last card. The featured blog is a static editorial pick. Its image opens with a scroll-driven crop, then settles as the headline enters. The remaining articles follow with side wipes. The footer groups contact information, directions, WhatsApp, Instagram, LinkedIn, consultation and section navigation.
+
+## Blog artwork
+
+Built-in ImageGen created three dedicated editorial stills. They are stored as WebP, separate from the Practice Areas images.
+
+- [Property review](public/media/blog-property.webp). Cinematic black-and-white landscape editorial photograph for a property due diligence article. A folded cadastral plot map with fine geometric marks lies across a dark desk, steel drafting compass resting on the paper, frost-glass window light raking across paper fibres. Subject clustered around centre and right, clean negative space, very sharp genuine photographic detail, natural film grain. Wide 16:9, no readable text, models, logos, hands or watermark.
+- [Commercial contracts](public/media/blog-contracts.webp). Cinematic black-and-white landscape editorial photograph for an article on commercial contracts and legal risk. Neatly stacked contract pages and a dark fountain pen in the foreground on a long sober boardroom table, a row of empty seats receding into soft charcoal, light from a side window. Hard highlights, realistic paper texture, refined neutral tones. Wide 16:9, no legible writing, branding, people or watermark.
+- [Arbitration](public/media/blog-arbitration.webp). Cinematic black-and-white landscape editorial photograph for an arbitration and settlement article. Low eye-level view across a circular dark timber conference table, two empty chairs facing each other with a single closed folio between them, misty window daylight and calm symmetry. Crisp film-still realism, restrained monochrome architecture. Wide 16:9, no people, no gavels, no typography, no watermark.
 
 ## The Firm image
 
