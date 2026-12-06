@@ -1,9 +1,6 @@
-/** @type {import('next').NextConfig} */
-const nextConfig = {
-  async rewrites() {
-    return { beforeFiles: [{ source: '/', destination: '/home/index.html' }] };
-  },
-  reactStrictMode: true,
-  eslint: { ignoreDuringBuilds: true },
+import { fileURLToPath } from 'node:url';
+
+export default {
+  devIndicators: false,
+  turbopack: { root: fileURLToPath(new URL('.', import.meta.url)) },
 };
-export default nextConfig;

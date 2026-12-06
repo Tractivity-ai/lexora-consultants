@@ -1,0 +1,107 @@
+.exhibits {
+  --exhibit-accent: #814637;
+  --exhibit-stage: clamp(392px, calc(100svh - var(--head) - 153px), 580px);
+  background: var(--ink);
+}
+.exhibits .exhibit-deck { display: grid; max-width: none; gap: 24px; }
+.exhibits .exhibit {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(230px, 53%) 1fr;
+  width: 100%;
+  padding: 0;
+  min-width: 0;
+  min-height: 382px;
+  overflow: clip;
+  isolation: isolate;
+  border: 1px solid var(--rule);
+  background: #151412;
+  color: var(--ink);
+  box-shadow: none;
+}
+.exhibits .exhibit::after { content: none; }
+.exhibit-visual {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #252421;
+  perspective: 950px;
+}
+.exhibit-visual::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #0f0e0dc9, #1c1a1866), url('media/chamber.jpg') 54% 46% / cover;
+  opacity: .72;
+}
+.exhibit-b .exhibit-visual::before { background-position: center, 77% 46%; }
+.exhibit-c .exhibit-visual::before { background-position: center, 27% 46%; }
+.exhibit-visual::after {
+  content: '';
+  position: absolute;
+  inset: 12px;
+  border: 1px solid #f1ede43c;
+  pointer-events: none;
+}
+.exhibit-portrait { position: absolute; inset: 3% 8% 0 21%; transform-origin: 50% 88%; }
+.exhibit-portrait img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
+.exhibit-sheet {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  padding: 19px 16px 21px;
+  background: var(--paper);
+}
+.exhibit-sheet::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url('media/grain.png');
+  opacity: .09;
+  mix-blend-mode: multiply;
+}
+.exhibit-sheet .clip { top: 8px; right: 17px; border-color: #645b52; height: 29px; width: 11px; }
+.exhibit-sheet .exhibit-id { color: var(--exhibit-accent); margin-bottom: 10px; }
+.exhibit-sheet h3 { font-size: clamp(22px, 6.15vw, 32px); letter-spacing: -.045em; line-height: 1.08; }
+.exhibit-sheet h3 span { display: inline-block; }
+.exhibit-sheet p { margin-top: 8px; }
+.exhibit-sheet blockquote {
+  margin-top: 13px;
+  padding-top: 10px;
+  border-top: 1px solid #30282340;
+  line-height: 1.4;
+  color: #342c27;
+}
+.exhibits.cinema { padding-block: 21px 15px; }
+.exhibits.cinema .section-head { gap: 7px; margin-bottom: 17px; }
+.exhibits.cinema .exhibit-deck { position: relative; height: var(--exhibit-stage); perspective: 1300px; }
+.exhibits.cinema .exhibit { position: absolute; inset: 0; min-height: 0; visibility: hidden; }
+.exhibits.cinema .exhibit-controls { display: flex; align-items: center; gap: 7px; margin-top: 9px; }
+.exhibits.cinema .exhibit-controls button { width: 43px; height: 43px; }
+.exhibits .exhibit-controls button[aria-pressed='true'] { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+.exhibit-track { height: 1px; flex: 1; margin-right: 14px; background: var(--rule); }
+.exhibit-track span { display: block; width: 100%; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; }
+
+@media (min-width: 761px) {
+  .exhibits .exhibit { grid-template: 1fr / minmax(0, 1.38fr) minmax(0, 1fr); min-height: clamp(370px, 50vh, 520px); }
+  .exhibits.cinema { padding-block: 28px 22px; }
+  .exhibits.cinema .exhibit-deck { max-width: 1150px; margin-inline: auto; }
+  .exhibit-portrait { inset: 4% 10% 0 20%; }
+  .exhibit-sheet { padding: clamp(26px, 4.25vw, 65px); }
+  .exhibit-sheet .clip { top: 17px; right: 29px; width: 14px; height: 38px; }
+  .exhibit-sheet .exhibit-id { margin-bottom: 24px; }
+  .exhibit-sheet h3 { font-size: clamp(29px, 3.6vw, 52px); }
+  .exhibit-sheet h3 span { display: block; }
+  .exhibit-sheet p { margin-top: 13px; }
+  .exhibit-sheet blockquote { margin-top: 28px; padding-top: 17px; }
+  .exhibits.cinema .exhibit-controls { margin: 13px auto 0; max-width: 1150px; }
+}
+@media (max-height: 730px) and (max-width: 760px) {
+  .exhibits.cinema .exhibit { grid-template-rows: minmax(0, 52%) 1fr; }
+  .exhibit-sheet { padding-block: 12px; }
+}
