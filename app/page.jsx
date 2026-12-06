@@ -47,12 +47,11 @@ export default function HomePage() {
       <a className="hero-scroll label" href="#practice"><span className="hero-scroll-track" aria-hidden="true"><span></span></span><span>Explore the brief</span><span aria-hidden="true">↓</span></a>
     </section>
     <section id="practice" className="practice section">
-      <div className="section-head justice-heading"><span className="label">Case index</span><h2>Practice areas.</h2><canvas className="justice-cameo" width="352" height="264" aria-hidden="true" /></div>
+      <div className="section-head"><span className="label">Case index</span><h2>Practice areas.</h2></div>
       <div className="practice-window"><div className="practice-rail" id="practice-rail"></div></div>
       <div className="practice-foot"><div className="progress" aria-hidden="true"><span></span></div><button className="plain" id="card-prev" aria-label="Previous practice">←</button><button className="plain" id="card-next" aria-label="Next practice">→</button></div>
     </section>
     <section id="about" className="about section" aria-labelledby="firm-title">
-      <canvas className="justice-cameo firm-cameo" width="352" height="264" aria-hidden="true" />
       <div className="firm-scene" aria-hidden="true"><img src="/media/firm-interior.webp" loading="lazy" alt="" /></div>
       <div className="about-lead"><span className="label">The firm</span><h2 id="firm-title"><span><span>Advice grounded</span></span><span><span>in litigation.</span></span></h2><p>The firm brings together over 31 years of senior litigation experience and a dynamic team of young professionals trained in research, drafting, compliance, and execution.</p><p>LEXORA functions as a structured legal institution rather than a traditional chamber practice, with defined practice areas, partner-led responsibilities, and standardized internal systems.</p></div>
       <div className="firm-dossier"><h3 className="label">How we work</h3><ul className="principles"><li><span>Compliance and risk mitigation</span></li><li><span>Clear communication</span></li><li><span>Time-bound delivery</span></li><li><span>Senior partner involvement</span></li><li><span>Advice rooted in practical litigation experience</span></li></ul></div>
@@ -90,6 +89,7 @@ export default function HomePage() {
       </div>
     </section>
   </main>
+  <div className="justice-rail" aria-hidden="true"><canvas width="220" height="280" /></div>
   <footer id="contact" className="contact site-footer section" aria-labelledby="contact-title">
     <div className="footer-lead"><div className="section-head"><span className="label">Contact</span><h2 id="contact-title">Get in touch.</h2></div><a className="pill magnetic" href="mailto:lexoraconsultants@gmail.com?subject=Consultation%20enquiry"><span className="roll"><span>Book a consultation</span><span aria-hidden="true">Book a consultation</span></span><span className="chip" aria-hidden="true">↗</span></a></div>
     <div className="footer-directory">

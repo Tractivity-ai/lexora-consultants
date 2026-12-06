@@ -54,27 +54,83 @@ function primeHeroFilm() {
   video.src = '/media/justice-hero-fast.mp4';
 }
 
+function setupJusticeTravel(phone, setActive) {
+  const rail = $('.justice-rail');
+  const figure = rail.querySelector('canvas');
+  const setX = gsap.quickSetter(figure, 'x', 'px');
+  const setY = gsap.quickSetter(figure, 'y', 'px');
+  const setTilt = gsap.quickSetter(figure, 'rotation', 'deg');
+  const setOpacity = gsap.quickSetter(rail, 'opacity');
+  const waypoints = [
+    ['#practice', .48], ['#about', .24], ['#mission', .43],
+    ['#partners', .54], ['#partner-shreyash', .38], ['#partner-adesh', .64],
+    ['#blogs', .31], ['#contact', .71],
+  ].map(([selector, height]) => ({ height, marker: ScrollTrigger.create({
+    trigger: selector, start: 'clamp(top 55%)', refreshPriority: -1,
+  }) }));
+  let path = [];
+  let travelHeight = 0;
+  const drawPath = ({ start, scroll }) => {
+    if (path.length < 2) return;
+    const position = scroll();
+    const active = position >= start;
+    setActive(active);
+    rail.style.visibility = active ? 'visible' : 'hidden';
+    setOpacity(active ? gsap.utils.clamp(0, 1, (position - start) / 135) : 0);
+    let index = path.findIndex(({ at }) => at > position) - 1;
+    if (index < 0) index = position < path[0].at ? 0 : path.length - 2;
+    const from = path[index];
+    const to = path[index + 1];
+    const progress = gsap.utils.clamp(0, 1, (position - from.at) / Math.max(1, to.at - from.at));
+    const grace = Math.sin(progress * Math.PI);
+    const drift = Math.sin((position - start) / 160) * grace;
+    setX((phone ? 4 : 9) * drift);
+    setY(travelHeight * gsap.utils.interpolate(from.height, to.height, progress) + (phone ? 13 : 23) * drift);
+    setTilt(2.4 * drift);
+  };
+  const tracker = ScrollTrigger.create({
+    id: 'justice-travel', trigger: '#practice', refreshPriority: -2,
+    start: () => {
+      const carry = ScrollTrigger.getById('hero-carry');
+      return gsap.utils.interpolate(carry.start, carry.end, .43);
+    },
+    end: 'max',
+    onUpdate: drawPath,
+  });
+  function measurePath() {
+    travelHeight = Math.max(0, rail.clientHeight - figure.offsetHeight - 20);
+    path = [{ at: tracker.start, height: .72 }, ...waypoints.map(({ height, marker }) => ({ at: marker.start, height })), { at: tracker.end, height: .84 }]
+      .filter(({ at }, index, points) => index === points.length - 1 || at < points[index + 1].at);
+    drawPath(tracker);
+  }
+  measurePath();
+  ScrollTrigger.addEventListener('refresh', measurePath);
+  return () => ScrollTrigger.removeEventListener('refresh', measurePath);
+}
+
 function setupFilmPlayback(phone) {
   const landing = $('#justice-video');
   const settling = $('#justice-settling');
-  const projections = $$('.justice-cameo').map(canvas => ({ canvas, context: canvas.getContext('2d'), active: false }));
+  const canvas = $('.justice-rail canvas');
+  const context = canvas.getContext('2d');
   let visible = false;
   let landed = false;
+  let traveling = false;
   let frameTime = -1;
   let drawing = false;
 
   function draw() {
     if (settling.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || frameTime === settling.currentTime) return;
     frameTime = settling.currentTime;
-    for (const { canvas, context, active } of projections) {
-      if (active) context?.drawImage(settling, 0, 0, canvas.width, canvas.height);
-    }
+    const height = settling.videoHeight;
+    const width = height * canvas.width / canvas.height;
+    context?.drawImage(settling, (settling.videoWidth - width) / 2, 0, width, height, 0, 0, canvas.width, canvas.height);
   }
 
   function sync() {
     const enabled = !document.hidden && !navigator.connection?.saveData;
     const inHero = enabled && visible && ScrollTrigger.getById('hero-carry')?.progress !== 1;
-    const projecting = enabled && projections.some(({ active }) => active);
+    const projecting = enabled && traveling;
     if (drawing !== projecting) {
       drawing = projecting;
       if (drawing) gsap.ticker.add(draw);
@@ -120,27 +176,14 @@ function setupFilmPlayback(phone) {
   settling.addEventListener('playing', showSettling);
   document.addEventListener('visibilitychange', sync);
   $('.hero-media').addEventListener('carrychange', sync);
-  if (!navigator.connection?.saveData) {
-    projections.forEach((projection, index) => {
-      const section = projection.canvas.closest('section');
-      const update = ({ isActive }) => {
-        projection.active = isActive;
-        frameTime = -1;
-        sync();
-      };
-      gsap.timeline({ scrollTrigger: {
-        id: `justice-cameo-${section.id}`, trigger: section,
-        start: index === 0 ? 'top 74%' : 'top 85%',
-        end: () => `+=${phone ? 630 : 760}`,
-        scrub: .28, onToggle: update, onRefresh: update,
-      } })
-        .fromTo(projection.canvas, { autoAlpha: 0, xPercent: -47, yPercent: 29, scale: .75 },
-          { autoAlpha: 1, xPercent: 0, yPercent: 0, scale: 1, duration: .26, ease: 'power2.out' })
-        .to(projection.canvas, { yPercent: -4, duration: .48, ease: 'none' })
-        .to(projection.canvas, { autoAlpha: 0, xPercent: 14, yPercent: -18, scale: .87, duration: .26, ease: 'power1.inOut' });
-    });
-  }
+  const stopTravel = !navigator.connection?.saveData && setupJusticeTravel(phone, active => {
+    if (traveling === active) return;
+    traveling = active;
+    frameTime = -1;
+    sync();
+  });
   return () => {
+    if (stopTravel) stopTravel();
     gsap.ticker.remove(draw);
     observer.disconnect();
     landing.removeEventListener('playing', showLanding);
@@ -219,6 +262,7 @@ function initMotion() {
       if (video.getAttribute('src')) { video.removeAttribute('src'); video.load(); }
       return;
     }
+    document.body.classList.toggle('justice-travel', !navigator.connection?.saveData);
     if (window.Lenis && conditions.pointer) {
       scroller = new Lenis({ duration: 1.08 });
       scroller.on('scroll', ScrollTrigger.update);
@@ -291,6 +335,7 @@ function initMotion() {
     if (conditions.pointer) setupPointer(controls);
     return () => {
       controls.forEach(clean => clean());
+      document.body.classList.remove('justice-travel');
       gsap.ticker.remove(tick);
       scroller?.destroy();
       scroller = undefined;
