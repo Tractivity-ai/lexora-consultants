@@ -3,27 +3,24 @@
   --gloss: radial-gradient(ellipse at 82% 13%, #242424 0%, #101010 31%, #060606 74%);
 }
 body { background: var(--ink); }
+#main { overflow-x: clip; }
 .site-head, .menu[open], .notice { background: linear-gradient(158deg, #151515, #060606 78%); }
-.exhibits, .practice, .mission, .blogs, .contact { background: var(--gloss); }
-.hero { background: radial-gradient(ellipse at 68% 70%, #1e1e1e, #060606 61%); --camera-scale: 1; --dust-exit: 1; }
-.hero-shot { inset: 0; transform-origin: center; }
+.practice, .mission, .blogs, .contact { background: var(--gloss); }
+.hero { background: radial-gradient(ellipse at 68% 70%, #1e1e1e, #060606 61%); --camera-scale: 1; }
+.hero-shot { inset: 0; transform-origin: center; mask-image: radial-gradient(ellipse 58% 59% at 52% 55%, #000 64%, transparent 98%); }
 .hero-shot :is(img, video) { object-fit: contain; object-position: center; }
 .hero .hero-media { inset: var(--frame-top) var(--frame-right) var(--frame-bottom) var(--frame-left); width: auto; height: auto; clip-path: none; background: transparent; mix-blend-mode: screen; }
 .hero.has-entrance .hero-media { animation-name: film-aperture; }
 @keyframes film-aperture { from { clip-path: inset(7% 0 7%); opacity: .48; } to { clip-path: inset(0); } }
+.opening.play { animation: none; background: transparent; }
+.opening.play::before { content: ''; position: absolute; inset: 0; background: var(--ink); animation: open-out .52s .91s both; }
+.opening-logo { position: relative; animation: none; opacity: 0; }
+.hero { z-index: 1; overflow: visible; }
+.hero .hero-media { pointer-events: none; transform-origin: center bottom; }
 .hero-shot video { transition: opacity .18s ease-out; }
-.hero-dust { position: absolute; inset: auto 5% 0; height: 28%; opacity: 0; overflow: hidden; pointer-events: none; transition: opacity .5s ease; }
-.dust-settling .hero-dust { opacity: var(--dust-exit); }
-.hero-dust span { position: absolute; left: var(--dust-x); bottom: 8%; width: var(--dust-size); height: var(--dust-size); border-radius: 50%; background: #e2ded5; opacity: 0; }
-.dust-settling .hero-dust span { animation: settle-dust var(--dust-period) var(--dust-delay) linear infinite; animation-play-state: paused; }
-.dust-moving .hero-dust span { animation-play-state: running; }
-@keyframes settle-dust {
-  0% { opacity: 0; transform: translate(0, 0); }
-  25% { opacity: .36; }
-  100% { opacity: 0; transform: translate(var(--dust-drift), calc(-1 * var(--dust-lift))); }
-}
-@media (prefers-reduced-motion: reduce) { .hero-dust { display: none; } }
+#justice-settling { z-index: 1; }
 .hero-copy:focus-within { opacity: 1 !important; visibility: visible !important; }
+.hero-scroll:focus-visible { opacity: 1 !important; }
 .firm-scene img { object-position: 66% 53%; }
 .mission, .blogs { border-top: 1px solid var(--rule); }
 .mission-layout, .mission-copy, .blog-grid { display: grid; gap: 24px; }

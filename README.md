@@ -1,12 +1,12 @@
 # The Brief | Lexora Advocates & Consultants
 
-The Brief runs on the Next.js App Router. GSAP and Lenis drive the scroll effects. The supplied `Statue_of_Lady_Justice_descending_80ab435c.mp4` is the source of the silent hero video and last-frame poster. The small, accelerated web rendition starts loading during the logo opening. It plays once, pauses offscreen, then holds on its last frame. Scroll opens and settles the frame independently. Reduced motion and data saver show the poster.
+The Brief runs on the Next.js App Router. GSAP and Lenis drive the scroll effects. The supplied `Statue_of_Lady_Justice_descending_80ab435c.mp4` is the source of the silent hero video and last-frame poster. The accelerated landing starts loading during the logo opening. Its final frames form a short continuous settling loop, which shrinks and fades while Practice Areas enters the viewport. Playback pauses while the film is offscreen. Reduced motion and data saver show the poster.
 
 Run `npm install` and `npm run dev` in this directory, then open the URL printed by Next.js. For production, run `npm run build` followed by `npm start`.
 
 The page order is The Brief, Practice Areas, The Firm, Mission and Vision, Meet the Partners, Blogs, and Contact.
 
-The desktop practice rail runs from the leading edge of the first card to the trailing edge of the last card. Partner portraits use separately animated backdrops, cutouts, framing marks and paper captions. The featured blog is a static editorial pick. Its image opens with a scroll-driven crop, then settles as the headline enters. The remaining articles follow with side wipes. Blog hover and focus move the image and article arrow. The footer groups contact information, directions, WhatsApp, Instagram, LinkedIn, consultation and section navigation. Footer vectors come from Simple Icons and Bootstrap Icons, with license files in `public/icons/`.
+The desktop practice rail runs from the leading edge of the first card to the trailing edge of the last card. Each partner has a full-width editorial spread. The portrait, outlined surname and profile copy move separately as the spread comes into view. The featured blog is a static editorial pick. Its image opens with a scroll-driven crop, then settles as the headline enters. The remaining articles follow with side wipes. Blog hover and focus move the image and article arrow. The footer groups contact information, directions, WhatsApp, Instagram, LinkedIn, consultation and section navigation. Footer vectors come from Simple Icons and Bootstrap Icons, with license files in `public/icons/`.
 
 ## Blog artwork
 

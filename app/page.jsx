@@ -1,5 +1,11 @@
 import BriefMotion from './brief-motion';
 
+const partners = [
+  { slug: 'shahid', name: 'Adv. Shahid Raza', surname: 'Raza', role: 'Senior Partner', quote: 'Every opinion is argued against first.' },
+  { slug: 'shreyash', name: 'Adv. Shreyash Kumbhalkar', surname: 'Kumbhalkar', role: 'Founding Partner', quote: 'Advice built to hold when challenged.' },
+  { slug: 'adesh', name: 'Adv. Adesh Thakur', surname: 'Thakur', role: 'Founding Partner', quote: 'Prepared for the hearing long before it.' },
+];
+
 function FooterIcon({ name }) {
   return <img className="footer-icon" src={`/icons/${name}.svg`} alt="" width="19" height="19" loading="lazy" />;
 }
@@ -16,10 +22,10 @@ export default function HomePage() {
   </dialog>
   <div className="opening" id="opening" aria-hidden="true">
     <div className="opening-letters"><span></span><span></span><span></span><span></span><span></span><span></span></div>
-    <img className="opening-logo lockup" src="/media/logo.png" alt="" />
+    <img className="opening-logo lockup" src="/media/logo.png" width="960" height="200" alt="" />
   </div>
   <header className="site-head" id="site-head">
-    <div className="head-main"><a href="#home" className="brand"><img className="lockup" src="/media/logo.png" alt="Lexora Advocates & Consultants" /></a><button className="menu-toggle plain" id="menu-open" aria-controls="menu">Menu <span className="menu-mark" aria-hidden="true"></span></button></div>
+    <div className="head-main"><a href="#home" className="brand"><img className="lockup" src="/media/logo.png" width="960" height="200" alt="Lexora Advocates & Consultants" /></a><button className="menu-toggle plain" id="menu-open" aria-controls="menu">Menu <span className="menu-mark" aria-hidden="true"></span></button></div>
   </header>
   <dialog className="menu" id="menu" aria-label="Main menu">
     <div className="menu-top"><img className="lockup" src="/media/logo.png" alt="Lexora" /><button className="plain" id="menu-close">Close <span aria-hidden="true">×</span></button></div>
@@ -30,16 +36,7 @@ export default function HomePage() {
       <div className="hero-media" aria-hidden="true"><div className="hero-shot">
         <img className="justice-poster" src="/media/justice-hero.webp" fetchPriority="high" alt="" />
         <video id="justice-video" muted playsInline preload="none" poster="/media/justice-hero.webp" />
-        <div className="hero-dust">
-          {Array.from({ length: 16 }, (_, index) => <span key={index} style={{
-            '--dust-x': `${10 + (index * 37) % 81}%`,
-            '--dust-lift': `${28 + (index * 11) % 46}px`,
-            '--dust-drift': `${(index * 17) % 73 - 36}px`,
-            '--dust-period': `${4.8 + (index * 13) % 29 / 10}s`,
-            '--dust-delay': `${(index * 7) % 24 / 10}s`,
-            '--dust-size': `${index % 4 === 0 ? 2 : 1}px`,
-          }} />)}
-        </div>
+        <video id="justice-settling" muted playsInline loop preload="none" />
       </div></div>
       <div className="hero-copy"><div className="label file-tab">The Brief</div><h1><span><span>Committed to protecting</span></span>{' '}<span><span>your rights with precision and dedication.</span></span></h1><p>Every opinion we write must stand the test of law if challenged tomorrow.</p><a className="pill magnetic" href="#contact"><span className="roll"><span>Book a consultation</span><span aria-hidden="true">Book a consultation</span></span><span className="chip" aria-hidden="true">↗</span></a></div>
       <a className="hero-scroll label" href="#practice"><span className="hero-scroll-track" aria-hidden="true"><span></span></span><span>Explore the brief</span><span aria-hidden="true">↓</span></a>
@@ -65,23 +62,14 @@ export default function HomePage() {
         </div>
       </div>
     </section>
-    <section id="partners" className="exhibits section" aria-labelledby="partners-title">
-      <div className="section-head"><span className="label">Exhibits</span><h2 id="partners-title">Meet the partners.</h2></div>
-      <div className="exhibit-deck">
-        <article className="exhibit exhibit-a active" aria-labelledby="partner-a">
-          <div className="exhibit-visual"><div className="exhibit-backdrop" aria-hidden="true" /><div className="exhibit-portrait"><img src="/media/shahid.webp" loading="lazy" alt="" /></div><div className="exhibit-matte" aria-hidden="true" /></div>
-          <div className="exhibit-sheet"><span className="clip" aria-hidden="true"></span><span className="label exhibit-id">Exhibit A</span><h3 id="partner-a"><span>Adv. Shahid</span> <span>Raza</span></h3><p>Senior Partner</p><blockquote>Every opinion is argued against first.</blockquote></div>
-        </article>
-        <article className="exhibit exhibit-b" aria-labelledby="partner-b">
-          <div className="exhibit-visual"><div className="exhibit-backdrop" aria-hidden="true" /><div className="exhibit-portrait"><img src="/media/shreyash.webp" loading="lazy" alt="" /></div><div className="exhibit-matte" aria-hidden="true" /></div>
-          <div className="exhibit-sheet"><span className="clip" aria-hidden="true"></span><span className="label exhibit-id">Exhibit B</span><h3 id="partner-b"><span>Adv. Shreyash</span> <span>Kumbhalkar</span></h3><p>Founding Partner</p><blockquote>Advice built to hold when challenged.</blockquote></div>
-        </article>
-        <article className="exhibit exhibit-c" aria-labelledby="partner-c">
-          <div className="exhibit-visual"><div className="exhibit-backdrop" aria-hidden="true" /><div className="exhibit-portrait"><img src="/media/adesh.webp" loading="lazy" alt="" /></div><div className="exhibit-matte" aria-hidden="true" /></div>
-          <div className="exhibit-sheet"><span className="clip" aria-hidden="true"></span><span className="label exhibit-id">Exhibit C</span><h3 id="partner-c"><span>Adv. Adesh</span> <span>Thakur</span></h3><p>Founding Partner</p><blockquote>Prepared for the hearing long before it.</blockquote></div>
-        </article>
+    <section id="partners" className="partners" aria-labelledby="partners-title">
+      <div className="partners-heading"><h2 id="partners-title">Meet the partners.</h2>
+        <nav aria-label="Jump to a partner">{partners.map(({ slug, surname }) => <a key={slug} href={`#partner-${slug}`}>{surname}</a>)}</nav>
       </div>
-      <div className="exhibit-controls" role="group" aria-label="Choose a partner"><div className="exhibit-track" aria-hidden="true"><span></span></div><button aria-controls="partner-a" aria-label="Show Adv. Shahid Raza, Exhibit A">A</button><button aria-controls="partner-b" aria-label="Show Adv. Shreyash Kumbhalkar, Exhibit B">B</button><button aria-controls="partner-c" aria-label="Show Adv. Adesh Thakur, Exhibit C">C</button></div>
+      {partners.map(({ slug, name, surname, role, quote }) => <article className={`partner-spread partner-${slug}`} id={`partner-${slug}`} key={slug} aria-labelledby={`name-${slug}`}>
+        <div className="partner-image" aria-hidden="true"><span className="partner-surname">{surname}</span><img src={`/media/${slug}.webp`} loading="lazy" alt="" /></div>
+        <div className="partner-copy"><p className="label">{role}</p><h3 id={`name-${slug}`}>{name}</h3><blockquote>{quote}</blockquote></div>
+      </article>)}
     </section>
     <section id="blogs" className="blogs section" aria-labelledby="blogs-title">
       <div className="section-head"><span className="label">Insights</span><h2 id="blogs-title">Blogs.</h2></div>

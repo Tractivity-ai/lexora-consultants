@@ -55,48 +55,64 @@ function primeHeroFilm() {
 }
 
 function setupFilmPlayback() {
-  const hero = $('#home');
-  const video = $('#justice-video');
+  const landing = $('#justice-video');
+  const settling = $('#justice-settling');
   let visible = false;
-  const reveal = () => video.classList.add('playing');
-  const complete = () => {
-    video.dataset.completed = 'true';
-    sync();
-  };
-  const fail = () => {
-    video.classList.remove('playing');
-    hero.classList.remove('dust-settling', 'dust-moving');
-  };
+  let landed = false;
+
   function sync() {
-    const landed = video.dataset.completed === 'true' && !video.error;
-    hero.classList.toggle('dust-settling', landed);
-    hero.classList.toggle('dust-moving', landed && visible && !document.hidden);
-    if (!visible || document.hidden || video.dataset.completed === 'true' || video.ended || video.error || navigator.connection?.saveData) {
-      video.pause();
+    const pastCarry = ScrollTrigger.getById('hero-carry')?.progress === 1;
+    if (!visible || pastCarry || document.hidden || navigator.connection?.saveData) {
+      landing.pause();
+      settling.pause();
       return;
     }
     primeHeroFilm();
-    if (video.paused && video.getAttribute('src')) video.play().catch(fail);
+    const current = landed ? settling : landing;
+    if (current.paused && current.hasAttribute('src')) current.play().catch(() => {});
   }
-  const observer = new IntersectionObserver(([entry]) => {
-    visible = entry.intersectionRatio >= .12;
+
+  function prepareSettling() {
+    if (settling.hasAttribute('src') || landing.currentTime < .7) return;
+    settling.preload = 'auto';
+    settling.src = '/media/justice-settling.mp4';
+  }
+
+  function finishLanding() {
+    prepareSettling();
+    landed = true;
     sync();
-  }, { threshold: .12 });
-  observer.observe(hero);
-  video.addEventListener('playing', reveal);
-  video.addEventListener('ended', complete);
-  video.addEventListener('error', fail);
+  }
+
+  const showLanding = () => landing.classList.add('playing');
+  const showSettling = () => settling.classList.add('playing');
+  const observer = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    sync();
+  });
+  observer.observe($('.hero-media'));
+  landing.addEventListener('playing', showLanding);
+  landing.addEventListener('timeupdate', prepareSettling);
+  landing.addEventListener('ended', finishLanding);
+  settling.addEventListener('playing', showSettling);
   document.addEventListener('visibilitychange', sync);
+  $('.hero-media').addEventListener('carrychange', sync);
   return () => {
     observer.disconnect();
-    video.removeEventListener('playing', reveal);
-    video.removeEventListener('ended', complete);
-    video.removeEventListener('error', fail);
+    landing.removeEventListener('playing', showLanding);
+    landing.removeEventListener('timeupdate', prepareSettling);
+    landing.removeEventListener('ended', finishLanding);
+    settling.removeEventListener('playing', showSettling);
     document.removeEventListener('visibilitychange', sync);
-    video.pause();
-    video.classList.remove('playing');
-    hero.classList.remove('dust-settling', 'dust-moving');
-    if (video.getAttribute('src')) { video.removeAttribute('src'); video.load(); }
+    $('.hero-media').removeEventListener('carrychange', sync);
+    for (const video of [landing, settling]) {
+      video.pause();
+      video.classList.remove('playing');
+      if (video.hasAttribute('src')) {
+        video.removeAttribute('src');
+        video.load();
+      }
+    }
   };
 }
 
@@ -118,91 +134,35 @@ function setupHeroScroll(conditions, pinStart) {
       '--frame-bottom': phone ? '12%' : '16%', '--camera-scale': 1,
       duration: .43, ease: 'power2.inOut',
     }, .57)
-    .to(hero, { '--dust-exit': 0, duration: .36, ease: 'power1.inOut' }, .64)
+    .to('.hero-scroll', { opacity: 0, duration: .24 }, .68)
     .to('.hero-scroll-track > span', { scaleX: 1, duration: 1 }, 0);
+
+  const carry = $('.hero-media');
+  const syncCarry = () => carry.dispatchEvent(new Event('carrychange'));
+  gsap.timeline({ scrollTrigger: {
+    id: 'hero-carry', trigger: '#practice', start: 'top bottom', end: 'top 48%', scrub: .28,
+    onLeave: syncCarry, onEnterBack: syncCarry,
+  } })
+    .to(carry, { xPercent: phone ? 23 : 32, scale: phone ? .62 : .58, ease: 'power1.inOut', duration: 1 }, 0)
+    .to(carry, { yPercent: phone ? 44 : 42, ease: 'none', duration: .34 }, 0)
+    .to(carry, { yPercent: phone ? 58 : 55, ease: 'power1.out', duration: .66 }, .34)
+    .to('.hero-shot', { autoAlpha: 0, ease: 'power2.inOut', duration: .6 }, .4);
 }
 
-function setupExhibits(conditions, pinStart) {
-  if (!conditions.roomy) return () => {};
-
-  const section = $('#partners');
-  const exhibits = $$('.exhibit');
-  const buttons = $$('.exhibit-controls button');
-  const progressLine = $('.exhibit-track span');
-  const entrances = [
-    { mask: 'polygon(0 58%,100% 58%,100% 77%,0 77%)', x: 0, y: 46, turn: -9 },
-    { mask: 'polygon(46% 0,56% 0,56% 100%,46% 100%)', x: -38, y: 8, turn: 12 },
-    { mask: 'polygon(0 65%,100% 12%,100% 40%,0 92%)', x: 33, y: 27, turn: -13 },
-  ];
-  const openFrame = 'polygon(0 0,100% 0,100% 100%,0 100%)';
-  section.classList.add('cinema');
-
-  const sequence = gsap.timeline({ defaults: { ease: 'none' } });
-  exhibits.forEach((exhibit, index) => {
-    const portrait = exhibit.querySelector('.exhibit-portrait');
-    const visual = exhibit.querySelector('.exhibit-visual');
-    const backdrop = exhibit.querySelector('.exhibit-backdrop');
-    const matte = exhibit.querySelector('.exhibit-matte');
-    const sheet = exhibit.querySelector('.exhibit-sheet');
-    const name = sheet.querySelectorAll('h3 span');
-    const quote = sheet.querySelector('blockquote');
-    const caption = [sheet.querySelector('.exhibit-id'), sheet.querySelector('p')];
-    const { mask, x, y, turn } = entrances[index];
-    sequence.set(exhibit, { autoAlpha: 1, zIndex: index + 1 }, index)
-      .set(visual, { clipPath: mask }, index)
-      .set(backdrop, { x: -x * .55, y: -12, scale: 1.2, opacity: .4 }, index)
-      .set(matte, { scale: .96, opacity: 0 }, index)
-      .set(portrait, { x, y, rotationY: turn, scale: 1.13, opacity: .35 }, index)
-      .set(sheet, { x: conditions.phone ? 0 : 25, y: conditions.phone ? 12 : 0, clipPath: conditions.phone ? 'inset(0% 0% 100% 0%)' : 'inset(0% 100% 0% 0%)' }, index)
-      .set(name, { yPercent: 45, opacity: 0 }, index)
-      .set(caption, { y: 8, opacity: 0 }, index)
-      .set(quote, { clipPath: 'inset(0% 100% 0% 0%)', y: 6 }, index)
-      .to(visual, { clipPath: openFrame, duration: .44, ease: 'power3.out' }, index)
-      .to(backdrop, { x: 0, y: 0, scale: 1, opacity: .72, duration: .72, ease: 'power2.out' }, index)
-      .to(portrait, { x: 0, y: 0, rotationY: 0, scale: 1, opacity: 1, ease: 'power3.out', duration: .55 }, index + .035)
-      .to(matte, { scale: 1, opacity: 1, duration: .43, ease: 'power2.out' }, index + .13)
-      .to(sheet, { x: 0, y: 0, clipPath: 'inset(0% 0% 0% 0%)', duration: .43, ease: 'power2.inOut' }, index + .10)
-      .to(name, { yPercent: 0, opacity: 1, duration: .27, stagger: .045, ease: 'power2.out' }, index + .27)
-      .to(caption, { y: 0, opacity: 1, duration: .20 }, index + .36)
-      .to(quote, { clipPath: 'inset(0% 0% 0% 0%)', y: 0, duration: .20, ease: 'power2.out' }, index + .47);
-    if (index < exhibits.length - 1) {
-      sequence.to(sheet, { clipPath: 'inset(100% 0% 0% 0%)', duration: .19, ease: 'power2.in' }, index + .81)
-        .to(portrait, { scale: 1.08, y: -12, duration: .23 }, index + .79)
-        .to(visual, { clipPath: 'polygon(0 0,100% 0,100% 0,0 0)', duration: .22, ease: 'power2.inOut' }, index + .80)
-        .set(exhibit, { autoAlpha: 0 }, index + 1.02);
-    }
+function setupPartnerSpreads(phone) {
+  const apertures = ['inset(16% 0% 0% 0%)', 'inset(0% 18% 0% 0%)', 'inset(0% 0% 0% 16%)'];
+  $$('.partner-spread').forEach((spread, index) => {
+    const portrait = spread.querySelector('.partner-image img');
+    const surname = spread.querySelector('.partner-surname');
+    const copy = spread.querySelectorAll('.partner-copy > *');
+    gsap.timeline({
+      scrollTrigger: { trigger: spread, start: 'top 86%', end: phone ? 'top 32%' : 'top 23%', scrub: .38 },
+    })
+      .fromTo(portrait, { clipPath: apertures[index], y: phone ? 35 : 64, scale: 1.07 },
+        { clipPath: 'inset(0% 0% 0% 0%)', y: 0, scale: 1, duration: 1, ease: 'power2.out' }, 0)
+      .from(surname, { xPercent: index === 1 ? -8 : 8, opacity: .4, duration: .85 }, 0)
+      .from(copy, { y: 27, opacity: .35, stagger: .13, duration: .53, ease: 'power2.out' }, .16);
   });
-  sequence.to(progressLine, { scaleX: 1, duration: 2.96 }, 0);
-
-  let selected = -1;
-  const markActive = index => {
-    if (index === selected) return;
-    selected = index;
-    exhibits.forEach((exhibit, i) => {
-      exhibit.classList.toggle('active', i === index);
-      exhibit.setAttribute('aria-hidden', i !== index);
-      buttons[i].setAttribute('aria-pressed', i === index);
-    });
-  };
-  markActive(0);
-  const trigger = ScrollTrigger.create({
-    id: 'partner-exhibits', trigger: section, start: pinStart,
-    end: () => `+=${conditions.phone ? 1230 : 1560}`,
-    pin: true, scrub: .22, animation: sequence,
-    onUpdate: ({ progress }) => markActive(Math.min(2, Math.floor(progress * sequence.duration()))),
-    onRefresh: ({ progress }) => markActive(Math.min(2, Math.floor(progress * sequence.duration()))),
-  });
-  const select = buttons.map((button, i) => {
-    const click = () => visitPin(trigger, (i + .70) / sequence.duration(), .02);
-    button.addEventListener('click', click);
-    return () => button.removeEventListener('click', click);
-  });
-  return () => {
-    select.forEach(clean => clean());
-    section.classList.remove('cinema');
-    exhibits.forEach(exhibit => exhibit.removeAttribute('aria-hidden'));
-    buttons.forEach(button => button.removeAttribute('aria-pressed'));
-  };
 }
 
 function initMotion() {
@@ -278,7 +238,7 @@ function initMotion() {
 
     if (conditions.roomy) controls.push(setupFirm(conditions.phone, pinStart));
     controls.push(setupMission(conditions));
-    controls.push(setupExhibits(conditions, pinStart));
+    setupPartnerSpreads(conditions.phone);
     setupBlogMotion();
     for (const target of $$('.footer-lead, .footer-directory, .footer-base')) {
       gsap.from(target, { y: 22, clipPath: 'inset(0 0 18%)', opacity: .4, duration: .62, scrollTrigger: { trigger: target, start: 'top 94%' } });
@@ -395,33 +355,40 @@ function setupPointer(cleanups) {
 
 function begin() {
   if (notice.open) notice.close();
-  function ready() { lock(false); initMotion(); if (!location.hash || location.hash === '#home') playHero(); }
-  if (reduced.matches || (location.hash && location.hash !== '#home') || scrollY > 2) { ready(); return; }
+  function ready() {
+    lock(false);
+    initMotion();
+    if (!location.hash || location.hash === '#home') playHero();
+  }
+  if (reduced.matches || (location.hash && location.hash !== '#home') || scrollY > 2) {
+    ready();
+    return;
+  }
+
   primeHeroFilm();
   const opening = $('#opening');
   const logo = $('.opening-logo');
-  const brand = $('.brand');
-  const target = brand.getBoundingClientRect();
-  const width = Math.min(innerWidth * .7, 540);
-  opening.style.setProperty('--logo-x', `${target.x + target.width / 2 - innerWidth / 2}px`);
-  opening.style.setProperty('--logo-y', `${target.y + target.height / 2 - innerHeight / 2}px`);
-  opening.style.setProperty('--logo-s', target.width / width);
+  const brand = $('.brand img');
   lock(true);
-  brand.style.visibility = 'hidden';
   opening.classList.add('play');
-  function showBrand() { brand.style.visibility = ''; }
-  logo.addEventListener('animationend', showBrand, { once: true });
-  let finished = false;
-  function end(event) {
-    if (finished || (event && event.target !== opening)) return;
-    finished = true;
+  brand.style.opacity = '0';
+
+  const from = logo.getBoundingClientRect();
+  const to = brand.getBoundingClientRect();
+  const x = to.left + to.width / 2 - from.left - from.width / 2;
+  const y = to.top + to.height / 2 - from.top - from.height / 2;
+  const travel = logo.animate([
+    { opacity: 0, transform: 'none', offset: 0 },
+    { opacity: 1, transform: 'none', offset: .19, easing: 'cubic-bezier(.69,.03,.2,1)' },
+    { opacity: 1, transform: 'translate(' + x + 'px,' + y + 'px) scale(' + to.width / from.width + ')', offset: 1 },
+  ], { delay: 630, duration: 830, fill: 'both' });
+
+  travel.finished.then(() => {
+    brand.style.opacity = '';
     opening.classList.remove('play');
-    opening.removeEventListener('animationend', end);
-    showBrand();
+    travel.cancel();
     ready();
-  }
-  opening.addEventListener('animationend', end);
-  setTimeout(end, 1850);
+  });
 }
 
 $('#menu-open').addEventListener('click', () => { lock(true); menu.showModal(); });
