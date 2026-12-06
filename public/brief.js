@@ -47,127 +47,46 @@ function playHero() {
   hero.classList.add('has-entrance');
 }
 
-function createLandingDust(canvas) {
-  const context = canvas.getContext('2d');
-  if (!context) return { setActive() {} };
-
-  const width = canvas.width;
-  const height = canvas.height;
-  const sprite = document.createElement('canvas');
-  sprite.width = sprite.height = 96;
-  const brush = sprite.getContext('2d');
-  const haze = brush.createRadialGradient(48, 48, 2, 48, 48, 48);
-  haze.addColorStop(0, 'rgba(190, 193, 191, .85)');
-  haze.addColorStop(.45, 'rgba(183, 188, 186, .4)');
-  haze.addColorStop(1, 'rgba(183, 188, 186, 0)');
-  brush.fillStyle = haze;
-  brush.fillRect(0, 0, 96, 96);
-
-  const clouds = Array.from({ length: 16 }, (_, i) => ({ side: i % 2 ? -1 : 1, phase: ((i * 7) % 17) / 17, radius: 27 + (i * 11) % 26, speed: 5.4 + i % 4 }));
-  const motes = Array.from({ length: 22 }, (_, i) => ({ side: i % 2 ? -1 : 1, phase: ((i * 11) % 23) / 23, radius: .45 + (i % 4) * .24, speed: 3.4 + i % 5 }));
-  let active = false;
-  let frame = 0;
-  let first = 0;
-  let lastPaint = 0;
-
-  function draw(now) {
-    if (!active) return;
-    frame = requestAnimationFrame(draw);
-    if (now - lastPaint < 31) return;
-    lastPaint = now;
-    if (!first) first = now;
-    const time = (now - first) / 1000;
-    const fadeIn = Math.min(1, time / .9);
-    context.clearRect(0, 0, width, height);
-    for (const [i, cloud] of clouds.entries()) {
-      const life = (cloud.phase + time / cloud.speed) % 1;
-      const radius = cloud.radius * (.68 + life * .9);
-      const x = width * .53 + cloud.side * (28 + i * 6 + life * 91);
-      const y = height * .89 - life * (14 + i % 5 * 8);
-      context.globalAlpha = Math.sin(Math.PI * life) * .16 * fadeIn;
-      context.drawImage(sprite, x - radius, y - radius * .48, radius * 2, radius * .96);
-    }
-    context.fillStyle = '#d6d9d7';
-    for (const [i, mote] of motes.entries()) {
-      const life = (mote.phase + time / mote.speed) % 1;
-      context.globalAlpha = Math.sin(Math.PI * life) * .28 * fadeIn;
-      context.beginPath();
-      context.arc(width * .53 + mote.side * (38 + i * 4 + life * 102), height * .90 - life * (16 + i % 6 * 10), mote.radius, 0, Math.PI * 2);
-      context.fill();
-    }
-    context.globalAlpha = 1;
-  }
-
-  return { setActive(next) {
-    if (active === next) return;
-    active = next;
-    canvas.classList.toggle('active', active);
-    if (active) { first = lastPaint = 0; frame = requestAnimationFrame(draw); }
-    else { cancelAnimationFrame(frame); context.clearRect(0, 0, width, height); }
-  } };
+function primeHeroFilm() {
+  const video = $('#justice-video');
+  if (reduced.matches || navigator.connection?.saveData || video.getAttribute('src')) return;
+  video.preload = 'auto';
+  video.src = '/media/justice-hero-fast.mp4';
 }
 
 function setupFilmPlayback() {
   const hero = $('#home');
   const video = $('#justice-video');
-  const control = $('.film-control');
-  const dust = createLandingDust($('.hero-dust'));
   let visible = false;
-  let manuallyStarted = false;
-  const syncDust = () => {
-    const landed = video.ended || control.dataset.completed === 'true' || (video.currentTime >= 1.85 && !video.paused);
-    dust.setActive(visible && !document.hidden && !video.error && control.dataset.paused !== 'true' && landed);
-  };
-  const updateControl = () => { control.textContent = control.dataset.completed === 'true' ? 'Replay film' : video.paused ? 'Play film' : 'Pause film'; syncDust(); };
-  const revealFrame = () => { video.classList.add('playing'); updateControl(); };
-  const complete = () => { control.dataset.completed = 'true'; updateControl(); };
-  const onError = () => { video.classList.remove('playing'); control.hidden = true; syncDust(); };
+  const reveal = () => video.classList.add('playing');
+  const complete = () => { video.dataset.completed = 'true'; };
+  const fail = () => video.classList.remove('playing');
   function sync() {
-    syncDust();
-    if (!visible || document.hidden || control.dataset.completed === 'true' || control.dataset.paused === 'true' || video.error || (navigator.connection?.saveData && !manuallyStarted)) { video.pause(); return; }
-    if (!video.src) {
-      video.preload = 'auto';
-      video.src = '/media/justice-hero.mp4';
+    if (!visible || document.hidden || video.dataset.completed === 'true' || video.ended || video.error || navigator.connection?.saveData) {
+      video.pause();
+      return;
     }
-    video.play().catch(updateControl);
+    primeHeroFilm();
+    if (video.paused && video.getAttribute('src')) video.play().catch(fail);
   }
-  const click = () => {
-    manuallyStarted = true;
-    if (control.dataset.completed === 'true') {
-      delete control.dataset.completed;
-      control.dataset.paused = 'false';
-      if (video.readyState >= 1) video.currentTime = 0;
-    } else control.dataset.paused = String(!video.paused);
-    sync();
-  };
   const observer = new IntersectionObserver(([entry]) => {
     visible = entry.intersectionRatio >= .12;
-    if (visible && !video.error) control.hidden = false;
     sync();
   }, { threshold: .12 });
   observer.observe(hero);
-  control.addEventListener('click', click);
-  video.addEventListener('playing', revealFrame);
-  video.addEventListener('pause', updateControl);
+  video.addEventListener('playing', reveal);
   video.addEventListener('ended', complete);
-  video.addEventListener('timeupdate', syncDust);
-  video.addEventListener('error', onError);
+  video.addEventListener('error', fail);
   document.addEventListener('visibilitychange', sync);
   return () => {
     observer.disconnect();
-    control.hidden = true;
-    control.removeEventListener('click', click);
-    video.removeEventListener('playing', revealFrame);
-    video.removeEventListener('pause', updateControl);
+    video.removeEventListener('playing', reveal);
     video.removeEventListener('ended', complete);
-    video.removeEventListener('timeupdate', syncDust);
-    video.removeEventListener('error', onError);
+    video.removeEventListener('error', fail);
     document.removeEventListener('visibilitychange', sync);
     video.pause();
     video.classList.remove('playing');
     if (video.getAttribute('src')) { video.removeAttribute('src'); video.load(); }
-    visible = false;
-    updateControl();
   };
 }
 
@@ -211,6 +130,8 @@ function setupExhibits(conditions, pinStart) {
   exhibits.forEach((exhibit, index) => {
     const portrait = exhibit.querySelector('.exhibit-portrait');
     const visual = exhibit.querySelector('.exhibit-visual');
+    const backdrop = exhibit.querySelector('.exhibit-backdrop');
+    const matte = exhibit.querySelector('.exhibit-matte');
     const sheet = exhibit.querySelector('.exhibit-sheet');
     const name = sheet.querySelectorAll('h3 span');
     const quote = sheet.querySelector('blockquote');
@@ -218,14 +139,18 @@ function setupExhibits(conditions, pinStart) {
     const { mask, x, y, turn } = entrances[index];
     sequence.set(exhibit, { autoAlpha: 1, zIndex: index + 1 }, index)
       .set(visual, { clipPath: mask }, index)
+      .set(backdrop, { x: -x * .55, y: -12, scale: 1.2, opacity: .4 }, index)
+      .set(matte, { scale: .96, opacity: 0 }, index)
       .set(portrait, { x, y, rotationY: turn, scale: 1.13, opacity: .35 }, index)
-      .set(sheet, { clipPath: conditions.phone ? 'inset(0% 0% 100% 0%)' : 'inset(0% 100% 0% 0%)' }, index)
+      .set(sheet, { x: conditions.phone ? 0 : 25, y: conditions.phone ? 12 : 0, clipPath: conditions.phone ? 'inset(0% 0% 100% 0%)' : 'inset(0% 100% 0% 0%)' }, index)
       .set(name, { yPercent: 45, opacity: 0 }, index)
       .set(caption, { y: 8, opacity: 0 }, index)
       .set(quote, { clipPath: 'inset(0% 100% 0% 0%)', y: 6 }, index)
       .to(visual, { clipPath: openFrame, duration: .44, ease: 'power3.out' }, index)
+      .to(backdrop, { x: 0, y: 0, scale: 1, opacity: .72, duration: .72, ease: 'power2.out' }, index)
       .to(portrait, { x: 0, y: 0, rotationY: 0, scale: 1, opacity: 1, ease: 'power3.out', duration: .55 }, index + .035)
-      .to(sheet, { clipPath: 'inset(0% 0% 0% 0%)', duration: .43, ease: 'power2.inOut' }, index + .10)
+      .to(matte, { scale: 1, opacity: 1, duration: .43, ease: 'power2.out' }, index + .13)
+      .to(sheet, { x: 0, y: 0, clipPath: 'inset(0% 0% 0% 0%)', duration: .43, ease: 'power2.inOut' }, index + .10)
       .to(name, { yPercent: 0, opacity: 1, duration: .27, stagger: .045, ease: 'power2.out' }, index + .27)
       .to(caption, { y: 0, opacity: 1, duration: .20 }, index + .36)
       .to(quote, { clipPath: 'inset(0% 0% 0% 0%)', y: 0, duration: .20, ease: 'power2.out' }, index + .47);
@@ -274,7 +199,11 @@ function initMotion() {
   initialized = true;
   gsap.registerPlugin(ScrollTrigger);
   gsap.matchMedia().add({ animated: '(prefers-reduced-motion: no-preference)', phone: '(max-width: 760px)', roomy: '(min-height: 650px)', pointer: '(hover: hover) and (pointer: fine)' }, ({ conditions }) => {
-    if (!conditions.animated) return;
+    if (!conditions.animated) {
+      const video = $('#justice-video');
+      if (video.getAttribute('src')) { video.removeAttribute('src'); video.load(); }
+      return;
+    }
     if (window.Lenis && conditions.pointer) {
       scroller = new Lenis({ duration: 1.08 });
       scroller.on('scroll', ScrollTrigger.update);
@@ -457,6 +386,7 @@ function begin() {
   if (notice.open) notice.close();
   function ready() { lock(false); initMotion(); if (!location.hash || location.hash === '#home') playHero(); }
   if (reduced.matches || (location.hash && location.hash !== '#home') || scrollY > 2) { ready(); return; }
+  primeHeroFilm();
   const opening = $('#opening');
   const logo = $('.opening-logo');
   const brand = $('.brand');

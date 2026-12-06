@@ -27,21 +27,23 @@
   background: #252421;
   perspective: 950px;
 }
-.exhibit-visual::before {
-  content: '';
+.exhibit-backdrop {
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, #0f0e0dc9, #1c1a1866), url('media/chamber.jpg') 54% 46% / cover;
+  background: linear-gradient(110deg, #0f0e0de8, #1c1a1866), url('media/chamber.jpg') 54% 46% / cover;
   opacity: .72;
 }
-.exhibit-b .exhibit-visual::before { background-position: center, 77% 46%; }
-.exhibit-c .exhibit-visual::before { background-position: center, 27% 46%; }
-.exhibit-visual::after {
-  content: '';
+.exhibit-b .exhibit-backdrop { background-position: center, 77% 46%; }
+.exhibit-c .exhibit-backdrop { background-position: center, 27% 46%; }
+.exhibit-matte {
   position: absolute;
-  inset: 12px;
-  border: 1px solid #f1ede43c;
+  inset: clamp(9px, 1.4vw, 19px);
+  border: 1px solid #f1ede432;
   pointer-events: none;
+  background: linear-gradient(#eee9df90,#eee9df90) top left/17px 1px no-repeat,
+    linear-gradient(#eee9df90,#eee9df90) top left/1px 17px no-repeat,
+    linear-gradient(#eee9df90,#eee9df90) bottom right/17px 1px no-repeat,
+    linear-gradient(#eee9df90,#eee9df90) bottom right/1px 17px no-repeat;
 }
 .exhibit-portrait { position: absolute; inset: 3% 8% 0 21%; transform-origin: 50% 88%; }
 .exhibit-portrait img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
