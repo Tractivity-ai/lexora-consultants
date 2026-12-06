@@ -54,38 +54,61 @@ function primeHeroFilm() {
   video.src = '/media/justice-hero-fast.mp4';
 }
 
-function setupFilmPlayback() {
+function setupFilmPlayback(phone) {
   const landing = $('#justice-video');
   const settling = $('#justice-settling');
+  const projections = $$('.justice-cameo').map(canvas => ({ canvas, context: canvas.getContext('2d'), active: false }));
   let visible = false;
   let landed = false;
+  let frameTime = -1;
+  let drawing = false;
 
-  function sync() {
-    const pastCarry = ScrollTrigger.getById('hero-carry')?.progress === 1;
-    if (!visible || pastCarry || document.hidden || navigator.connection?.saveData) {
-      landing.pause();
-      settling.pause();
-      return;
+  function draw() {
+    if (settling.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || frameTime === settling.currentTime) return;
+    frameTime = settling.currentTime;
+    for (const { canvas, context, active } of projections) {
+      if (active) context?.drawImage(settling, 0, 0, canvas.width, canvas.height);
     }
-    primeHeroFilm();
-    const current = landed ? settling : landing;
-    if (current.paused && current.hasAttribute('src')) current.play().catch(() => {});
   }
 
-  function prepareSettling() {
-    if (settling.hasAttribute('src') || landing.currentTime < .7) return;
+  function sync() {
+    const enabled = !document.hidden && !navigator.connection?.saveData;
+    const inHero = enabled && visible && ScrollTrigger.getById('hero-carry')?.progress !== 1;
+    const projecting = enabled && projections.some(({ active }) => active);
+    if (drawing !== projecting) {
+      drawing = projecting;
+      if (drawing) gsap.ticker.add(draw);
+      else gsap.ticker.remove(draw);
+    }
+    if (inHero && !landed) {
+      primeHeroFilm();
+      if (landing.paused && landing.hasAttribute('src')) landing.play().catch(() => {});
+    } else landing.pause();
+
+    if (projecting || (inHero && landed)) {
+      loadSettling();
+      if (settling.paused) settling.play().catch(() => {});
+    } else settling.pause();
+  }
+
+  function loadSettling() {
+    if (settling.hasAttribute('src')) return;
     settling.preload = 'auto';
     settling.src = '/media/justice-settling.mp4';
   }
 
+  function prepareSettling() {
+    if (landing.currentTime >= .7) loadSettling();
+  }
+
   function finishLanding() {
-    prepareSettling();
     landed = true;
+    if (!settling.paused) showSettling();
     sync();
   }
 
   const showLanding = () => landing.classList.add('playing');
-  const showSettling = () => settling.classList.add('playing');
+  const showSettling = () => { if (landed) settling.classList.add('playing'); };
   const observer = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     sync();
@@ -97,7 +120,28 @@ function setupFilmPlayback() {
   settling.addEventListener('playing', showSettling);
   document.addEventListener('visibilitychange', sync);
   $('.hero-media').addEventListener('carrychange', sync);
+  if (!navigator.connection?.saveData) {
+    projections.forEach((projection, index) => {
+      const section = projection.canvas.closest('section');
+      const update = ({ isActive }) => {
+        projection.active = isActive;
+        frameTime = -1;
+        sync();
+      };
+      gsap.timeline({ scrollTrigger: {
+        id: `justice-cameo-${section.id}`, trigger: section,
+        start: index === 0 ? 'top 74%' : 'top 85%',
+        end: () => `+=${phone ? 630 : 760}`,
+        scrub: .28, onToggle: update, onRefresh: update,
+      } })
+        .fromTo(projection.canvas, { autoAlpha: 0, xPercent: -47, yPercent: 29, scale: .75 },
+          { autoAlpha: 1, xPercent: 0, yPercent: 0, scale: 1, duration: .26, ease: 'power2.out' })
+        .to(projection.canvas, { yPercent: -4, duration: .48, ease: 'none' })
+        .to(projection.canvas, { autoAlpha: 0, xPercent: 14, yPercent: -18, scale: .87, duration: .26, ease: 'power1.inOut' });
+    });
+  }
   return () => {
+    gsap.ticker.remove(draw);
     observer.disconnect();
     landing.removeEventListener('playing', showLanding);
     landing.removeEventListener('timeupdate', prepareSettling);
@@ -184,7 +228,7 @@ function initMotion() {
     const head = () => $('#site-head').offsetHeight;
     const pinStart = () => `top ${head()}px`;
     setupHeroScroll(conditions, pinStart);
-    const controls = [setupFilmPlayback()];
+    const controls = [];
     const practice = $('.practice');
 
     let selected = -1;
@@ -237,6 +281,7 @@ function initMotion() {
     }
 
     if (conditions.roomy) controls.push(setupFirm(conditions.phone, pinStart));
+    controls.push(setupFilmPlayback(conditions.phone));
     controls.push(setupMission(conditions));
     setupPartnerSpreads(conditions.phone);
     setupBlogMotion();

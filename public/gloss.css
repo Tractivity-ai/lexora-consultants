@@ -19,6 +19,31 @@ body { background: var(--ink); }
 .hero .hero-media { pointer-events: none; transform-origin: center bottom; }
 .hero-shot video { transition: opacity .18s ease-out; }
 #justice-settling { z-index: 1; }
+.justice-heading { position: relative; }
+.justice-cameo {
+  --cameo-width: clamp(110px, 12vw, 176px);
+  position: absolute;
+  width: var(--cameo-width);
+  height: auto;
+  top: 50%;
+  right: 0;
+  margin-top: calc(var(--cameo-width) * -.375);
+  z-index: 2;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  mask-image: radial-gradient(ellipse 55% 59% at 52% 53%, #000 63%, transparent 99%);
+}
+.justice-cameo.firm-cameo { top: clamp(54px, 7vw, 104px); right: var(--pad); margin: 0; }
+@media (max-width: 760px) {
+  .justice-heading { padding-inline-end: 108px; }
+  .justice-cameo.firm-cameo { top: 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .justice-cameo { display: none; }
+  .justice-heading { padding-inline-end: 0; }
+}
 .hero-copy:focus-within { opacity: 1 !important; visibility: visible !important; }
 .hero-scroll:focus-visible { opacity: 1 !important; }
 .firm-scene img { object-position: 66% 53%; }

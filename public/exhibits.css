@@ -4,16 +4,8 @@
   overflow: clip;
 }
 .partners-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 21px 32px;
   padding: clamp(45px, 7vw, 104px) var(--pad) 25px;
 }
-.partners-heading nav { display: flex; flex-wrap: wrap; gap: 8px 20px; }
-.partners-heading nav a { padding-block: 9px; border-bottom: 1px solid #201d1959; }
-.partners-heading nav a:is(:hover,:focus-visible) { border-color: #201d19; }
 .partner-spread {
   display: grid;
   border-top: 1px solid #201d192e;
