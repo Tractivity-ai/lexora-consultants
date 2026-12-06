@@ -27,8 +27,21 @@ export default function HomePage() {
   </dialog>
   <main id="main">
     <section id="home" className="hero">
-      <div className="hero-media" aria-hidden="true"><div className="hero-shot"><img className="justice-poster" src="/media/justice-hero.webp" fetchPriority="high" alt="" /><video id="justice-video" muted playsInline preload="none" poster="/media/justice-hero.webp" aria-hidden="true"></video></div></div>
-      <div className="hero-copy"><div className="label file-tab">The Brief</div><h1><span><span>We think beyond</span></span><span><span>paperwork.</span></span></h1><p>Every opinion we write must stand the test of law if challenged tomorrow.</p><a className="pill magnetic" href="#contact"><span className="roll"><span>Book a consultation</span><span aria-hidden="true">Book a consultation</span></span><span className="chip" aria-hidden="true">↗</span></a></div>
+      <div className="hero-media" aria-hidden="true"><div className="hero-shot">
+        <img className="justice-poster" src="/media/justice-hero.webp" fetchPriority="high" alt="" />
+        <video id="justice-video" muted playsInline preload="none" poster="/media/justice-hero.webp" />
+        <div className="hero-dust">
+          {Array.from({ length: 16 }, (_, index) => <span key={index} style={{
+            '--dust-x': `${10 + (index * 37) % 81}%`,
+            '--dust-lift': `${28 + (index * 11) % 46}px`,
+            '--dust-drift': `${(index * 17) % 73 - 36}px`,
+            '--dust-period': `${4.8 + (index * 13) % 29 / 10}s`,
+            '--dust-delay': `${(index * 7) % 24 / 10}s`,
+            '--dust-size': `${index % 4 === 0 ? 2 : 1}px`,
+          }} />)}
+        </div>
+      </div></div>
+      <div className="hero-copy"><div className="label file-tab">The Brief</div><h1><span><span>Committed to protecting</span></span>{' '}<span><span>your rights with precision and dedication.</span></span></h1><p>Every opinion we write must stand the test of law if challenged tomorrow.</p><a className="pill magnetic" href="#contact"><span className="roll"><span>Book a consultation</span><span aria-hidden="true">Book a consultation</span></span><span className="chip" aria-hidden="true">↗</span></a></div>
       <a className="hero-scroll label" href="#practice"><span className="hero-scroll-track" aria-hidden="true"><span></span></span><span>Explore the brief</span><span aria-hidden="true">↓</span></a>
     </section>
     <section id="practice" className="practice section">

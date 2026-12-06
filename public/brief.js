@@ -59,9 +59,18 @@ function setupFilmPlayback() {
   const video = $('#justice-video');
   let visible = false;
   const reveal = () => video.classList.add('playing');
-  const complete = () => { video.dataset.completed = 'true'; };
-  const fail = () => video.classList.remove('playing');
+  const complete = () => {
+    video.dataset.completed = 'true';
+    sync();
+  };
+  const fail = () => {
+    video.classList.remove('playing');
+    hero.classList.remove('dust-settling', 'dust-moving');
+  };
   function sync() {
+    const landed = video.dataset.completed === 'true' && !video.error;
+    hero.classList.toggle('dust-settling', landed);
+    hero.classList.toggle('dust-moving', landed && visible && !document.hidden);
     if (!visible || document.hidden || video.dataset.completed === 'true' || video.ended || video.error || navigator.connection?.saveData) {
       video.pause();
       return;
@@ -86,6 +95,7 @@ function setupFilmPlayback() {
     document.removeEventListener('visibilitychange', sync);
     video.pause();
     video.classList.remove('playing');
+    hero.classList.remove('dust-settling', 'dust-moving');
     if (video.getAttribute('src')) { video.removeAttribute('src'); video.load(); }
   };
 }
@@ -108,6 +118,7 @@ function setupHeroScroll(conditions, pinStart) {
       '--frame-bottom': phone ? '12%' : '16%', '--camera-scale': 1,
       duration: .43, ease: 'power2.inOut',
     }, .57)
+    .to(hero, { '--dust-exit': 0, duration: .36, ease: 'power1.inOut' }, .64)
     .to('.hero-scroll-track > span', { scaleX: 1, duration: 1 }, 0);
 }
 
