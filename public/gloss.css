@@ -15,46 +15,28 @@ body { background: var(--ink); }
 .opening.play { animation: none; background: transparent; }
 .opening.play::before { content: ''; position: absolute; inset: 0; background: var(--ink); animation: open-out .52s .91s both; }
 .opening-logo { position: relative; animation: none; opacity: 0; }
-.hero { z-index: 1; overflow: visible; }
+.hero { z-index: 1; overflow: clip; }
 .hero .hero-media { pointer-events: none; transform-origin: center bottom; }
 .hero-shot video { transition: opacity .18s ease-out; }
 #justice-settling { z-index: 1; }
-.justice-travel { --justice-rail-width: clamp(106px, 9.7vw, 156px); }
-.justice-travel :is(#practice, #about, #mission, #blogs, #contact) {
-  padding-inline-end: calc(var(--justice-rail-width) + var(--pad));
-}
-.justice-travel #partners { padding-inline-end: var(--justice-rail-width); }
-.justice-rail { display: none; }
-.justice-travel .justice-rail {
-  display: block;
+.justice-figure {
   position: fixed;
-  top: var(--head);
-  bottom: 0;
-  right: 0;
-  width: var(--justice-rail-width);
+  top: 0;
+  left: 0;
+  width: clamp(81px, 7.6vw, 124px);
+  height: auto;
   z-index: 5;
-  isolation: isolate;
-  border-inline-start: 1px solid #ffffff13;
-  background: #0e0e0e;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-}
-.justice-rail canvas {
-  position: absolute;
-  top: 10px;
-  left: 12%;
-  width: 76%;
-  height: auto;
-  mix-blend-mode: screen;
-  mask-image: radial-gradient(ellipse 59% 59% at 49% 54%, #000 69%, transparent 99%);
+  mix-blend-mode: difference;
+  mask-image: radial-gradient(ellipse 61% 58% at 50% 54%, #000 66%, transparent 100%);
 }
 @media (max-width: 760px) {
-  .justice-travel { --justice-rail-width: clamp(55px, 17vw, 73px); }
-  .justice-travel :is(#practice, #about, #mission, #blogs, #contact) { padding-inline-end: calc(var(--justice-rail-width) + 10px); }
+  .justice-figure { width: clamp(60px, 17vw, 77px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .justice-travel .justice-rail { display: none; }
+  .justice-figure { display: none; }
 }
 .hero-copy:focus-within { opacity: 1 !important; visibility: visible !important; }
 .hero-scroll:focus-visible { opacity: 1 !important; }

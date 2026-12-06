@@ -89,7 +89,7 @@ export default function HomePage() {
       </div>
     </section>
   </main>
-  <div className="justice-rail" aria-hidden="true"><canvas width="220" height="280" /></div>
+  <canvas className="justice-figure" width="176" height="224" aria-hidden="true" />
   <footer id="contact" className="contact site-footer section" aria-labelledby="contact-title">
     <div className="footer-lead"><div className="section-head"><span className="label">Contact</span><h2 id="contact-title">Get in touch.</h2></div><a className="pill magnetic" href="mailto:lexoraconsultants@gmail.com?subject=Consultation%20enquiry"><span className="roll"><span>Book a consultation</span><span aria-hidden="true">Book a consultation</span></span><span className="chip" aria-hidden="true">↗</span></a></div>
     <div className="footer-directory">

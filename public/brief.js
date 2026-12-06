@@ -55,12 +55,11 @@ function primeHeroFilm() {
 }
 
 function setupJusticeTravel(phone, setActive) {
-  const rail = $('.justice-rail');
-  const figure = rail.querySelector('canvas');
-  const setX = gsap.quickSetter(figure, 'x', 'px');
-  const setY = gsap.quickSetter(figure, 'y', 'px');
+  const figure = $('.justice-figure');
+  const moveX = gsap.quickTo(figure, 'x', { duration: .3, ease: 'power2.out' });
+  const moveY = gsap.quickTo(figure, 'y', { duration: .3, ease: 'power2.out' });
   const setTilt = gsap.quickSetter(figure, 'rotation', 'deg');
-  const setOpacity = gsap.quickSetter(rail, 'opacity');
+  const setOpacity = gsap.quickSetter(figure, 'opacity');
   const waypoints = [
     ['#practice', .48], ['#about', .24], ['#mission', .43],
     ['#partners', .54], ['#partner-shreyash', .38], ['#partner-adesh', .64],
@@ -68,15 +67,58 @@ function setupJusticeTravel(phone, setActive) {
   ].map(([selector, height]) => ({ height, marker: ScrollTrigger.create({
     trigger: selector, start: 'clamp(top 55%)', refreshPriority: -1,
   }) }));
+  const sections = $$('#main > section, #main > .pin-spacer > section, #contact').filter(section => section.id !== 'home');
+  const copy = sections.map(section => ({ section, elements: [...section.querySelectorAll('h2,h3,p,li,blockquote,a,button,summary')] }));
+  const textRange = document.createRange();
   let path = [];
-  let travelHeight = 0;
+  let bounds;
+  let wasActive = false;
+
+  function placeFigure(y, drift) {
+    const { width, height, right, top, bottom } = bounds;
+    const preferredX = right - width - (phone ? 5 : 13) + (phone ? 3 : 7) * drift;
+    const desiredY = gsap.utils.clamp(top, bottom, y);
+    const nearby = [];
+    for (const { section, elements } of copy) {
+      const sectionRect = section.getBoundingClientRect();
+      if (sectionRect.bottom < top || sectionRect.top > innerHeight) continue;
+      for (const element of elements) {
+        const rect = element.getBoundingClientRect();
+        if (rect.right < preferredX - width * .5 || rect.bottom < top || rect.top > innerHeight) continue;
+        if (element.matches('a,button,summary')) nearby.push(rect);
+        else {
+          textRange.selectNodeContents(element);
+          nearby.push(...textRange.getClientRects());
+        }
+      }
+    }
+
+    let placement = { x: preferredX, y: desiredY, score: Infinity, crowded: false };
+    for (const xShift of [0, -.46]) {
+      const x = preferredX + width * xShift;
+      for (const yShift of [0, -.55, .55, -1.1, 1.1, -1.65, 1.65]) {
+        const choice = gsap.utils.clamp(top, bottom, desiredY + height * yShift);
+        const overlap = nearby.reduce((total, rect) => total +
+          Math.max(0, Math.min(rect.right, x + width * .82) - Math.max(rect.left, x + width * .18)) *
+          Math.max(0, Math.min(rect.bottom, choice + height * .9) - Math.max(rect.top, choice + height * .13)), 0);
+        const score = overlap + Math.abs(choice - desiredY) * .6 + Math.abs(xShift) * 28;
+        if (score < placement.score) placement = { x, y: choice, score, crowded: overlap > 0 };
+      }
+    }
+    return placement;
+  }
+
   const drawPath = ({ start, scroll }) => {
-    if (path.length < 2) return;
+    if (!bounds || path.length < 2) return;
     const position = scroll();
     const active = position >= start;
     setActive(active);
-    rail.style.visibility = active ? 'visible' : 'hidden';
-    setOpacity(active ? gsap.utils.clamp(0, 1, (position - start) / 135) : 0);
+    figure.style.visibility = active ? 'visible' : 'hidden';
+    if (!active) {
+      wasActive = false;
+      setOpacity(0);
+      return;
+    }
     let index = path.findIndex(({ at }) => at > position) - 1;
     if (index < 0) index = position < path[0].at ? 0 : path.length - 2;
     const from = path[index];
@@ -84,9 +126,17 @@ function setupJusticeTravel(phone, setActive) {
     const progress = gsap.utils.clamp(0, 1, (position - from.at) / Math.max(1, to.at - from.at));
     const grace = Math.sin(progress * Math.PI);
     const drift = Math.sin((position - start) / 160) * grace;
-    setX((phone ? 4 : 9) * drift);
-    setY(travelHeight * gsap.utils.interpolate(from.height, to.height, progress) + (phone ? 13 : 23) * drift);
+    const y = gsap.utils.interpolate(bounds.top, bounds.bottom, gsap.utils.interpolate(from.height, to.height, progress));
+    const placement = placeFigure(y + (phone ? 13 : 23) * drift, drift);
+    if (wasActive) {
+      moveX(placement.x);
+      moveY(placement.y);
+    } else {
+      gsap.set(figure, { x: placement.x, y: placement.y });
+      wasActive = true;
+    }
     setTilt(2.4 * drift);
+    setOpacity(gsap.utils.clamp(0, 1, (position - start) / 135) * (placement.crowded ? .54 : .9));
   };
   const tracker = ScrollTrigger.create({
     id: 'justice-travel', trigger: '#practice', refreshPriority: -2,
@@ -98,7 +148,9 @@ function setupJusticeTravel(phone, setActive) {
     onUpdate: drawPath,
   });
   function measurePath() {
-    travelHeight = Math.max(0, rail.clientHeight - figure.offsetHeight - 20);
+    const top = $('#site-head').offsetHeight + 10;
+    const height = figure.offsetHeight;
+    bounds = { top, height, width: figure.offsetWidth, right: document.documentElement.clientWidth, bottom: Math.max(top, innerHeight - height - 10) };
     path = [{ at: tracker.start, height: .72 }, ...waypoints.map(({ height, marker }) => ({ at: marker.start, height })), { at: tracker.end, height: .84 }]
       .filter(({ at }, index, points) => index === points.length - 1 || at < points[index + 1].at);
     drawPath(tracker);
@@ -111,8 +163,8 @@ function setupJusticeTravel(phone, setActive) {
 function setupFilmPlayback(phone) {
   const landing = $('#justice-video');
   const settling = $('#justice-settling');
-  const canvas = $('.justice-rail canvas');
-  const context = canvas.getContext('2d');
+  const canvas = $('.justice-figure');
+  const context = canvas.getContext('2d', { willReadFrequently: true });
   let visible = false;
   let landed = false;
   let traveling = false;
@@ -120,11 +172,18 @@ function setupFilmPlayback(phone) {
   let drawing = false;
 
   function draw() {
-    if (settling.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || frameTime === settling.currentTime) return;
+    if (!context || settling.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || frameTime === settling.currentTime) return;
     frameTime = settling.currentTime;
     const height = settling.videoHeight;
     const width = height * canvas.width / canvas.height;
-    context?.drawImage(settling, (settling.videoWidth - width) / 2, 0, width, height, 0, 0, canvas.width, canvas.height);
+    context.drawImage(settling, (settling.videoWidth - width) / 2, 0, width, height, 0, 0, canvas.width, canvas.height);
+    const frame = context.getImageData(0, 0, canvas.width, canvas.height);
+    for (let pixel = 0; pixel < frame.data.length; pixel += 4) {
+      const luminance = frame.data[pixel];
+      frame.data[pixel + 3] = (luminance - 14) * 4.5;
+      frame.data[pixel] = frame.data[pixel + 1] = frame.data[pixel + 2] = 255;
+    }
+    context.putImageData(frame, 0, 0);
   }
 
   function sync() {
@@ -262,7 +321,6 @@ function initMotion() {
       if (video.getAttribute('src')) { video.removeAttribute('src'); video.load(); }
       return;
     }
-    document.body.classList.toggle('justice-travel', !navigator.connection?.saveData);
     if (window.Lenis && conditions.pointer) {
       scroller = new Lenis({ duration: 1.08 });
       scroller.on('scroll', ScrollTrigger.update);
@@ -335,7 +393,6 @@ function initMotion() {
     if (conditions.pointer) setupPointer(controls);
     return () => {
       controls.forEach(clean => clean());
-      document.body.classList.remove('justice-travel');
       gsap.ticker.remove(tick);
       scroller?.destroy();
       scroller = undefined;
