@@ -11,6 +11,10 @@ function FooterIcon({ name }) {
   return <img className="footer-icon" src={`/icons/${name}.svg`} alt="" width="19" height="19" loading="lazy" />;
 }
 
+function JusticeBackdrop() {
+  return <div className="justice-backdrop" aria-hidden="true"><canvas width="352" height="448" /></div>;
+}
+
 export default function HomePage() {
   return <>
     <dialog id="notice" className="notice" aria-labelledby="notice-title">
@@ -60,11 +64,13 @@ export default function HomePage() {
       <a className="hero-scroll label" href="#practice"><span className="hero-scroll-track" aria-hidden="true"><span></span></span><span>Explore the brief</span><span aria-hidden="true">↓</span></a>
     </section>
     <section id="practice" className="practice section">
+      <JusticeBackdrop />
       <div className="section-head"><span className="label">Case index</span><h2>Practice areas.</h2></div>
       <div className="practice-window"><div className="practice-rail" id="practice-rail"></div></div>
       <div className="practice-foot"><div className="progress" aria-hidden="true"><span></span></div><button className="plain" id="card-prev" aria-label="Previous practice">←</button><button className="plain" id="card-next" aria-label="Next practice">→</button></div>
     </section>
     <section id="about" className="about section" aria-labelledby="firm-title">
+      <JusticeBackdrop />
       <div className="firm-scene" aria-hidden="true"><img src="/media/firm-interior.webp" loading="lazy" alt="" /></div>
       <div className="about-lead"><span className="label">The firm</span><h2 id="firm-title"><span><span>Advice grounded</span></span><span><span>in litigation.</span></span></h2><p>The firm brings together over 31 years of senior litigation experience and a dynamic team of young professionals trained in research, drafting, compliance, and execution.</p><p>LEXORA functions as a structured legal institution rather than a traditional chamber practice, with defined practice areas, partner-led responsibilities, and standardized internal systems.</p></div>
       <div className="firm-dossier"><h3 className="label">How we work</h3><ul className="principles"><li><span>Compliance and risk mitigation</span></li><li><span>Clear communication</span></li><li><span>Time-bound delivery</span></li><li><span>Senior partner involvement</span></li><li><span>Advice rooted in practical litigation experience</span></li></ul></div>
@@ -74,6 +80,7 @@ export default function HomePage() {
       <div className="mission-layout">
         <div className="mission-shot" aria-hidden="true"><div className="mission-aperture"><img className="mission-image" src="/media/mission-archive.webp" width="1560" height="878" alt="" loading="lazy" /></div></div>
         <div className="mission-copy">
+          <JusticeBackdrop />
           <article className="mission-panel"><span className="label">Mission</span><h3>We follow a clear, client-focused philosophy:</h3><ul><li>Strong emphasis on compliance and risk mitigation</li><li>Clear communication and transparency with clients</li><li>Time-bound delivery and professional accountability</li><li>Senior partner involvement in all critical matters</li><li>Advice rooted in practical litigation experience</li></ul></article>
           <article className="mission-panel"><span className="label">Vision</span><h3>What clients can expect.</h3><ul><li>Strong senior leadership with over three decades of experience</li><li>Litigation-backed and practically enforceable advice</li><li>Institutional and compliance-oriented approach</li><li>Clear communication and transparent fee structures</li><li>Direct partner involvement in every significant matter</li></ul></article>
           <p className="mission-coda">At LEXORA, the law is not treated as theory; it is applied as a solution.</p>
@@ -94,7 +101,7 @@ export default function HomePage() {
       <div className="section-head"><span className="label">Insights</span><h2 id="blogs-title">Blogs.</h2></div>
       <article className="blog-feature" aria-labelledby="trending-title">
         <div className="blog-feature-media"><picture><img src="/media/blog-property.webp" alt="" width="1440" height="810" loading="lazy" /></picture></div>
-        <div className="blog-feature-copy"><span className="label">Trending article · Editor’s pick</span><h3 id="trending-title">What a property review covers.</h3><p>Title, land records and the finer points of a transfer.</p><details><summary>Read the article<span aria-hidden="true">↗</span></summary><p>Lexora’s property practice includes title verification, land search reports, encumbrance checks and conveyancing.</p></details></div>
+        <div className="blog-feature-copy"><JusticeBackdrop /><span className="label">Trending article · Editor’s pick</span><h3 id="trending-title">What a property review covers.</h3><p>Title, land records and the finer points of a transfer.</p><details><summary>Read the article<span aria-hidden="true">↗</span></summary><p>Lexora’s property practice includes title verification, land search reports, encumbrance checks and conveyancing.</p></details></div>
       </article>
       <div className="blog-grid">
         <article><div className="blog-thumb"><picture><img src="/media/blog-contracts.webp" alt="" width="1200" height="676" loading="lazy" /></picture></div><details><summary>Commercial contracts and legal risk<span aria-hidden="true">↗</span></summary><p>The corporate and MSME practice covers commercial contracts, employment advisory, legal risk assessment and ongoing advice.</p></details></article>
@@ -102,8 +109,8 @@ export default function HomePage() {
       </div>
     </section>
   </main>
-  <canvas className="justice-figure" width="176" height="224" aria-hidden="true" />
   <footer id="contact" className="contact site-footer section" aria-labelledby="contact-title">
+    <JusticeBackdrop />
     <div className="footer-lead"><div className="section-head"><span className="label">Contact</span><h2 id="contact-title">Get in touch.</h2></div><a className="pill magnetic" href="mailto:lexoraconsultants@gmail.com?subject=Consultation%20enquiry"><span className="roll"><span>Book a consultation</span><span aria-hidden="true">Book a consultation</span></span><span className="chip" aria-hidden="true">↗</span></a></div>
     <div className="footer-directory">
       <div><span className="label">Visit</span><address>56, Opposite of Kumbhalkar College<br />Ganeshpeth, Nagpur 440018</address><a className="footer-external footer-map" href="https://www.google.com/maps/dir/?api=1&amp;destination=56%2C+Opposite+Kumbhalkar+College%2C+Ganeshpeth%2C+Nagpur+440018" target="_blank" rel="noreferrer"><FooterIcon name="googlemaps" /> <span><strong>Get directions</strong><small>Google Maps</small></span><span aria-hidden="true">↗</span></a></div>

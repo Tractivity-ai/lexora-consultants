@@ -38,25 +38,47 @@ body { background: var(--ink); }
 .hero .hero-media { pointer-events: none; transform-origin: center bottom; }
 .hero-shot video { transition: opacity .18s ease-out; }
 #justice-settling { z-index: 1; }
-.justice-figure {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: clamp(81px, 7.6vw, 124px);
-  height: auto;
-  z-index: 5;
-  opacity: 0;
-  visibility: hidden;
+.justice-backdrop {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
   pointer-events: none;
-  filter: drop-shadow(0 0 1.5px #121212bf);
-  mask-image: radial-gradient(ellipse 61% 58% at 50% 54%, #000 66%, transparent 100%);
+  opacity: 0;
 }
-.justice-figure[data-tone='bronze'] { filter: drop-shadow(0 0 1.5px #ecd4ae9c); }
+.justice-chapters .justice-backdrop { display: block; }
+.justice-backdrop canvas {
+  position: absolute;
+  top: 50%;
+  left: var(--justice-center, 52%);
+  height: min(104%, calc(100svh - var(--head)));
+  width: auto;
+  translate: calc(-50% + var(--justice-x, 0px)) calc(-50% + var(--justice-y, 0px));
+  mask-image: radial-gradient(ellipse 59% 58% at 52% 53%, #000 56%, transparent 100%);
+}
+.justice-chapters :is(.practice, .contact, .mission-copy, .blog-feature-copy) { position: relative; isolation: isolate; }
+.justice-chapters :is(.practice, .contact, .mission-copy, .blog-feature-copy) > :not(.justice-backdrop),
+.justice-chapters .about-lead { position: relative; z-index: 1; }
+.justice-chapters .practice-window { background: #0e0e0e; }
+.practice .justice-backdrop { --justice-center: 65%; }
+.about .justice-backdrop { --justice-center: 46%; }
+.mission .justice-backdrop { --justice-center: 47%; }
+.blogs .justice-backdrop { --justice-center: 58%; }
+.contact .justice-backdrop { --justice-center: 61%; }
+.justice-chapters .mission-panel, .justice-chapters .mission-coda { background: #101010a8; }
+.mission .justice-backdrop canvas { top: min(50%, 42svh); }
+@media (min-width: 761px) {
+  .justice-chapters .about .justice-backdrop { right: 54%; }
+  .justice-chapters .firm-scene { clip-path: inset(var(--firm-top, 0%) var(--firm-right, 0%) var(--firm-bottom, 0%) max(46%, var(--firm-left, 0%))); }
+}
 @media (max-width: 760px) {
-  .justice-figure { width: clamp(60px, 17vw, 77px); }
+  .practice .justice-backdrop { --justice-center: 58%; }
+  .justice-chapters .about .justice-backdrop { top: 44%; }
+  .justice-chapters .firm-scene { clip-path: inset(var(--firm-top, 0%) var(--firm-right, 0%) max(56%, var(--firm-bottom, 0%)) var(--firm-left, 0%)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .justice-figure { display: none; }
+  .justice-chapters .justice-backdrop { display: none; }
 }
 .hero-copy:focus-within { opacity: 1 !important; visibility: visible !important; }
 .hero-scroll:focus-visible { opacity: 1 !important; }

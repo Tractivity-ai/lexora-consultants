@@ -54,238 +54,67 @@ function primeHeroFilm() {
   video.src = '/media/justice-hero-fast.mp4';
 }
 
-function setupJusticeTravel(phone, setActive) {
-  const figure = $('.justice-figure');
-  const moveX = gsap.quickTo(figure, 'x', { duration: .3, ease: 'power2.out' });
-  const moveY = gsap.quickTo(figure, 'y', { duration: .3, ease: 'power2.out' });
-  const practicePin = ScrollTrigger.getById('practice-cards');
-  const setTilt = gsap.quickSetter(figure, 'rotation', 'deg');
-  const setOpacity = gsap.quickSetter(figure, 'opacity');
-  const waypoints = [
-    ['#practice', .48], ['#about', .24], ['#mission', .43],
-    ['#partners', .54], ['#partner-shreyash', .38], ['#partner-adesh', .64],
-    ['#blogs', .31], ['#contact', .71],
-  ].map(([selector, height]) => ({ height, marker: ScrollTrigger.create({
-    trigger: selector, start: 'clamp(top 55%)', refreshPriority: -1,
-  }) }));
-  const sections = $$('#main > section, #main > .pin-spacer > section, #contact').filter(section => section.id !== 'home');
-  const copy = sections.map(section => ({ section, elements: [...section.querySelectorAll('h2,h3,p,li,blockquote,a,button,summary')] }));
-  const textRange = document.createRange();
-  let path = [];
-  let bounds;
-  let wasActive = false;
-  let heldInPractice = false;
-
-  function placeFigure(y, drift) {
-    const { width, height, right, top, bottom } = bounds;
-    const preferredX = right - width - (phone ? 5 : 13) + (phone ? 3 : 7) * drift;
-    const desiredY = gsap.utils.clamp(top, bottom, y);
-    const nearby = [];
-    for (const { section, elements } of copy) {
-      const sectionRect = section.getBoundingClientRect();
-      if (sectionRect.bottom < top || sectionRect.top > innerHeight) continue;
-      for (const element of elements) {
-        const rect = element.getBoundingClientRect();
-        if (rect.right < preferredX - width * .5 || rect.bottom < top || rect.top > innerHeight) continue;
-        if (element.matches('a,button,summary')) nearby.push(rect);
-        else {
-          textRange.selectNodeContents(element);
-          nearby.push(...textRange.getClientRects());
-        }
-      }
-    }
-
-    let placement = { x: preferredX, y: desiredY, score: Infinity, crowded: false };
-    for (const xShift of [0, -.46]) {
-      const x = preferredX + width * xShift;
-      for (const yShift of [0, -.55, .55, -1.1, 1.1, -1.65, 1.65]) {
-        const choice = gsap.utils.clamp(top, bottom, desiredY + height * yShift);
-        const overlap = nearby.reduce((total, rect) => total +
-          Math.max(0, Math.min(rect.right, x + width * .82) - Math.max(rect.left, x + width * .18)) *
-          Math.max(0, Math.min(rect.bottom, choice + height * .9) - Math.max(rect.top, choice + height * .13)), 0);
-        const score = overlap + Math.abs(choice - desiredY) * .6 + Math.abs(xShift) * 28;
-        if (score < placement.score) placement = { x, y: choice, score, crowded: overlap > 0 };
-      }
-    }
-    return placement;
-  }
-
-  const drawPath = ({ start, scroll }) => {
-    if (!bounds || path.length < 2) return;
-    const position = scroll();
-    const active = position >= start;
-    setActive(active);
-    figure.style.visibility = active ? 'visible' : 'hidden';
-    if (!active) {
-      wasActive = false;
-      heldInPractice = false;
-      setOpacity(0);
-      return;
-    }
-    if (practicePin && position >= practicePin.start && position <= practicePin.end) {
-      if (!heldInPractice) {
-        moveX(bounds.right - bounds.width - (phone ? 12 : 32));
-        moveY(bounds.top);
-        setTilt(0);
-        heldInPractice = true;
-        wasActive = true;
-      }
-      setOpacity(.98);
-      return;
-    }
-    heldInPractice = false;
-    let index = path.findIndex(({ at }) => at > position) - 1;
-    if (index < 0) index = position < path[0].at ? 0 : path.length - 2;
-    const from = path[index];
-    const to = path[index + 1];
-    const progress = gsap.utils.clamp(0, 1, (position - from.at) / Math.max(1, to.at - from.at));
-    const grace = Math.sin(progress * Math.PI);
-    const drift = Math.sin((position - start) / 160) * grace;
-    const y = gsap.utils.interpolate(bounds.top, bounds.bottom, gsap.utils.interpolate(from.height, to.height, progress));
-    const placement = placeFigure(y + (phone ? 13 : 23) * drift, drift);
-    if (wasActive) {
-      moveX(placement.x);
-      moveY(placement.y);
-    } else {
-      gsap.set(figure, { x: placement.x, y: placement.y });
-      wasActive = true;
-    }
-    setTilt(2.4 * drift);
-    setOpacity(gsap.utils.clamp(0, 1, (position - start) / 135) * (placement.crowded ? .78 : .98));
-  };
-  const tracker = ScrollTrigger.create({
-    id: 'justice-travel', trigger: '#practice', refreshPriority: -2,
-    start: () => {
-      const carry = ScrollTrigger.getById('hero-carry');
-      return gsap.utils.interpolate(carry.start, carry.end, .43);
-    },
-    end: 'max',
-    onUpdate: drawPath,
-  });
-  function measurePath() {
-    const top = $('#site-head').offsetHeight + 10;
-    const height = figure.offsetHeight;
-    bounds = { top, height, width: figure.offsetWidth, right: document.documentElement.clientWidth, bottom: Math.max(top, innerHeight - height - 10) };
-    heldInPractice = false;
-    path = [{ at: tracker.start, height: .72 }, ...waypoints.map(({ height, marker }) => ({ at: marker.start, height })), { at: tracker.end, height: .84 }]
-      .filter(({ at }, index, points) => index === points.length - 1 || at < points[index + 1].at);
-    drawPath(tracker);
-  }
-  measurePath();
-  ScrollTrigger.addEventListener('refresh', measurePath);
-  return () => ScrollTrigger.removeEventListener('refresh', measurePath);
-}
-
-function setupFigureContrast() {
-  const sample = document.createElement('canvas');
-  sample.width = sample.height = 24;
-  const context = sample.getContext('2d', { willReadFrequently: true });
-  const cache = new WeakMap();
-  const luminance = (red, green, blue) => red * .2126 + green * .7152 + blue * .0722;
-
-  function sampleImage(image, x, y) {
-    if (!context || !image?.complete || !image.naturalWidth || image.naturalWidth < 100) return;
-    if (new URL(image.currentSrc, location.href).origin !== location.origin) return;
-    let pixels = cache.get(image);
-    if (!pixels) {
-      context.clearRect(0, 0, 24, 24);
-      context.drawImage(image, 0, 0, 24, 24);
-      pixels = context.getImageData(0, 0, 24, 24).data;
-      cache.set(image, pixels);
-    }
-    const rect = image.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const style = getComputedStyle(image);
-    const scale = Math.max(rect.width / image.naturalWidth, rect.height / image.naturalHeight);
-    const width = image.naturalWidth * scale;
-    const height = image.naturalHeight * scale;
-    const [horizontal = .5, vertical = .5] = style.objectPosition.split(' ').map(value => value.endsWith('%') ? parseFloat(value) / 100 : .5);
-    const pixelX = Math.floor(gsap.utils.clamp(0, 23, (x - rect.left + (width - rect.width) * horizontal) / width * 24));
-    const pixelY = Math.floor(gsap.utils.clamp(0, 23, (y - rect.top + (height - rect.height) * vertical) / height * 24));
-    const index = (pixelY * 24 + pixelX) * 4;
-    if (pixels[index + 3] < 200) return;
-    const brightness = Number(style.filter.match(/brightness\(([\d.]+)\)/)?.[1] ?? 1);
-    return luminance(pixels[index], pixels[index + 1], pixels[index + 2]) * brightness;
-  }
-
-  return (x, y) => {
-    const under = document.elementFromPoint(x, y);
-    const image = under?.closest('.partner-image')?.querySelector('.partner-backdrop img')
-      ?? (under instanceof HTMLImageElement ? under : null);
-    const value = sampleImage(image, x, y);
-    if (value !== undefined) return value;
-    for (let element = under; element; element = element.parentElement) {
-      const channels = getComputedStyle(element).backgroundColor.match(/[\d.]+/g)?.map(Number);
-      if (channels?.length >= 3 && (channels[3] ?? 1) > .6) return luminance(...channels);
-    }
-    return 16;
-  };
-}
-
-function setupFilmPlayback(phone) {
+function setupFilmPlayback() {
   const landing = $('#justice-video');
   const settling = $('#justice-settling');
-  const canvas = $('.justice-figure');
-  const context = canvas.getContext('2d', { willReadFrequently: true });
-  const backdropLuminance = setupFigureContrast();
-  const bronzePalette = Array.from({ length: 256 }, (_, luminance) => {
-    const shadow = [60, 30, 13];
-    const middle = [153, 92, 36];
-    const highlight = [238, 183, 98];
-    const shade = gsap.utils.clamp(0, 2, (luminance - 13) / 81);
-    const from = shade < 1 ? shadow : middle;
-    const to = shade < 1 ? middle : highlight;
-    return from.map((channel, index) => gsap.utils.interpolate(channel, to[index], shade < 1 ? shade : shade - 1));
-  });
+  const media = $('.hero-media');
+  const backdrops = $$('.justice-backdrop').map(layer => ({
+    layer,
+    section: layer.closest('section, footer'),
+    context: layer.querySelector('canvas').getContext('2d'),
+  }));
+  const matte = document.createElement('canvas');
+  matte.width = 352;
+  matte.height = 448;
+  const context = matte.getContext('2d', { willReadFrequently: true });
+  const useBackdrops = Boolean(context) && !navigator.connection?.saveData;
   let visible = false;
   let landed = false;
-  let traveling = false;
-  let frameTime = -1;
+  let activeBackdrops = [];
+  let lastFrame = -1;
   let drawing = false;
-  let bronzeFigure = false;
-  let nextToneCheck = 0;
+  let nextFrame = 0;
+  let nextLayout = 0;
 
-  function draw() {
-    if (!context || settling.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || frameTime === settling.currentTime) return;
-    frameTime = settling.currentTime;
-    const now = performance.now();
-    if (now >= nextToneCheck) {
-      const rect = canvas.getBoundingClientRect();
-      const x = rect.left + rect.width * .54;
-      const background = [.34, .54, .76].map(part => backdropLuminance(x, rect.top + rect.height * part)).sort((a, b) => a - b)[1];
-      const overPartners = document.elementFromPoint(x, rect.top + rect.height * .54)?.closest('#partners');
-      bronzeFigure = Boolean(overPartners) || background > (bronzeFigure ? 114 : 136);
-      canvas.dataset.tone = bronzeFigure ? 'bronze' : 'stone';
-      nextToneCheck = now + 105;
-    }
+  function paintFrame() {
+    if (settling.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
+    const frameIndex = Math.floor(settling.currentTime * 24);
+    if (frameIndex === lastFrame) return;
+    lastFrame = frameIndex;
     const height = settling.videoHeight;
-    const width = height * canvas.width / canvas.height;
-    context.drawImage(settling, (settling.videoWidth - width) / 2, 0, width, height, 0, 0, canvas.width, canvas.height);
-    const frame = context.getImageData(0, 0, canvas.width, canvas.height);
+    const width = height * matte.width / matte.height;
+    context.drawImage(settling, (settling.videoWidth - width) / 2, 0, width, height, 0, 0, matte.width, matte.height);
+    const frame = context.getImageData(0, 0, matte.width, matte.height);
     for (let pixel = 0; pixel < frame.data.length; pixel += 4) {
-      const luminance = frame.data[pixel];
-      frame.data[pixel + 3] = (luminance - 12) * 5.4;
-      if (bronzeFigure) {
-        const [red, green, blue] = bronzePalette[luminance];
-        frame.data[pixel] = red;
-        frame.data[pixel + 1] = green;
-        frame.data[pixel + 2] = blue;
-      } else {
-        frame.data[pixel] = frame.data[pixel + 1] = frame.data[pixel + 2] = 171 + luminance * .42;
-      }
+      const light = frame.data[pixel];
+      frame.data[pixel + 3] = (light - 20) * 7.2;
+      frame.data[pixel] = frame.data[pixel + 1] = frame.data[pixel + 2] = 151 + light * .4;
     }
     context.putImageData(frame, 0, 0);
+    for (const backdrop of activeBackdrops) backdrop.context?.putImageData(frame, 0, 0);
+  }
+
+  function onVideoFrame() {
+    paintFrame();
+    if (drawing) nextFrame = settling.requestVideoFrameCallback(onVideoFrame);
+  }
+
+  function setDrawing(active) {
+    if (drawing === active) return;
+    drawing = active;
+    if (settling.requestVideoFrameCallback) {
+      if (drawing) nextFrame = settling.requestVideoFrameCallback(onVideoFrame);
+      else settling.cancelVideoFrameCallback(nextFrame);
+    } else if (drawing) gsap.ticker.add(paintFrame);
+    else gsap.ticker.remove(paintFrame);
   }
 
   function sync() {
     const enabled = !document.hidden && !navigator.connection?.saveData;
     const inHero = enabled && visible && ScrollTrigger.getById('hero-carry')?.progress !== 1;
-    const projecting = enabled && traveling;
-    if (drawing !== projecting) {
-      drawing = projecting;
-      if (drawing) gsap.ticker.add(draw);
-      else gsap.ticker.remove(draw);
-    }
+    const projecting = enabled && activeBackdrops.length > 0;
+    setDrawing(projecting);
+
     if (inHero && !landed) {
       primeHeroFilm();
       if (landing.paused && landing.hasAttribute('src')) landing.play().catch(() => {});
@@ -313,35 +142,74 @@ function setupFilmPlayback(phone) {
     sync();
   }
 
+  function updateBackdropMotion() {
+    nextLayout = 0;
+    const height = innerHeight;
+    const ease = value => {
+      const progress = gsap.utils.clamp(0, 1, value);
+      return progress * progress * (3 - 2 * progress);
+    };
+    const placements = backdrops.map(backdrop => {
+      const rect = backdrop.section.getBoundingClientRect();
+      const enter = ease((height * .9 - rect.top) / (height * .45));
+      const exit = ease((rect.bottom - height * .1) / (height * .43));
+      return { backdrop, enter, exit, opacity: Math.min(enter, exit) };
+    });
+    const current = [];
+    for (const { backdrop, enter, exit, opacity } of placements) {
+      const { layer, section } = backdrop;
+      const direction = section.id === 'about' || section.id === 'blogs' ? -1 : 1;
+      const drift = enter - exit;
+      layer.style.opacity = (opacity * (section.id === 'about' ? .32 : .29)).toFixed(3);
+      layer.style.setProperty('--justice-x', (drift * 22 * direction).toFixed(1) + 'px');
+      layer.style.setProperty('--justice-y', (-drift * 16).toFixed(1) + 'px');
+      if (opacity > .015) current.push(backdrop);
+    }
+    if (current.length !== activeBackdrops.length || current.some((item, index) => item !== activeBackdrops[index])) {
+      activeBackdrops = current;
+      lastFrame = -1;
+      if (activeBackdrops.length) paintFrame();
+      sync();
+    }
+  }
+
+  function scheduleBackdropMotion() {
+    if (!nextLayout) nextLayout = requestAnimationFrame(updateBackdropMotion);
+  }
+
   const showLanding = () => landing.classList.add('playing');
   const showSettling = () => { if (landed) settling.classList.add('playing'); };
   const observer = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     sync();
   });
-  observer.observe($('.hero-media'));
+  observer.observe(media);
   landing.addEventListener('playing', showLanding);
   landing.addEventListener('timeupdate', prepareSettling);
   landing.addEventListener('ended', finishLanding);
   settling.addEventListener('playing', showSettling);
   document.addEventListener('visibilitychange', sync);
-  $('.hero-media').addEventListener('carrychange', sync);
-  const stopTravel = !navigator.connection?.saveData && setupJusticeTravel(phone, active => {
-    if (traveling === active) return;
-    traveling = active;
-    frameTime = -1;
-    sync();
-  });
+  media.addEventListener('carrychange', sync);
+  if (useBackdrops) {
+    addEventListener('scroll', scheduleBackdropMotion, { passive: true });
+    addEventListener('resize', scheduleBackdropMotion);
+    ScrollTrigger.addEventListener('refresh', scheduleBackdropMotion);
+    scheduleBackdropMotion();
+  }
+
   return () => {
-    if (stopTravel) stopTravel();
-    gsap.ticker.remove(draw);
+    setDrawing(false);
+    cancelAnimationFrame(nextLayout);
+    removeEventListener('scroll', scheduleBackdropMotion);
+    removeEventListener('resize', scheduleBackdropMotion);
+    ScrollTrigger.removeEventListener('refresh', scheduleBackdropMotion);
     observer.disconnect();
     landing.removeEventListener('playing', showLanding);
     landing.removeEventListener('timeupdate', prepareSettling);
     landing.removeEventListener('ended', finishLanding);
     settling.removeEventListener('playing', showSettling);
     document.removeEventListener('visibilitychange', sync);
-    $('.hero-media').removeEventListener('carrychange', sync);
+    media.removeEventListener('carrychange', sync);
     for (const video of [landing, settling]) {
       video.pause();
       video.classList.remove('playing');
@@ -350,6 +218,7 @@ function setupFilmPlayback(phone) {
         video.load();
       }
     }
+    backdrops.forEach(({ layer }) => layer.removeAttribute('style'));
   };
 }
 
@@ -420,6 +289,7 @@ function initMotion() {
     gsap.ticker.add(tick);
     const head = () => $('#site-head').offsetHeight;
     const pinStart = () => `top ${head()}px`;
+    document.body.classList.toggle('justice-chapters', !navigator.connection?.saveData);
     setupHeroScroll(conditions, pinStart);
     const controls = [];
     const practice = $('.practice');
@@ -474,7 +344,7 @@ function initMotion() {
     }
 
     if (conditions.roomy) controls.push(setupFirm(conditions.phone, pinStart));
-    controls.push(setupFilmPlayback(conditions.phone));
+    controls.push(setupFilmPlayback());
     controls.push(setupMission(conditions));
     setupPartnerSpreads(conditions.phone);
     setupBlogMotion();
@@ -484,6 +354,7 @@ function initMotion() {
     if (conditions.pointer) setupPointer(controls);
     return () => {
       controls.forEach(clean => clean());
+      document.body.classList.remove('justice-chapters');
       gsap.ticker.remove(tick);
       scroller?.destroy();
       scroller = undefined;
@@ -502,7 +373,7 @@ function setupBlogMotion() {
   gsap.timeline({ scrollTrigger: { trigger: feature, start: 'top 93%', end: 'top 36%', scrub: .28 } })
     .fromTo('.blog-feature-media', { clipPath: 'inset(39% 0% 41% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: .75, ease: 'power2.out' }, 0)
     .fromTo('.blog-feature-media img', { scale: 1.25, yPercent: 8 }, { scale: 1.07, yPercent: -2, duration: 1, ease: 'none' }, 0)
-    .from('.blog-feature-copy > *', { y: 21, opacity: .35, stagger: .065, duration: .36, ease: 'power2.out' }, .23);
+    .from('.blog-feature-copy > :not(.justice-backdrop)', { y: 21, opacity: .35, stagger: .065, duration: .36, ease: 'power2.out' }, .23);
 
   $$('.blog-grid article').forEach((article, index) => {
     const timeline = gsap.timeline({ scrollTrigger: { trigger: article, start: 'top 94%' } });
