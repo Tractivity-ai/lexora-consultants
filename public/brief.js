@@ -149,7 +149,8 @@ function setupFilmPlayback() {
     nextLayout = 0;
     const height = innerHeight;
     const phone = innerWidth <= 760;
-    const availableHeight = height - siteHead.offsetHeight;
+    const headerHeight = siteHead.offsetHeight;
+    const availableHeight = height - headerHeight;
     const ease = value => {
       const progress = gsap.utils.clamp(0, 1, value);
       return progress * progress * (3 - 2 * progress);
@@ -161,12 +162,20 @@ function setupFilmPlayback() {
       const exit = ease((rect.bottom - height * .1) / (height * .43));
       const id = backdrop.section.id;
       const fraction = phone && id === 'mission' ? .58 : anchorX[id];
-      const artHeight = Math.min(stage.height * 1.04, availableHeight);
-      const y = id === 'mission' ? Math.min(stage.height * .5, height * (phone ? .60 : .53)) : stage.height * .5;
+      let artHeight = Math.min(stage.height * 1.04, availableHeight);
+      let centerY = stage.top + (id === 'mission' ? Math.min(stage.height * .5, height * (phone ? .60 : .53)) : stage.height * .5);
+      if (id === 'contact') {
+        const inset = 18;
+        const sideRoom = Math.min(fraction, 1 - fraction) * stage.width - inset;
+        const widthLimit = sideRoom * 2 * matte.height / matte.width;
+        artHeight = Math.max(0, Math.min(stage.height - inset * 2, availableHeight - inset * 2, widthLimit));
+        const edge = inset + artHeight / 2;
+        centerY = gsap.utils.clamp(stage.top + edge, stage.bottom - edge, (headerHeight + height) / 2);
+      }
       return {
         backdrop, rect, stage,
         x: stage.left + stage.width * fraction,
-        y: stage.top + y,
+        y: centerY,
         size: artHeight,
         visibility: Math.min(enter, exit),
       };
@@ -176,18 +185,24 @@ function setupFilmPlayback() {
     const transfers = placements.slice(1).map((incoming, index) => {
       const outgoing = placements[index];
       const seam = (outgoing.rect.bottom + incoming.rect.top) / 2;
-      return { outgoing, incoming, seam };
+      const end = incoming.backdrop.section.id === 'contact'
+        ? Math.max(height * .27, height - incoming.rect.height)
+        : height * .27;
+      const start = Math.max(height * .83, end + 48);
+      return { outgoing, incoming, seam, start, end };
     });
-    const transfer = transfers.find(({ outgoing, incoming, seam }) =>
-      Math.abs(outgoing.rect.bottom - incoming.rect.top) < 24 && seam < height * .83 && seam > height * .27,
+    const transfer = transfers.find(({ outgoing, incoming, seam, start, end }) =>
+      Math.abs(outgoing.rect.bottom - incoming.rect.top) < 24 && seam < start && seam > end + 1,
     );
-    const selected = placements.reduce((best, item) => item.visibility > best.visibility ? item : best);
+    const footer = placements.at(-1);
+    const footerReached = footer.rect.bottom <= height + 1 && footer.rect.bottom > headerHeight;
+    const selected = footerReached ? footer : placements.reduce((best, item) => item.visibility > best.visibility ? item : best);
     let pose = selected;
     let receivers = [selected];
-    let opacity = selected.visibility * .30;
-    if (transfer) {
-      const { outgoing, incoming, seam } = transfer;
-      const progress = ease((height * .83 - seam) / (height * .56));
+    let opacity = (footerReached ? 1 : selected.visibility) * .30;
+    if (transfer && !footerReached) {
+      const { outgoing, incoming, seam, start, end } = transfer;
+      const progress = ease((start - seam) / (start - end));
       pose = {
         x: gsap.utils.interpolate(outgoing.x, incoming.x, progress),
         y: gsap.utils.interpolate(outgoing.y, incoming.y, progress),
