@@ -76,11 +76,11 @@ export default function HomePage() {
       <div className="firm-dossier"><h3 className="label">How we work</h3><ul className="principles"><li><span>Compliance and risk mitigation</span></li><li><span>Clear communication</span></li><li><span>Time-bound delivery</span></li><li><span>Senior partner involvement</span></li><li><span>Advice rooted in practical litigation experience</span></li></ul></div>
     </section>
     <section id="mission" className="mission section" aria-labelledby="mission-title">
+      <JusticeBackdrop />
       <div className="section-head"><span className="label">Our approach</span><h2 id="mission-title">Mission and Vision.</h2></div>
       <div className="mission-layout">
         <div className="mission-shot" aria-hidden="true"><div className="mission-aperture"><img className="mission-image" src="/media/mission-archive.webp" width="1560" height="878" alt="" loading="lazy" /></div></div>
         <div className="mission-copy">
-          <JusticeBackdrop />
           <article className="mission-panel"><span className="label">Mission</span><h3>We follow a clear, client-focused philosophy:</h3><ul><li>Strong emphasis on compliance and risk mitigation</li><li>Clear communication and transparency with clients</li><li>Time-bound delivery and professional accountability</li><li>Senior partner involvement in all critical matters</li><li>Advice rooted in practical litigation experience</li></ul></article>
           <article className="mission-panel"><span className="label">Vision</span><h3>What clients can expect.</h3><ul><li>Strong senior leadership with over three decades of experience</li><li>Litigation-backed and practically enforceable advice</li><li>Institutional and compliance-oriented approach</li><li>Clear communication and transparent fee structures</li><li>Direct partner involvement in every significant matter</li></ul></article>
           <p className="mission-coda">At LEXORA, the law is not treated as theory; it is applied as a solution.</p>

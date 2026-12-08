@@ -64,14 +64,8 @@ function setupFilmPlayback() {
     bounds: layer.closest('.partners-heading') ?? layer.closest('section, footer'),
     context: layer.querySelector('canvas').getContext('2d'),
   }));
-  const horizontalRoute = {
-    practice: [1, -1],
-    about: [1, 1],
-    mission: [-1, -1],
-    partners: [1, 1],
-    blogs: [-1, -1],
-    contact: [1, 0],
-  };
+  const anchorX = { practice: .65, about: .46, mission: .74, partners: .58, blogs: .58, contact: .61 };
+  const siteHead = $('#site-head');
   const matte = document.createElement('canvas');
   matte.width = 352;
   matte.height = 448;
@@ -154,27 +148,65 @@ function setupFilmPlayback() {
   function updateBackdropMotion() {
     nextLayout = 0;
     const height = innerHeight;
+    const phone = innerWidth <= 760;
+    const availableHeight = height - siteHead.offsetHeight;
     const ease = value => {
       const progress = gsap.utils.clamp(0, 1, value);
       return progress * progress * (3 - 2 * progress);
     };
     const placements = backdrops.map(backdrop => {
       const rect = backdrop.bounds.getBoundingClientRect();
+      const stage = backdrop.layer.getBoundingClientRect();
       const enter = ease((height * .9 - rect.top) / (height * .45));
       const exit = ease((rect.bottom - height * .1) / (height * .43));
-      const travel = Math.min(148, rect.width * .115);
-      return { backdrop, enter, exit, travel, opacity: Math.min(enter, exit) };
+      const id = backdrop.section.id;
+      const fraction = phone && id === 'mission' ? .58 : anchorX[id];
+      const artHeight = Math.min(stage.height * 1.04, availableHeight);
+      const y = id === 'mission' ? Math.min(stage.height * .5, height * (phone ? .60 : .53)) : stage.height * .5;
+      return {
+        backdrop, rect, stage,
+        x: stage.left + stage.width * fraction,
+        y: stage.top + y,
+        size: artHeight,
+        visibility: Math.min(enter, exit),
+      };
     });
+
+    // A handoff uses one viewport position and scale, even where two sections clip the image.
+    const transfers = placements.slice(1).map((incoming, index) => {
+      const outgoing = placements[index];
+      const seam = (outgoing.rect.bottom + incoming.rect.top) / 2;
+      return { outgoing, incoming, seam };
+    });
+    const transfer = transfers.find(({ outgoing, incoming, seam }) =>
+      Math.abs(outgoing.rect.bottom - incoming.rect.top) < 24 && seam < height * .83 && seam > height * .27,
+    );
+    const selected = placements.reduce((best, item) => item.visibility > best.visibility ? item : best);
+    let pose = selected;
+    let receivers = [selected];
+    let opacity = selected.visibility * .30;
+    if (transfer) {
+      const { outgoing, incoming, seam } = transfer;
+      const progress = ease((height * .83 - seam) / (height * .56));
+      pose = {
+        x: gsap.utils.interpolate(outgoing.x, incoming.x, progress),
+        y: gsap.utils.interpolate(outgoing.y, incoming.y, progress),
+        size: gsap.utils.interpolate(outgoing.size, incoming.size, progress),
+      };
+      receivers = [outgoing, incoming];
+      opacity = .30;
+    }
+
     const current = [];
-    for (const { backdrop, enter, exit, travel, opacity } of placements) {
-      const { layer, section } = backdrop;
-      const [incoming, outgoing] = horizontalRoute[section.id];
-      const x = travel * ((1 - enter) * incoming + (1 - exit) * outgoing);
-      const y = Math.min(height * .18, 116) * (exit - enter);
-      layer.style.opacity = (opacity * (section.id === 'about' ? .32 : .29)).toFixed(3);
-      layer.style.setProperty('--justice-x', x.toFixed(1) + 'px');
-      layer.style.setProperty('--justice-y', y.toFixed(1) + 'px');
-      if (opacity > .015) current.push(backdrop);
+    for (const placement of placements) {
+      const { backdrop, stage } = placement;
+      const visibleOpacity = receivers.includes(placement) ? opacity : 0;
+      backdrop.layer.style.opacity = visibleOpacity.toFixed(3);
+      if (visibleOpacity <= .005) continue;
+      backdrop.layer.style.setProperty('--justice-x', (pose.x - stage.left).toFixed(1) + 'px');
+      backdrop.layer.style.setProperty('--justice-y', (pose.y - stage.top).toFixed(1) + 'px');
+      backdrop.layer.style.setProperty('--justice-height', pose.size.toFixed(1) + 'px');
+      current.push(backdrop);
     }
     if (current.length !== activeBackdrops.length || current.some((item, index) => item !== activeBackdrops[index])) {
       activeBackdrops = current;
