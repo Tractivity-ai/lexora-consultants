@@ -88,7 +88,7 @@ export default function HomePage() {
       </div>
     </section>
     <section id="partners" className="partners" aria-labelledby="partners-title">
-      <div className="partners-heading"><h2 id="partners-title">Meet the partners.</h2></div>
+      <div className="partners-heading"><JusticeBackdrop /><h2 id="partners-title">Meet the partners.</h2></div>
       {partners.map(({ slug, name, surname, role, quote }) => <article className={`partner-spread partner-${slug}`} id={`partner-${slug}`} key={slug} aria-labelledby={`name-${slug}`}>
         <div className="partner-image" aria-hidden="true">
           <div className="partner-backdrop"><img src={`/media/partner-${surname.toLowerCase()}-backdrop.webp`} loading="lazy" alt="" /></div>

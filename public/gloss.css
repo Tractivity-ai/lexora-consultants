@@ -57,13 +57,22 @@ body { background: var(--ink); }
   translate: calc(-50% + var(--justice-x, 0px)) calc(-50% + var(--justice-y, 0px));
   mask-image: radial-gradient(ellipse 59% 58% at 52% 53%, #000 56%, transparent 100%);
 }
-.justice-chapters :is(.practice, .contact, .mission-copy, .blog-feature-copy) { position: relative; isolation: isolate; }
-.justice-chapters :is(.practice, .contact, .mission-copy, .blog-feature-copy) > :not(.justice-backdrop),
+.justice-chapters :is(.practice, .contact, .mission-copy, .blog-feature-copy, .partners-heading) { position: relative; isolation: isolate; }
+.justice-chapters :is(.practice, .contact, .mission-copy, .blog-feature-copy, .partners-heading) > :not(.justice-backdrop),
 .justice-chapters .about-lead { position: relative; z-index: 1; }
 .justice-chapters .practice-window { background: #0e0e0e; }
 .practice .justice-backdrop { --justice-center: 65%; }
 .about .justice-backdrop { --justice-center: 46%; }
 .mission .justice-backdrop { --justice-center: 47%; }
+.justice-chapters .partners-heading {
+  display: grid;
+  align-items: center;
+  min-height: clamp(214px, 24vw, 355px);
+  padding-block: 30px;
+  background: var(--gloss);
+  color: var(--white);
+}
+.partners-heading .justice-backdrop { --justice-center: 58%; }
 .blogs .justice-backdrop { --justice-center: 58%; }
 .contact .justice-backdrop { --justice-center: 61%; }
 .justice-chapters .mission-panel, .justice-chapters .mission-coda { background: #101010a8; }
@@ -74,6 +83,7 @@ body { background: var(--ink); }
 }
 @media (max-width: 760px) {
   .practice .justice-backdrop { --justice-center: 58%; }
+  .justice-chapters .partners-heading { min-height: 218px; }
   .justice-chapters .about .justice-backdrop { top: 44%; }
   .justice-chapters .firm-scene { clip-path: inset(var(--firm-top, 0%) var(--firm-right, 0%) max(56%, var(--firm-bottom, 0%)) var(--firm-left, 0%)); }
 }

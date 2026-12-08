@@ -61,8 +61,17 @@ function setupFilmPlayback() {
   const backdrops = $$('.justice-backdrop').map(layer => ({
     layer,
     section: layer.closest('section, footer'),
+    bounds: layer.closest('.partners-heading') ?? layer.closest('section, footer'),
     context: layer.querySelector('canvas').getContext('2d'),
   }));
+  const horizontalRoute = {
+    practice: [1, -1],
+    about: [1, 1],
+    mission: [-1, -1],
+    partners: [1, 1],
+    blogs: [-1, -1],
+    contact: [1, 0],
+  };
   const matte = document.createElement('canvas');
   matte.width = 352;
   matte.height = 448;
@@ -150,19 +159,21 @@ function setupFilmPlayback() {
       return progress * progress * (3 - 2 * progress);
     };
     const placements = backdrops.map(backdrop => {
-      const rect = backdrop.section.getBoundingClientRect();
+      const rect = backdrop.bounds.getBoundingClientRect();
       const enter = ease((height * .9 - rect.top) / (height * .45));
       const exit = ease((rect.bottom - height * .1) / (height * .43));
-      return { backdrop, enter, exit, opacity: Math.min(enter, exit) };
+      const travel = Math.min(148, rect.width * .115);
+      return { backdrop, enter, exit, travel, opacity: Math.min(enter, exit) };
     });
     const current = [];
-    for (const { backdrop, enter, exit, opacity } of placements) {
+    for (const { backdrop, enter, exit, travel, opacity } of placements) {
       const { layer, section } = backdrop;
-      const direction = section.id === 'about' || section.id === 'blogs' ? -1 : 1;
-      const drift = enter - exit;
+      const [incoming, outgoing] = horizontalRoute[section.id];
+      const x = travel * ((1 - enter) * incoming + (1 - exit) * outgoing);
+      const y = Math.min(height * .18, 116) * (exit - enter);
       layer.style.opacity = (opacity * (section.id === 'about' ? .32 : .29)).toFixed(3);
-      layer.style.setProperty('--justice-x', (drift * 22 * direction).toFixed(1) + 'px');
-      layer.style.setProperty('--justice-y', (-drift * 16).toFixed(1) + 'px');
+      layer.style.setProperty('--justice-x', x.toFixed(1) + 'px');
+      layer.style.setProperty('--justice-y', y.toFixed(1) + 'px');
       if (opacity > .015) current.push(backdrop);
     }
     if (current.length !== activeBackdrops.length || current.some((item, index) => item !== activeBackdrops[index])) {
