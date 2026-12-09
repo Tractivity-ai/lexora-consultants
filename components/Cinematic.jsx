@@ -24,7 +24,8 @@ const SC=[
  {k:'family',plate:'/cinematic/plates/family.jpg',nf:24,door:[872,12,1110,498],feet:[745,452],h:300,front:[990,508,290],plh:80,mode:'side',cap:'Family law'},
  {k:'firm',plate:'/cinematic/plates/firm.jpg',nf:24,door:[1018,273,1155,558],feet:[1070,592],h:260,front:[1086,566,190],plh:50,mode:'side',cap:'The firm'},
  {k:'rotunda',plate:'/cinematic/plates/rotunda.jpg',nf:24,door:[878,508,982,700],feet:[668,658],h:250,front:[930,704,150],plh:70,mode:'side',cap:'Mission and vision'},
- {k:'corridor',plate:'/cinematic/plates/corridor.jpg',nf:24,door:[552,252,748,575],feet:[672,735],h:330,front:[650,585,180],plh:0,mode:'away',go:'glide',w:2.2,cap:'Partners'},
+ {k:'corridor',plate:'/cinematic/plates/s1.jpg',nf:24,door:[541,248,797,574],feet:[672,735],h:330,front:[668,592,205],plh:0,mode:'away',dfeet:[668,578],dh:205,exit:'/cinematic/plates/s3.jpg',w:2,cap:'Partners'},
+ {k:'group',plate:'/cinematic/plates/group.jpg',fr:'hero',nf:36,door:[0,0,10,10],feet:[1139,590],h:345,front:[1139,590,345],plh:0,mode:'side',go:'glide',cap:'The partners'},
  {k:'insights',plate:'/cinematic/plates/insights.jpg',nf:24,door:[820,38,1032,506],feet:[372,478],h:230,front:[925,515,240],plh:65,mode:'side',cap:'Insights'},
  {k:'contact',plate:'/cinematic/plates/contact.jpg',fr:'hero',nf:36,door:[0,0,10,10],feet:[792,548],h:235,front:[792,548,235],plh:96,mode:'side',cap:'Contact'}
 ];
@@ -55,17 +56,18 @@ const worlds=[],fulls=[];
 SC.forEach((s,i)=>{
   const f=document.createElement('img'); f.className='plate'; f.src=s.plate; f.alt=''; f.style.opacity=0; f.style.transformOrigin='0 0'; rooms.appendChild(f); fulls.push(f);
   const w=document.createElement('div'); w.style.cssText='position:absolute;left:0;top:0;width:1344px;height:752px;transform-origin:0 0;display:none';
-  let h='<img src="'+s.plate+'" alt="" style="display:block;width:1344px;height:752px">';
+  const wp=s.exit||s.plate;
+  let h='<img src="'+wp+'" alt="" style="display:block;width:1344px;height:752px">';
   const nx=SC[i+1];
   if(nx){
     const [x0,y0,x1,y1]=s.door, DW=x1-x0, DH=y1-y0, iw=DH*IW/IH;
     h+='<div style="position:absolute;left:'+x0+'px;top:'+y0+'px;width:'+DW+'px;height:'+DH+'px;overflow:hidden;background:#1a0f06"><img src="'+nx.plate+'" alt="" style="position:absolute;height:'+DH+'px;width:'+iw+'px;left:'+(DW/2-iw/2)+'px;top:0;filter:brightness(1.1)"><div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(255,225,170,.25),rgba(0,0,0,0) 70%)"></div></div>';
-    h+='<div class="lf" style="position:absolute;left:'+x0+'px;top:'+y0+'px;width:'+(DW/2)+'px;height:'+DH+'px;transform-origin:0 50%;background:url('+s.plate+') -'+x0+'px -'+y0+'px/1344px 752px no-repeat;backface-visibility:hidden"></div>';
-    h+='<div class="lf" style="position:absolute;left:'+(x0+DW/2)+'px;top:'+y0+'px;width:'+(DW/2)+'px;height:'+DH+'px;transform-origin:100% 50%;background:url('+s.plate+') -'+(x0+DW/2)+'px -'+y0+'px/1344px 752px no-repeat;backface-visibility:hidden"></div>';
+    h+='<div class="lf" style="position:absolute;left:'+x0+'px;top:'+y0+'px;width:'+(DW/2)+'px;height:'+DH+'px;transform-origin:0 50%;background:url('+wp+') -'+x0+'px -'+y0+'px/1344px 752px no-repeat;backface-visibility:hidden"></div>';
+    h+='<div class="lf" style="position:absolute;left:'+(x0+DW/2)+'px;top:'+y0+'px;width:'+(DW/2)+'px;height:'+DH+'px;transform-origin:100% 50%;background:url('+wp+') -'+(x0+DW/2)+'px -'+y0+'px/1344px 752px no-repeat;backface-visibility:hidden"></div>';
   }
   w.innerHTML=h; rooms.appendChild(w); worlds.push(w);
 });
-const ovs=['group','s1','s2','s3'].map(n=>{const f=document.createElement('img');f.className='plate';f.src='/cinematic/plates/'+n+'.jpg';f.alt='';f.style.opacity=0;f.style.transformOrigin='0 0';rooms.appendChild(f);return f});
+const ovs=['s1','s2','s3'].map(n=>{const f=document.createElement('img');f.className='plate';f.src='/cinematic/plates/'+n+'.jpg';f.alt='';f.style.opacity=0;f.style.transformOrigin='0 0';rooms.appendChild(f);return f});
 const bloom=document.getElementById('bloom'),gl=document.getElementById('gl'),sh=document.getElementById('shadow'),c1=document.getElementById('c1');
 const g2=gl.getContext('2d');
 const FRL={};
@@ -96,8 +98,9 @@ function tick(){
   raf=requestAnimationFrame(tick);
   const max=document.documentElement.scrollHeight-innerHeight;
   const t=max>0?clamp(scrollY/max):0;
-  const tt=t*TW; let sg=0; while(sg<N-1&&tt>B[sg+1]-1e-9) sg++; const u=clamp((tt-B[sg])/Wt[sg]);
+  const tt=t*TW; let sg=0; while(sg<N-1&&tt>B[sg+1]-1e-9) sg++; const ur=clamp((tt-B[sg])/Wt[sg]);
   const i=Math.max(0,sg), s=SC[i], nx=SC[i+1], last=!nx;
+  const cor=s.k==='corridor', u=cor?clamp((ur-.78)/.22):ur;
   if(i!==lastSeg){lastSeg=i; ensure(s.k); ensure(nx&&nx.k); const n2=SC[i+2]; ensure(n2&&n2.k);}
   const cv=cover(), C={x:cv.W/2,y:cv.H/2};
   const [dx0,dy0,dx1,dy1]=s.door, DW=dx1-dx0, DH=dy1-dy0;
@@ -109,7 +112,7 @@ function tick(){
     return {z:zz,F:{x:cv.ox+fx*cv.s,y:cv.oy+fy*cv.s}}};
   const open=ease(clamp((u-.48)/.16)), eC=ease(clamp((u-.72)/.24));
   const glide=!last&&s.go==='glide';
-  const cor=s.k==='corridor', ug=cor?clamp((u-.58)/.42):u;
+  const ug=u;
   const pn=glide?ease(clamp((ug-.28)/.47)):0;
   const inWorld=glide?false:(last||u<.72);
   const cam=last?{z:1+.04*u,F:C}:camAt(u);
@@ -124,20 +127,19 @@ function tick(){
     const bl=Math.sin(pn*Math.PI)*3;
     fulls[i].style.transform='translate('+(-pn*cv.W)+'px,0)'; fulls[i+1].style.transform='translate('+((1-pn)*cv.W)+'px,0)';
     fulls[i].style.filter=fulls[i+1].style.filter=bl>.05?'blur('+bl+'px)':'none';
-    if(cor) ovs.forEach(o=>{o.style.transform=fulls[i].style.transform;o.style.filter=fulls[i].style.filter});
   } else {
     const z2=lerp(Zo,1.0,eC);
     fulls[i+1].style.transform='translate('+(C.x*(1-z2))+'px,'+(C.y*(1-z2))+'px) scale('+z2+')';
   }
   let sa=1;
   if(cor){
-    const o=[ease(clamp((u-.02)/.06))*(1-ease(clamp((u-.17)/.04))), ease(clamp((u-.17)/.05)), ease(clamp((u-.32)/.05)), ease(clamp((u-.47)/.05))];
+    const live=ur<.78;
+    const o=[live?1-ease(clamp((ur-.28)/.05)):0, live?ease(clamp((ur-.28)/.05))*(1-ease(clamp((ur-.52)/.05))):0, live?ease(clamp((ur-.52)/.05)):0];
     ovs.forEach((v,j)=>{v.style.opacity=o[j]});
-    sa=1-o[0];
-  } else if(ovs[0].style.opacity!=='0'||ovs[3].style.opacity!=='0'||ovs[1].style.opacity!=='0'){ovs.forEach(v=>{v.style.opacity=0;v.style.transform='none';v.style.filter='none'})}
+  } else if(ovs.some(v=>v.style.opacity!=='0')){ovs.forEach(v=>{v.style.opacity=0})}
   bloom.style.opacity=(last||glide)?0:.5*Math.sin(clamp((u-.50)/.26)*Math.PI);
   // ---- statue
-  const scr=(uu)=>{const c=camAt(uu),a=ease(clamp((uu-.08)/.38));const p={x:lerp(s.feet[0],s.front[0],a),y:lerp(s.feet[1],s.front[1],a),h:lerp(s.h,s.front[2],a)};return {x:C.x+(cv.ox+p.x*cv.s-c.F.x)*c.z,y:C.y+(cv.oy+p.y*cv.s-c.F.y)*c.z,h:p.h*cv.s*c.z}};
+  const scr=(uu)=>{const c=camAt(uu),a=ease(clamp((uu-.08)/.38));const fe=s.dfeet||s.feet,fh=s.dh||s.h;const p={x:lerp(fe[0],s.front[0],a),y:lerp(fe[1],s.front[1],a),h:lerp(fh,s.front[2],a)};return {x:C.x+(cv.ox+p.x*cv.s-c.F.x)*c.z,y:C.y+(cv.oy+p.y*cv.s-c.F.y)*c.z,h:p.h*cv.s*c.z}};
   let P, ang=0;
   const side=s.mode==='side'?(s.front[0]>s.feet[0]?1:-1):0;
   if(last){
@@ -147,10 +149,9 @@ function tick(){
     const zo=lerp(Zo,1.0,eC), osx=cv.ox+nx.feet[0]*cv.s, osy=cv.oy+nx.feet[1]*cv.s;
     const oW={x:C.x+(osx-C.x)*zo,y:C.y+(osy-C.y)*zo,h:nx.h*cv.s*zo};
     const oF={x:oW.x,y:oW.y+nx.plh*cv.s*zo,h:oW.h};
-    if(cor&&u<.58){
-      const f0c={x:cv.ox+s.feet[0]*cv.s,y:cv.oy+s.feet[1]*cv.s,h:s.h*cv.s};
-      const pl={x:cv.ox+672*cv.s,y:cv.oy+548*cv.s,h:190*cv.s};
-      P=mix(f0c,pl,ease(clamp((u-.21)/.34)));
+    if(cor&&ur<.78){
+      const m=(x,y,h)=>({x:cv.ox+x*cv.s,y:cv.oy+y*cv.s,h:h*cv.s});
+      P=mix(m(s.feet[0],s.feet[1],s.h),m(s.dfeet[0],s.dfeet[1],s.dh),ease(clamp((ur-.06)/.66)));
     } else
     if(glide){
       const G={x:cv.W*.30,y:cv.H*.88,h:cv.H*.34};
@@ -163,7 +164,7 @@ function tick(){
     if(u<=.50) P=scr(u);
     else if(u<=.72) P=mix(scr(.50),R,ease(clamp((u-.50)/.22)));
     else {P=mix(R,oF,ease(clamp((u-.72)/.18)));P=mix(P,oW,ease(clamp((u-.90)/.07)))}
-    if(cor) ang=(u<.58?180*ease(clamp((u-.02)/.12)):180-90*ease(clamp((ug-.02)/.08)))-90*ease(clamp((ug-.86)/.11)); else
+    if(cor) ang=ur<.78?(-180*ease(clamp((ur-.02)/.12))):(-180-180*ease(clamp((u-.88)/.09))); else
     if(glide) ang=90*ease(clamp((u-.02)/.08))-90*ease(clamp((u-.86)/.11)); else
     if(side) ang=side*(90*ease(clamp((u-.02)/.08))+90*ease(clamp((u-.44)/.10))+180*ease(clamp((u-.88)/.09)));
     else ang=180*ease(clamp((u-.02)/.12))+180*ease(clamp((u-.88)/.09));
@@ -178,11 +179,11 @@ function tick(){
     }
   };
   g2.globalAlpha=1; drawSetA(s.k,sa);
-  if(!last){const lb=ease(clamp(((glide?ug:u)-.62)/.10)); if(lb>0) drawSetA(nx.k,lb)}
+  if(!last){const lb=ease(clamp((u-.62)/.10)); if(lb>0) drawSetA(nx.k,lb)}
   const sw=P.h*.62, shh=P.h*.10;
   sh.style.width=sw+'px'; sh.style.height=shh+'px'; sh.style.left=(P.x-sw/2)+'px'; sh.style.top=(P.y-shh*.55)+'px'; sh.style.opacity=.8*sa;
   // ---- content layer
-  const C1=CP[s.k], cp=$('copy');
+  const C1=CP[s.k]||{k:'',h:'',l:[]}, cp=$('copy');
   if(cp.dataset.k!==s.k){
     cp.dataset.k=s.k;
     if(s.k==='corridor'){cp.dataset.pi='-1'}
@@ -194,15 +195,16 @@ function tick(){
   }
   let co=0;
   if(s.k==='corridor'){
-    const pi=u<.34?0:u<.49?1:2, wn=[[.21,.31],[.36,.46],[.51,.58]][pi];
-    co=ease(clamp((u-wn[0])/.03))*(1-ease(clamp((u-wn[1]+.03)/.03)));
+    const pi=ur<.30?0:ur<.55?1:2, wn=[[.07,.26],[.34,.50],[.58,.76]][pi];
+    co=ease(clamp((ur-wn[0])/.03))*(1-ease(clamp((ur-wn[1]+.03)/.03)));
     if(cp.dataset.pi!==String(pi)){cp.dataset.pi=String(pi);const P=PT[pi];$('ck').textContent=P.r;$('ch').textContent=P.n;$('cl').innerHTML='<li>'+P.q+'</li>';$('cta').style.display='none';$('pimg').src=P.img}
     $('pm').style.opacity=0;
   } else {
-    co=ease(clamp((u-.03)/.09))*(1-ease(clamp((u-.30)/.08)));
+    co=s.k==='group'?0:ease(clamp((u-.03)/.09))*(1-ease(clamp((u-.30)/.08)));
     if(last) co=1;
     $('pm').style.opacity=0;
   }
+  cp.classList.toggle('r',s.k==='corridor');
   cp.style.opacity=co; cp.style.transform='translateY('+((1-co)*18)+'px)'; cp.style.pointerEvents=co>.5?'auto':'none';
   document.getElementById('hint').style.opacity=t<.01?.6:0;
 }

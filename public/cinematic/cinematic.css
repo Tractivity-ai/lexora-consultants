@@ -49,3 +49,5 @@
 .cine #gate button.alt{background:transparent;color:#f6f1e7}
 .cine #gate button:hover{opacity:.88}
 .cine #gate .gno{margin:0;font-size:14px;opacity:.9}
+.cine #copy.r{left:auto;right:clamp(20px,5vw,84px);width:min(88vw,420px)}
+.cine #copy.r::before{left:-6vw;right:-8vw;background:radial-gradient(ellipse at 70% 60%,rgba(8,5,2,.7),rgba(8,5,2,0) 72%)}
