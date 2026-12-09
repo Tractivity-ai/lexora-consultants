@@ -16,9 +16,9 @@ const IW=1344, IH=752, FEETY=666, TOPY=25, FEETX=240, FW0=480;
 // door=[x0,y0,x1,y1] on the plate, feet=plinth top centre, h=statue height, front=[x,y,h] standing in front of the exit door, plh=plinth height (px on plate)
 const SC=[
  {k:'hero',plate:'/cinematic/plates/hero.jpg',nf:36,door:[1003,207,1150,560],feet:[644,574],h:326,front:[1078,578,215],plh:70,mode:'side',go:'glide',match:[[658,631,344],[670,448,200]],w:.5,cap:'Morning'},
- {k:'property',plate:'/cinematic/plates/property.jpg',nf:24,door:[952,120,1105,448],feet:[668,416],h:190,front:[1030,455,130],plh:38,mode:'side',go:'glide',still:1,w:2.6,cap:'Property'},
- {k:'banking',plate:'/cinematic/plates/banking.jpg',nf:24,door:[952,120,1105,448],feet:[668,416],h:190,front:[1030,455,130],plh:38,mode:'side',cap:'Banking, finance and recovery'},
- {k:'office',plate:'/cinematic/office2.jpg',nf:36,door:[228,68,453,541],feet:[948.7,492.6],h:225.6,front:[340,548,235],plh:26,mode:'side',ent:[900,470,1.15],cap:'Corporate and MSME'},
+ {k:'property',plate:'/cinematic/plates/property.jpg',nf:24,door:[965,140,1161,462],feet:[668,416],h:190,front:[1063,470,130],plh:38,mode:'side',go:'glide',still:1,w:2.6,cap:'Property'},
+ {k:'banking',plate:'/cinematic/plates/banking.jpg',nf:24,door:[965,140,1161,462],feet:[668,416],h:190,front:[1063,470,130],plh:38,mode:'side',cap:'Banking, finance and recovery'},
+ {k:'office',plate:'/cinematic/office2.jpg',nf:36,door:[228,68,453,541],feet:[948.7,492.6],h:225.6,front:[340,548,235],plh:26,mode:'side',cap:'Corporate and MSME'},
  {k:'arbitration',plate:'/cinematic/plates/arbitration.jpg',nf:24,door:[975,38,1128,398],feet:[665,430],h:170,front:[1050,405,120],plh:27,mode:'side',cap:'Arbitration'},
  {k:'court',plate:'/cinematic/court2.jpg',nf:36,door:[977,331,1105,492],feet:[665,625.6],h:252,front:[1041,508,118],plh:26,mode:'side',cap:'Litigation'},
  {k:'family',plate:'/cinematic/plates/family.jpg',nf:24,door:[872,12,1110,498],feet:[745,452],h:300,front:[990,508,290],plh:80,mode:'side',cap:'Family law'},
@@ -135,7 +135,7 @@ function tick(){
   const cv=cover(), C={x:cv.W/2,y:cv.H/2};
   const [dx0,dy0,dx1,dy1]=s.door, DW=dx1-dx0, DH=dy1-dy0;
   const Dc={x:cv.ox+(dx0+dx1)/2*cv.s,y:cv.oy+(dy0+dy1)/2*cv.s};
-  const Zd=Math.max(1.25,.80*cv.H/(DH*cv.s)), Zh=cv.W/(DW*cv.s)*1.04, Zo=Zh*DH/IH;
+  const Zd=Math.max(1.25,.80*cv.H/(DH*cv.s)), Zh=Math.max(cv.W/(DW*cv.s)*.30,1.06*IH/DH), Zo=Zh*DH/IH;
   const camAt=uu=>{const e=ease(clamp((uu-.26)/.26));let zz=lerp(1+.05*clamp(uu/.26),Zd,e);zz=lerp(zz,Zh,ease(clamp((uu-.52)/.20)));
     let fx=lerp(IW/2,(dx0+dx1)/2,e), fy=lerp(IH/2,(dy0+dy1)/2,e); const hw=cv.W/(2*cv.s*zz), hh=cv.H/(2*cv.s*zz);
     fx=hw*2>=IW?IW/2:clamp(fx,hw,IW-hw); fy=hh*2>=IH?IH/2:clamp(fy,hh,IH-hh);
