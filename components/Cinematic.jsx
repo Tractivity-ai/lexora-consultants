@@ -1,8 +1,16 @@
 'use client';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { DIS_TITLE, DIS_BODY, DIS_ACK } from './disclaimerText';
 
 export default function Cinematic() {
+  const [ok, setOk] = useState(false);
+  const [chk, setChk] = useState(false);
+  const [no, setNo] = useState(false);
+  useEffect(() => { try { if (sessionStorage.getItem('lx_ok') === '1') setOk(true); } catch (e) {} setChk(true); }, []);
+  useEffect(() => { if (!ok) { document.documentElement.style.overflow = 'hidden'; } }, [ok]);
+  const agree = () => { try { sessionStorage.setItem('lx_ok', '1'); } catch (e) {} setOk(true); };
   useEffect(() => {
+    if (!ok) return;
 
 const IW=1344, IH=752, FEETY=666, TOPY=25, FEETX=240, FW0=480;
 // door=[x0,y0,x1,y1] on the plate, feet=plinth top centre, h=statue height, front=[x,y,h] standing in front of the exit door, plh=plinth height (px on plate)
@@ -16,8 +24,9 @@ const SC=[
  {k:'family',plate:'/cinematic/plates/family.jpg',nf:24,door:[872,12,1110,498],feet:[745,452],h:300,front:[990,508,290],plh:80,mode:'side',cap:'Family law'},
  {k:'firm',plate:'/cinematic/plates/firm.jpg',nf:24,door:[1018,273,1155,558],feet:[1070,592],h:260,front:[1086,566,190],plh:50,mode:'side',cap:'The firm'},
  {k:'rotunda',plate:'/cinematic/plates/rotunda.jpg',nf:24,door:[878,508,982,700],feet:[668,658],h:250,front:[930,704,150],plh:70,mode:'side',cap:'Mission and vision'},
- {k:'corridor',plate:'/cinematic/plates/corridor.jpg',nf:24,door:[552,252,748,575],feet:[672,735],h:330,front:[650,585,180],plh:0,mode:'away',cap:'Partners'},
- {k:'insights',plate:'/cinematic/plates/insights.jpg',nf:24,door:[820,38,1032,506],feet:[372,478],h:230,front:[925,515,240],plh:65,mode:'side',cap:'Insights'}
+ {k:'corridor',plate:'/cinematic/plates/corridor.jpg',nf:24,door:[552,252,748,575],feet:[672,735],h:330,front:[650,585,180],plh:0,mode:'away',go:'glide',w:2.2,cap:'Partners'},
+ {k:'insights',plate:'/cinematic/plates/insights.jpg',nf:24,door:[820,38,1032,506],feet:[372,478],h:230,front:[925,515,240],plh:65,mode:'side',cap:'Insights'},
+ {k:'contact',plate:'/cinematic/plates/contact.jpg',fr:'hero',nf:36,door:[0,0,10,10],feet:[792,548],h:235,front:[792,548,235],plh:96,mode:'side',cap:'Contact'}
 ];
 const CP={
  hero:{k:'Lexora Advocates & Consultants, Nagpur',h:'Committed to protecting your rights with precision and dedication.',l:[],cta:'Speak with us'},
@@ -29,6 +38,7 @@ const CP={
  family:{k:'Family law',h:'Handled with care.',l:['Family law and matrimonial disputes']},
  firm:{k:'The firm',h:'Every opinion we write must stand the test of law if challenged tomorrow.',l:['Senior partner involvement in all critical matters','Advice rooted in practical litigation experience']},
  rotunda:{k:'Mission and vision',h:'At Lexora, the law is not treated as theory; it is applied as a solution.',l:['Compliance, clear communication and time-bound delivery','Litigation-backed, practically enforceable advice']},
+ contact:{k:'Contact',h:'Let us begin with the facts of your matter, wherever you are.',l:['<a href="tel:+917304916240">Call 73049 16240</a>','<a href="https://wa.me/917304916240" target="_blank" rel="noreferrer">WhatsApp us</a>','<a href="mailto:lexoraconsultants@gmail.com">lexoraconsultants@gmail.com</a>','56, Opposite Kumbhalkar College, Ganeshpeth, Nagpur 440018']},
  insights:{k:'Insights',h:'Plain answers to real questions.',l:['What title verification checks','What a Section 138 notice means','How arbitration works']}
 };
 const PT=[
@@ -38,7 +48,8 @@ const PT=[
 ];
 const $=id=>document.getElementById(id);
 const N=SC.length;
-document.getElementById('track').style.height=(N*320)+'vh';
+const Wt=SC.map(x=>x.w||1),TW=Wt.reduce((a,b)=>a+b,0),B=[0];Wt.forEach(w=>B.push(B[B.length-1]+w));
+document.getElementById('track').style.height=(TW*320)+'vh';
 const rooms=document.getElementById('rooms');
 const worlds=[],fulls=[];
 SC.forEach((s,i)=>{
@@ -54,13 +65,14 @@ SC.forEach((s,i)=>{
   }
   w.innerHTML=h; rooms.appendChild(w); worlds.push(w);
 });
+const ovs=['group','s1','s2','s3'].map(n=>{const f=document.createElement('img');f.className='plate';f.src='/cinematic/plates/'+n+'.jpg';f.alt='';f.style.opacity=0;f.style.transformOrigin='0 0';rooms.appendChild(f);return f});
 const bloom=document.getElementById('bloom'),gl=document.getElementById('gl'),sh=document.getElementById('shadow'),c1=document.getElementById('c1');
 const g2=gl.getContext('2d');
 const FRL={};
 function ensure(k){
   if(!k||FRL[k]) return FRL[k];
   const s=SC.find(x=>x.k===k), arr=[]; let n=0;
-  const done=new Promise(res=>{for(let i=0;i<s.nf;i++){const im=new Image();im.onload=im.onerror=()=>{if(++n===s.nf)res()};im.src='/cinematic/fr_'+k+'/f'+String(i).padStart(2,'0')+'.webp';arr.push(im)}});
+  const done=new Promise(res=>{for(let i=0;i<s.nf;i++){const im=new Image();im.onload=im.onerror=()=>{if(++n===s.nf)res()};im.src='/cinematic/fr_'+(s.fr||k)+'/f'+String(i).padStart(2,'0')+'.webp';arr.push(im)}});
   return FRL[k]={arr,done,nf:s.nf};
 }
 document.documentElement.style.overflow='hidden';
@@ -84,7 +96,7 @@ function tick(){
   raf=requestAnimationFrame(tick);
   const max=document.documentElement.scrollHeight-innerHeight;
   const t=max>0?clamp(scrollY/max):0;
-  const sg=Math.min(N-1,Math.floor(t*N-1e-9)), u=clamp(t*N-sg);
+  const tt=t*TW; let sg=0; while(sg<N-1&&tt>B[sg+1]-1e-9) sg++; const u=clamp((tt-B[sg])/Wt[sg]);
   const i=Math.max(0,sg), s=SC[i], nx=SC[i+1], last=!nx;
   if(i!==lastSeg){lastSeg=i; ensure(s.k); ensure(nx&&nx.k); const n2=SC[i+2]; ensure(n2&&n2.k);}
   const cv=cover(), C={x:cv.W/2,y:cv.H/2};
@@ -97,7 +109,8 @@ function tick(){
     return {z:zz,F:{x:cv.ox+fx*cv.s,y:cv.oy+fy*cv.s}}};
   const open=ease(clamp((u-.48)/.16)), eC=ease(clamp((u-.72)/.24));
   const glide=!last&&s.go==='glide';
-  const pn=glide?ease(clamp((u-.28)/.47)):0;
+  const cor=s.k==='corridor', ug=cor?clamp((u-.58)/.42):u;
+  const pn=glide?ease(clamp((ug-.28)/.47)):0;
   const inWorld=glide?false:(last||u<.72);
   const cam=last?{z:1+.04*u,F:C}:camAt(u);
   worlds.forEach((w,j)=>{w.style.display=(j===i&&inWorld)?'block':'none'});
@@ -111,10 +124,17 @@ function tick(){
     const bl=Math.sin(pn*Math.PI)*3;
     fulls[i].style.transform='translate('+(-pn*cv.W)+'px,0)'; fulls[i+1].style.transform='translate('+((1-pn)*cv.W)+'px,0)';
     fulls[i].style.filter=fulls[i+1].style.filter=bl>.05?'blur('+bl+'px)':'none';
+    if(cor) ovs.forEach(o=>{o.style.transform=fulls[i].style.transform;o.style.filter=fulls[i].style.filter});
   } else {
     const z2=lerp(Zo,1.0,eC);
     fulls[i+1].style.transform='translate('+(C.x*(1-z2))+'px,'+(C.y*(1-z2))+'px) scale('+z2+')';
   }
+  let sa=1;
+  if(cor){
+    const o=[ease(clamp((u-.02)/.06))*(1-ease(clamp((u-.17)/.04))), ease(clamp((u-.17)/.05)), ease(clamp((u-.32)/.05)), ease(clamp((u-.47)/.05))];
+    ovs.forEach((v,j)=>{v.style.opacity=o[j]});
+    sa=1-o[0];
+  } else if(ovs[0].style.opacity!=='0'||ovs[3].style.opacity!=='0'||ovs[1].style.opacity!=='0'){ovs.forEach(v=>{v.style.opacity=0;v.style.transform='none';v.style.filter='none'})}
   bloom.style.opacity=(last||glide)?0:.5*Math.sin(clamp((u-.50)/.26)*Math.PI);
   // ---- statue
   const scr=(uu)=>{const c=camAt(uu),a=ease(clamp((uu-.08)/.38));const p={x:lerp(s.feet[0],s.front[0],a),y:lerp(s.feet[1],s.front[1],a),h:lerp(s.h,s.front[2],a)};return {x:C.x+(cv.ox+p.x*cv.s-c.F.x)*c.z,y:C.y+(cv.oy+p.y*cv.s-c.F.y)*c.z,h:p.h*cv.s*c.z}};
@@ -127,23 +147,29 @@ function tick(){
     const zo=lerp(Zo,1.0,eC), osx=cv.ox+nx.feet[0]*cv.s, osy=cv.oy+nx.feet[1]*cv.s;
     const oW={x:C.x+(osx-C.x)*zo,y:C.y+(osy-C.y)*zo,h:nx.h*cv.s*zo};
     const oF={x:oW.x,y:oW.y+nx.plh*cv.s*zo,h:oW.h};
+    if(cor&&u<.58){
+      const f0c={x:cv.ox+s.feet[0]*cv.s,y:cv.oy+s.feet[1]*cv.s,h:s.h*cv.s};
+      const pl={x:cv.ox+672*cv.s,y:cv.oy+548*cv.s,h:190*cv.s};
+      P=mix(f0c,pl,ease(clamp((u-.21)/.34)));
+    } else
     if(glide){
       const G={x:cv.W*.30,y:cv.H*.88,h:cv.H*.34};
-      const f0={x:cv.ox+s.feet[0]*cv.s,y:cv.oy+s.feet[1]*cv.s,h:s.h*cv.s};
-      const g=ease(clamp((u-.06)/.22));
-      if(u<.75) P=mix(f0,G,g);
+      const f0=cor?{x:cv.ox+672*cv.s,y:cv.oy+548*cv.s,h:190*cv.s}:{x:cv.ox+s.feet[0]*cv.s,y:cv.oy+s.feet[1]*cv.s,h:s.h*cv.s};
+      const g=ease(clamp((ug-.06)/.22));
+      if(ug<.75) P=mix(f0,G,g);
       else {const oW2={x:cv.ox+nx.feet[0]*cv.s,y:cv.oy+nx.feet[1]*cv.s,h:nx.h*cv.s}, oF2={x:oW2.x,y:oW2.y+nx.plh*cv.s,h:oW2.h};
-        P=mix(G,oF2,ease(clamp((u-.75)/.15)));P=mix(P,oW2,ease(clamp((u-.90)/.07)))}
+        P=mix(G,oF2,ease(clamp((ug-.75)/.15)));P=mix(P,oW2,ease(clamp((ug-.90)/.07)))}
     } else
     if(u<=.50) P=scr(u);
     else if(u<=.72) P=mix(scr(.50),R,ease(clamp((u-.50)/.22)));
     else {P=mix(R,oF,ease(clamp((u-.72)/.18)));P=mix(P,oW,ease(clamp((u-.90)/.07)))}
+    if(cor) ang=(u<.58?180*ease(clamp((u-.02)/.12)):180-90*ease(clamp((ug-.02)/.08)))-90*ease(clamp((ug-.86)/.11)); else
     if(glide) ang=90*ease(clamp((u-.02)/.08))-90*ease(clamp((u-.86)/.11)); else
     if(side) ang=side*(90*ease(clamp((u-.02)/.08))+90*ease(clamp((u-.44)/.10))+180*ease(clamp((u-.88)/.09)));
     else ang=180*ease(clamp((u-.02)/.12))+180*ease(clamp((u-.88)/.09));
   }
   g2.clearRect(0,0,innerWidth,innerHeight);
-  const drawSet=(k,al)=>{
+  const drawSetA=(k,al)=>{
     const set=FRL[k]; if(!set) return;
     const nf=set.nf, fi=Math.floor((((ang%360)+360)%360)/360*nf+.5)%nf, im=set.arr[fi];
     if(im&&im.complete&&im.naturalWidth){
@@ -151,10 +177,10 @@ function tick(){
       g2.globalAlpha=al; g2.drawImage(im,P.x-FEETX*sc*kk,P.y-FEETY*sc*kk,im.naturalWidth*kk,im.naturalHeight*kk); g2.globalAlpha=1;
     }
   };
-  drawSet(s.k,1);
-  if(!last){const lb=ease(clamp((u-.62)/.10)); if(lb>0) drawSet(nx.k,lb)}
+  g2.globalAlpha=1; drawSetA(s.k,sa);
+  if(!last){const lb=ease(clamp(((glide?ug:u)-.62)/.10)); if(lb>0) drawSetA(nx.k,lb)}
   const sw=P.h*.62, shh=P.h*.10;
-  sh.style.width=sw+'px'; sh.style.height=shh+'px'; sh.style.left=(P.x-sw/2)+'px'; sh.style.top=(P.y-shh*.55)+'px'; sh.style.opacity=.8;
+  sh.style.width=sw+'px'; sh.style.height=shh+'px'; sh.style.left=(P.x-sw/2)+'px'; sh.style.top=(P.y-shh*.55)+'px'; sh.style.opacity=.8*sa;
   // ---- content layer
   const C1=CP[s.k], cp=$('copy');
   if(cp.dataset.k!==s.k){
@@ -168,10 +194,10 @@ function tick(){
   }
   let co=0;
   if(s.k==='corridor'){
-    const pi=clamp(Math.floor((u-.03)/.14),0,2), q=clamp(((u-.03)-pi*.14)/.14);
-    co=(u>.03&&u<.45)?ease(clamp(q/.22))*(1-ease(clamp((q-.78)/.22))):0;
+    const pi=u<.34?0:u<.49?1:2, wn=[[.21,.31],[.36,.46],[.51,.58]][pi];
+    co=ease(clamp((u-wn[0])/.03))*(1-ease(clamp((u-wn[1]+.03)/.03)));
     if(cp.dataset.pi!==String(pi)){cp.dataset.pi=String(pi);const P=PT[pi];$('ck').textContent=P.r;$('ch').textContent=P.n;$('cl').innerHTML='<li>'+P.q+'</li>';$('cta').style.display='none';$('pimg').src=P.img}
-    const pm=$('pm'); pm.style.opacity=co; pm.style.transform='translateX('+((1-co)*40)+'px)';
+    $('pm').style.opacity=0;
   } else {
     co=ease(clamp((u-.03)/.09))*(1-ease(clamp((u-.30)/.08)));
     if(last) co=1;
@@ -183,10 +209,25 @@ function tick(){
 tick();
 return ()=>{cancelAnimationFrame(raf);removeEventListener('resize',size);document.documentElement.style.overflow=''};
 
-  }, []);
+  }, [ok]);
   return (
     <div className="cine">
       <link rel="stylesheet" href="/cinematic/cinematic.css" />
+      {chk && !ok && (
+        <div id="gate" role="dialog" aria-modal="true" aria-label="Disclaimer and user acknowledgement">
+          <div className="gbox">
+            <img className="glogo" src="/media/logo.png" alt="Lexora Advocates and Consultants" />
+            <h1>{DIS_TITLE}</h1>
+            <div className="gscroll" tabIndex={0}>
+              {DIS_BODY.map((r, i) => r[0] === 'h' ? <h3 key={i}>{r[1]}</h3> : r[0] === 'c' ? <p key={i}>{r[1]}</p> : <p key={i} className="gn">{r[1]}</p>)}
+            </div>
+            <p className="gack">{DIS_ACK}</p>
+            {no ? <p className="gno">You have chosen not to proceed. Please close this window to exit the website.</p> : (
+              <div className="gbtn"><button type="button" onClick={agree}>I AGREE</button><button type="button" className="alt" onClick={() => setNo(true)}>I DISAGREE / EXIT</button></div>
+            )}
+          </div>
+        </div>
+      )}
       <div id="track" />
       <div id="stage">
         <div id="rooms" />
