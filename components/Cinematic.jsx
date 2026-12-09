@@ -19,6 +19,24 @@ const SC=[
  {k:'corridor',plate:'/cinematic/plates/corridor.jpg',nf:24,door:[552,252,748,575],feet:[672,735],h:330,front:[650,585,180],plh:0,mode:'away',cap:'Partners'},
  {k:'insights',plate:'/cinematic/plates/insights.jpg',nf:24,door:[820,38,1032,506],feet:[372,478],h:230,front:[925,515,240],plh:65,mode:'side',cap:'Insights'}
 ];
+const CP={
+ hero:{k:'Lexora Advocates & Consultants, Nagpur',h:'Committed to protecting your rights with precision and dedication.',l:[],cta:'Speak with us'},
+ property:{k:'Property and real estate',h:'Ownership, checked before it matters.',l:['Title verification and legal search reports','Conveyancing and documentation','RERA compliance and representation']},
+ banking:{k:'Banking, finance and recovery',h:'From sanction to recovery, in good order.',l:['Security and loan documents','SARFAESI, DRT and DRAT proceedings','Section 138 cheque matters']},
+ office:{k:'Corporate and MSME advisory',h:'Contracts that hold.',l:['Drafting and vetting','Labour advisory, compliance and risk assessment','Retainer advisory']},
+ arbitration:{k:'Arbitration, mediation and conciliation',h:'Not every matter needs a courtroom.',l:['Settlement and conciliation','Enforcement and challenge of awards']},
+ court:{k:'Litigation and public institutions',h:'Prepared for the hearing long before it.',l:['Bombay High Court, Nagpur Bench, district courts and tribunals','Government, PSU and statutory advisory']},
+ family:{k:'Family law',h:'Handled with care.',l:['Family law and matrimonial disputes']},
+ firm:{k:'The firm',h:'Every opinion we write must stand the test of law if challenged tomorrow.',l:['Senior partner involvement in all critical matters','Advice rooted in practical litigation experience']},
+ rotunda:{k:'Mission and vision',h:'At Lexora, the law is not treated as theory; it is applied as a solution.',l:['Compliance, clear communication and time-bound delivery','Litigation-backed, practically enforceable advice']},
+ insights:{k:'Insights',h:'Plain answers to real questions.',l:['What title verification checks','What a Section 138 notice means','How arbitration works']}
+};
+const PT=[
+ {img:'/media/shahid.webp',n:'Adv. Shahid Raza',r:'Senior Partner',q:'Every opinion is argued against first.'},
+ {img:'/media/shreyash.webp',n:'Adv. Shreyash Kumbhalkar',r:'Founding Partner',q:'Advice built to hold when challenged.'},
+ {img:'/media/adesh.webp',n:'Adv. Adesh Thakur',r:'Founding Partner',q:'Prepared for the hearing long before it.'}
+];
+const $=id=>document.getElementById(id);
 const N=SC.length;
 document.getElementById('track').style.height=(N*320)+'vh';
 const rooms=document.getElementById('rooms');
@@ -45,7 +63,15 @@ function ensure(k){
   const done=new Promise(res=>{for(let i=0;i<s.nf;i++){const im=new Image();im.onload=im.onerror=()=>{if(++n===s.nf)res()};im.src='/cinematic/fr_'+k+'/f'+String(i).padStart(2,'0')+'.webp';arr.push(im)}});
   return FRL[k]={arr,done,nf:s.nf};
 }
-Promise.all([ensure('hero').done,ensure('property').done]).then(()=>{const l=document.getElementById('load');l.style.opacity=0;setTimeout(()=>l.remove(),900)});
+document.documentElement.style.overflow='hidden';
+const stage0=$('stage');
+Promise.all([ensure('hero').done,ensure('property').done]).then(()=>{
+  const l=$('load');l.style.opacity=0;setTimeout(()=>l.remove(),900);
+  const br=$('brand'),it=$('intro');
+  setTimeout(()=>br.classList.add('in'),200);
+  setTimeout(()=>{br.classList.add('dock');it.style.opacity=0},2000);
+  setTimeout(()=>{it.remove();document.documentElement.style.overflow='';$('copy').dataset.ready='1'},3400);
+});
 function size(){const d=Math.min(devicePixelRatio,2);gl.width=innerWidth*d;gl.height=innerHeight*d;g2.setTransform(d,0,0,d,0,0)}
 addEventListener('resize',size); size();
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
@@ -129,11 +155,33 @@ function tick(){
   if(!last){const lb=ease(clamp((u-.62)/.10)); if(lb>0) drawSet(nx.k,lb)}
   const sw=P.h*.62, shh=P.h*.10;
   sh.style.width=sw+'px'; sh.style.height=shh+'px'; sh.style.left=(P.x-sw/2)+'px'; sh.style.top=(P.y-shh*.55)+'px'; sh.style.opacity=.8;
-  c1.textContent=s.cap; c1.classList.toggle('on',u>.02&&u<.20);
+  // ---- content layer
+  const C1=CP[s.k], cp=$('copy');
+  if(cp.dataset.k!==s.k){
+    cp.dataset.k=s.k;
+    if(s.k==='corridor'){cp.dataset.pi='-1'}
+    else{
+      $('ck').textContent=C1.k; $('ch').textContent=C1.h;
+      $('cl').innerHTML=C1.l.map(x=>'<li>'+x+'</li>').join('');
+      const b=$('cta'); b.style.display=C1.cta?'inline-flex':'none'; b.textContent=C1.cta||'';
+    }
+  }
+  let co=0;
+  if(s.k==='corridor'){
+    const pi=clamp(Math.floor((u-.03)/.14),0,2), q=clamp(((u-.03)-pi*.14)/.14);
+    co=(u>.03&&u<.45)?ease(clamp(q/.22))*(1-ease(clamp((q-.78)/.22))):0;
+    if(cp.dataset.pi!==String(pi)){cp.dataset.pi=String(pi);const P=PT[pi];$('ck').textContent=P.r;$('ch').textContent=P.n;$('cl').innerHTML='<li>'+P.q+'</li>';$('cta').style.display='none';$('pimg').src=P.img}
+    const pm=$('pm'); pm.style.opacity=co; pm.style.transform='translateX('+((1-co)*40)+'px)';
+  } else {
+    co=ease(clamp((u-.03)/.09))*(1-ease(clamp((u-.30)/.08)));
+    if(last) co=1;
+    $('pm').style.opacity=0;
+  }
+  cp.style.opacity=co; cp.style.transform='translateY('+((1-co)*18)+'px)'; cp.style.pointerEvents=co>.5?'auto':'none';
   document.getElementById('hint').style.opacity=t<.01?.6:0;
 }
 tick();
-return ()=>{cancelAnimationFrame(raf);removeEventListener('resize',size)};
+return ()=>{cancelAnimationFrame(raf);removeEventListener('resize',size);document.documentElement.style.overflow=''};
 
   }, []);
   return (
@@ -146,7 +194,10 @@ return ()=>{cancelAnimationFrame(raf);removeEventListener('resize',size)};
         <canvas id="gl" />
         <div id="bloom" style={{position:'absolute',inset:0,pointerEvents:'none',opacity:0,background:'radial-gradient(ellipse at 50% 55%,rgba(255,226,170,.85),rgba(255,200,130,.35) 45%,rgba(40,20,0,0) 75%)'}} />
         <div id="vig" /><div id="grain" />
-        <div className="cap" id="c1" />
+        <div id="intro" />
+        <div id="pm"><div id="pglow" /><img id="pimg" alt="" /></div>
+        <div id="copy"><span id="ck" /><h2 id="ch" /><ul id="cl" /><a id="cta" href="#contact" onClick={(e)=>{e.preventDefault();window.scrollTo({top:document.documentElement.scrollHeight,behavior:'smooth'})}} /></div>
+        <img id="brand" src="/media/logo.png" alt="Lexora Advocates and Consultants" />
         <div id="hint">Scroll</div>
         <div id="load">Loading</div>
       </div>
