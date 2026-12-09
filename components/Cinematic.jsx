@@ -74,6 +74,9 @@ SC.forEach((s,i)=>{
   w.innerHTML=h; rooms.appendChild(w); worlds.push(w);
 });
 const ovs=['s1','s2','s3'].map(n=>{const f=document.createElement('img');f.className='plate';f.src='/cinematic/plates/'+n+'.jpg';f.alt='';f.style.opacity=0;f.style.transformOrigin='0 0';rooms.appendChild(f);return f});
+const cleanEl=document.createElement('img');cleanEl.className='plate';cleanEl.src='/cinematic/plates/property_clean.jpg';cleanEl.alt='';cleanEl.style.opacity=0;cleanEl.style.transformOrigin='0 0';rooms.insertBefore(cleanEl,rooms.firstChild);
+const PR=[['p_map',285,477,812,227,'p',.30],['p_w1',436,469,54,42,'p',0],['p_w2',896,479,26,29,'p',0],['p_w3',315,643,71,60,'p',0],['p_w4',1051,644,71,58,'p',0],
+['b_files',346,476,273,109,'b',0],['b_ledger',580,495,412,171,'b',.22],['b_cheque',804,576,238,109,'b',.50]].map(a=>{const e=document.createElement('img');e.src='/cinematic/props/'+a[0]+'.png';e.alt='';e.style.cssText='position:absolute;left:0;top:0;transform-origin:50% 100%;opacity:0;pointer-events:none;will-change:transform,opacity';rooms.appendChild(e);return {e,x:a[1],y:a[2],w:a[3],h:a[4],g:a[5],d:a[6]}});
 const bloom=document.getElementById('bloom'),gl=document.getElementById('gl'),sh=document.getElementById('shadow'),c1=document.getElementById('c1');
 const g2=gl.getContext('2d');
 const FRL={};
@@ -136,6 +139,7 @@ function tick(){
   const cam=last?{z:1+.04*u,F:C}:camAt(u);
   worlds.forEach((w,j)=>{w.style.display=(j===i&&inWorld)?'block':'none'});
   fulls.forEach((f,j)=>{if(glide){if(j!==i&&j!==i+1)f.style.opacity=0}else f.style.opacity=(!last&&j===i+1&&!inWorld)?1:0});
+  if(!(glide&&s.still)){cleanEl.style.opacity=0;PR.forEach(o=>{o.e.style.opacity=0})}
   if(inWorld){
     const w=worlds[i];
     w.style.transform='translate('+(C.x+(cv.ox-cam.F.x)*cam.z)+'px,'+(C.y+(cv.oy-cam.F.y)*cam.z)+'px) scale('+(cv.s*cam.z)+')';
@@ -144,7 +148,20 @@ function tick(){
   } else if(glide){
     const bl=Math.sin(pn*Math.PI)*2, around=(k,tx,ty)=>'translate('+(tx-(k-1)*cv.W/2)+'px,'+(ty-(k-1)*cv.H/2)+'px) scale('+k+')';
     if(M){fulls[i].style.transform=around(hk,hox,hoy); fulls[i+1].style.transform='translate('+(mxa-Ps.x*mk)+'px,'+(may-Ps.y*mk)+'px) scale('+mk+')'; fulls[i].style.opacity=1; fulls[i+1].style.opacity=ease(clamp((pm-.10)/.5)); fulls[i].style.filter=fulls[i+1].style.filter='none'}
-    else if(s.still){fulls[i].style.transform=fulls[i+1].style.transform='none'; fulls[i].style.opacity=1; fulls[i+1].style.opacity=pn; fulls[i].style.filter=fulls[i+1].style.filter='none'}
+    else if(s.still){
+      fulls[i].style.transform=fulls[i+1].style.transform=cleanEl.style.transform='none'; fulls[i].style.filter=fulls[i+1].style.filter=cleanEl.style.filter='none';
+      const cl=ease(clamp(pn/.12)), bk=ease(clamp((pn-.88)/.12));
+      cleanEl.style.opacity=1; fulls[i].style.opacity=1-cl; fulls[i+1].style.opacity=bk;
+      PR.forEach(o=>{
+        let a,dy,sc;
+        if(o.g==='p'){const t=ease(clamp((pn-.02-o.d)/.40)); a=1-t; dy=-34*t; sc=1+.03*t}
+        else{const t=ease(clamp((pn-.50-o.d*.5)/.40)); a=t; dy=-34*(1-t); sc=1+.03*(1-t)}
+        if(bk>=1&&o.g==='b') a=0;
+        o.e.style.opacity=a;
+        o.e.style.width=(o.w*cv.s)+'px'; o.e.style.height=(o.h*cv.s)+'px';
+        o.e.style.transform='translate('+(cv.ox+o.x*cv.s)+'px,'+(cv.oy+(o.y+dy)*cv.s)+'px) scale('+sc+')';
+      });
+    }
     else{
     fulls[i].style.transform=around(hk*(1+.05*pn),hox-pn*.06*cv.W,hoy); fulls[i+1].style.transform=around(1+.05*(1-pn),(1-pn)*.06*cv.W,0);
     fulls[i].style.opacity=1; fulls[i+1].style.opacity=pn;
@@ -183,7 +200,7 @@ function tick(){
     else if(u<=.72) P=mix(scr(.50),R,ease(clamp((u-.50)/.22)));
     else {P=mix(R,{x:cv.ox+nx.feet[0]*cv.s,y:cv.oy+nx.feet[1]*cv.s,h:nx.h*cv.s},eC)}
     if(cor) ang=ur<.78?(-180*ease(clamp((ur-.02)/.12))):(-180-180*ease(clamp((u-.88)/.09))); else
-    if(glide) ang=M?0:s.still?360*ease(clamp((ug-.05)/.9)):(nx.feet[0]*1>s.feet[0]?1:-1)*90*ease(clamp((ug-.36)/.08))*(1-ease(clamp((ug-.82)/.12))); else
+    if(glide) ang=M?0:s.still?360*pn:(nx.feet[0]*1>s.feet[0]?1:-1)*90*ease(clamp((ug-.36)/.08))*(1-ease(clamp((ug-.82)/.12))); else
     if(side) ang=side*(90*ease(clamp((u-.02)/.08))+90*ease(clamp((u-.44)/.10))+180*ease(clamp((u-.88)/.09)));
     else ang=180*ease(clamp((u-.02)/.12))+180*ease(clamp((u-.88)/.09));
   }
