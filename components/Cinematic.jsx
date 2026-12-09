@@ -171,14 +171,13 @@ function tick(){
     } else
     if(glide){
       const f0={x:cv.ox+s.feet[0]*cv.s,y:cv.oy+s.feet[1]*cv.s,h:s.h*cv.s}, o2={x:cv.ox+nx.feet[0]*cv.s,y:cv.oy+nx.feet[1]*cv.s,h:nx.h*cv.s};
-      if(ug<.30) P=mix(f0,{x:cv.W*1.08,y:f0.y,h:f0.h},(()=>{const t=clamp((ug-.03)/.25);return t*t*(3-2*t)*.5+t*t*.5})());
-      else P=mix({x:-cv.W*.05,y:o2.y,h:o2.h},o2,(()=>{const t=clamp((ug-.30)/.40);return 1-(1-t)*(1-t)})());
+      P=mix(f0,o2,ease(clamp((ug-.42)/.46)));
     } else
     if(u<=.50) P=scr(u);
     else if(u<=.72) P=mix(scr(.50),R,ease(clamp((u-.50)/.22)));
     else {P=mix(R,{x:cv.ox+nx.feet[0]*cv.s,y:cv.oy+nx.feet[1]*cv.s,h:nx.h*cv.s},eC)}
     if(cor) ang=ur<.78?(-180*ease(clamp((ur-.02)/.12))):(-180-180*ease(clamp((u-.88)/.09))); else
-    if(glide) ang=ug<.30?90*ease(clamp((ug-.01)/.07)):90*(1-ease(clamp((ug-.70)/.14))); else
+    if(glide) ang=(nx.feet[0]*1>s.feet[0]?1:-1)*90*ease(clamp((ug-.36)/.08))*(1-ease(clamp((ug-.82)/.12))); else
     if(side) ang=side*(90*ease(clamp((u-.02)/.08))+90*ease(clamp((u-.44)/.10))+180*ease(clamp((u-.88)/.09)));
     else ang=180*ease(clamp((u-.02)/.12))+180*ease(clamp((u-.88)/.09));
   }
@@ -193,8 +192,8 @@ function tick(){
       g2.globalAlpha=al; g2.drawImage(im,P.x-FEETX*sc*kk,P.y-FEETY*sc*kk,im.naturalWidth*kk,im.naturalHeight*kk); g2.globalAlpha=1;
     }
   };
-  g2.globalAlpha=1; drawSetA(s.k,glide?(ug<.30?1:0):sa);
-  if(!last){const lb=glide?(ug>=.30?1:0):ease(clamp((u-.62)/.10)); if(lb>0) drawSetA(nx.k,lb)}
+  g2.globalAlpha=1; drawSetA(s.k,glide?1-ease(clamp((ug-.30)/.16)):sa);
+  if(!last){const lb=glide?ease(clamp((ug-.30)/.16)):ease(clamp((u-.62)/.10)); if(lb>0) drawSetA(nx.k,lb)}
   const sw=P.h*.62, shh=P.h*.10;
   sh.style.width=sw+'px'; sh.style.height=shh+'px'; sh.style.left=(P.x-sw/2)+'px'; sh.style.top=(P.y-shh*.55)+'px'; sh.style.opacity=(P.x<-.05*cv.W||P.x>cv.W*1.05)?0:.8*sa;
   // ---- content layer
