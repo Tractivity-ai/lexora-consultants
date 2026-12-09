@@ -16,7 +16,7 @@ const IW=1344, IH=752, FEETY=666, TOPY=25, FEETX=240, FW0=480;
 // door=[x0,y0,x1,y1] on the plate, feet=plinth top centre, h=statue height, front=[x,y,h] standing in front of the exit door, plh=plinth height (px on plate)
 const SC=[
  {k:'hero',plate:'/cinematic/plates/hero.jpg',nf:36,door:[1003,207,1150,560],feet:[644,574],h:326,front:[1078,578,215],plh:70,mode:'side',go:'glide',match:[[658,631,344],[670,448,200]],w:.5,cap:'Morning'},
- {k:'property',plate:'/cinematic/plates/property.jpg',nf:24,door:[952,120,1105,448],feet:[668,416],h:190,front:[1030,455,130],plh:38,mode:'side',go:'glide',still:1,w:.8,cap:'Property'},
+ {k:'property',plate:'/cinematic/plates/property.jpg',nf:24,door:[952,120,1105,448],feet:[668,416],h:190,front:[1030,455,130],plh:38,mode:'side',go:'glide',still:1,w:.6,cap:'Property'},
  {k:'banking',plate:'/cinematic/plates/banking.jpg',nf:24,door:[952,120,1105,448],feet:[668,416],h:190,front:[1030,455,130],plh:38,mode:'side',cap:'Banking, finance and recovery'},
  {k:'office',plate:'/cinematic/office2.jpg',nf:36,door:[228,68,453,541],feet:[948.7,492.6],h:225.6,front:[340,548,235],plh:26,mode:'side',ent:[900,470,1.15],cap:'Corporate and MSME'},
  {k:'arbitration',plate:'/cinematic/plates/arbitration.jpg',nf:24,door:[975,38,1128,398],feet:[665,430],h:170,front:[1050,405,120],plh:27,mode:'side',cap:'Arbitration'},
@@ -203,9 +203,9 @@ function tick(){
   const sw=P.h*.62, shh=P.h*.10;
   sh.style.width=sw+'px'; sh.style.height=shh+'px'; sh.style.left=(P.x-sw/2)+'px'; sh.style.top=(P.y-shh*.55)+'px'; sh.style.opacity=(P.x<-.05*cv.W||P.x>cv.W*1.05)?0:.8*sa;
   // ---- content layer
-  const C1=CP[s.k]||{k:'',h:'',l:[]}, cp=$('copy');
-  if(cp.dataset.k!==s.k){
-    cp.dataset.k=s.k;
+  const ck_=(s.still&&pn>.5)?nx.k:s.k, C1=CP[ck_]||{k:'',h:'',l:[]}, cp=$('copy');
+  if(cp.dataset.k!==ck_){
+    cp.dataset.k=ck_;
     if(s.k==='corridor'){cp.dataset.pi='-1'}
     else{
       $('ck').textContent=C1.k; $('ch').textContent=C1.h;
@@ -220,7 +220,8 @@ function tick(){
     if(cp.dataset.pi!==String(pi)){cp.dataset.pi=String(pi);const P=PT[pi];$('ck').textContent=P.r;$('ch').textContent=P.n;$('cl').innerHTML='<li>'+P.q+'</li>';$('cta').style.display='none';$('pimg').src=P.img}
     $('pm').style.opacity=0;
   } else {
-    co=(s.k==='group'||s.k==='hero')?0:ease(clamp((u-.03)/.09))*(1-ease(clamp((u-.30)/.08)));
+    const pst=SC[i-1]&&SC[i-1].still;
+    co=(s.k==='group'||s.k==='hero')?0:s.still?ease(clamp((u-.03)/.09))*(1-ease(clamp(1-Math.abs(pn-.5)/.25))):(pst?1:ease(clamp((u-.03)/.09)))*(1-ease(clamp((u-.30)/.08)));
     if(last) co=1;
     $('pm').style.opacity=0;
   }
