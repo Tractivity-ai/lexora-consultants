@@ -7,8 +7,8 @@ export default function Cinematic() {
 const IW=1344, IH=752, FEETY=666, TOPY=25, FEETX=240, FW0=480;
 // door=[x0,y0,x1,y1] on the plate, feet=plinth top centre, h=statue height, front=[x,y,h] standing in front of the exit door, plh=plinth height (px on plate)
 const SC=[
- {k:'hero',plate:'/cinematic/plates/hero.jpg',nf:36,door:[1003,207,1150,560],feet:[657,598],h:330,front:[1078,578,215],plh:70,mode:'side',cap:'Morning'},
- {k:'property',plate:'/cinematic/plates/property.jpg',nf:24,door:[952,120,1105,448],feet:[668,416],h:190,front:[1030,455,130],plh:38,mode:'side',cap:'Property'},
+ {k:'hero',plate:'/cinematic/plates/hero.jpg',nf:36,door:[1003,207,1150,560],feet:[657,598],h:330,front:[1078,578,215],plh:70,mode:'side',go:'glide',cap:'Morning'},
+ {k:'property',plate:'/cinematic/plates/property.jpg',nf:24,door:[952,120,1105,448],feet:[668,416],h:190,front:[1030,455,130],plh:38,mode:'side',go:'glide',cap:'Property'},
  {k:'banking',plate:'/cinematic/plates/banking.jpg',nf:24,door:[938,215,1092,515],feet:[662,492],h:200,front:[1015,520,150],plh:50,mode:'side',cap:'Banking, finance and recovery'},
  {k:'office',plate:'/cinematic/office2.jpg',nf:36,door:[228,68,453,541],feet:[948.7,492.6],h:225.6,front:[340,548,235],plh:26,mode:'side',cap:'Corporate and MSME'},
  {k:'arbitration',plate:'/cinematic/plates/arbitration.jpg',nf:24,door:[975,38,1128,398],feet:[665,430],h:170,front:[1050,405,120],plh:27,mode:'side',cap:'Arbitration'},
@@ -70,20 +70,26 @@ function tick(){
     fx=hw*2>=IW?IW/2:clamp(fx,hw,IW-hw); fy=hh*2>=IH?IH/2:clamp(fy,hh,IH-hh);
     return {z:zz,F:{x:cv.ox+fx*cv.s,y:cv.oy+fy*cv.s}}};
   const open=ease(clamp((u-.48)/.16)), eC=ease(clamp((u-.72)/.24));
-  const inWorld=last||u<.72;
+  const glide=!last&&s.go==='glide';
+  const pn=glide?ease(clamp((u-.28)/.47)):0;
+  const inWorld=glide?false:(last||u<.72);
   const cam=last?{z:1+.04*u,F:C}:camAt(u);
   worlds.forEach((w,j)=>{w.style.display=(j===i&&inWorld)?'block':'none'});
-  fulls.forEach((f,j)=>{f.style.opacity=(!last&&j===i+1&&!inWorld)?1:0});
+  fulls.forEach((f,j)=>{f.style.opacity=glide?((j===i||j===i+1)?1:0):((!last&&j===i+1&&!inWorld)?1:0)});
   if(inWorld){
     const w=worlds[i];
     w.style.transform='translate('+(C.x+(cv.ox-cam.F.x)*cam.z)+'px,'+(C.y+(cv.oy-cam.F.y)*cam.z)+'px) scale('+(cv.s*cam.z)+')';
     const lf=w.querySelectorAll('.lf');
     if(lf.length){const p=DW*2; lf[0].style.transform='perspective('+p+'px) rotateY('+(-open*112)+'deg)'; lf[1].style.transform='perspective('+p+'px) rotateY('+(open*112)+'deg)'}
+  } else if(glide){
+    const bl=Math.sin(pn*Math.PI)*3;
+    fulls[i].style.transform='translate('+(-pn*cv.W)+'px,0)'; fulls[i+1].style.transform='translate('+((1-pn)*cv.W)+'px,0)';
+    fulls[i].style.filter=fulls[i+1].style.filter=bl>.05?'blur('+bl+'px)':'none';
   } else {
     const z2=lerp(Zo,1.0,eC);
     fulls[i+1].style.transform='translate('+(C.x*(1-z2))+'px,'+(C.y*(1-z2))+'px) scale('+z2+')';
   }
-  bloom.style.opacity=last?0:.5*Math.sin(clamp((u-.50)/.26)*Math.PI);
+  bloom.style.opacity=(last||glide)?0:.5*Math.sin(clamp((u-.50)/.26)*Math.PI);
   // ---- statue
   const scr=(uu)=>{const c=camAt(uu),a=ease(clamp((uu-.08)/.38));const p={x:lerp(s.feet[0],s.front[0],a),y:lerp(s.feet[1],s.front[1],a),h:lerp(s.h,s.front[2],a)};return {x:C.x+(cv.ox+p.x*cv.s-c.F.x)*c.z,y:C.y+(cv.oy+p.y*cv.s-c.F.y)*c.z,h:p.h*cv.s*c.z}};
   let P, ang=0;
@@ -95,9 +101,18 @@ function tick(){
     const zo=lerp(Zo,1.0,eC), osx=cv.ox+nx.feet[0]*cv.s, osy=cv.oy+nx.feet[1]*cv.s;
     const oW={x:C.x+(osx-C.x)*zo,y:C.y+(osy-C.y)*zo,h:nx.h*cv.s*zo};
     const oF={x:oW.x,y:oW.y+nx.plh*cv.s*zo,h:oW.h};
+    if(glide){
+      const G={x:cv.W*.30,y:cv.H*.88,h:cv.H*.34};
+      const f0={x:cv.ox+s.feet[0]*cv.s,y:cv.oy+s.feet[1]*cv.s,h:s.h*cv.s};
+      const g=ease(clamp((u-.06)/.22));
+      if(u<.75) P=mix(f0,G,g);
+      else {const oW2={x:cv.ox+nx.feet[0]*cv.s,y:cv.oy+nx.feet[1]*cv.s,h:nx.h*cv.s}, oF2={x:oW2.x,y:oW2.y+nx.plh*cv.s,h:oW2.h};
+        P=mix(G,oF2,ease(clamp((u-.75)/.15)));P=mix(P,oW2,ease(clamp((u-.90)/.07)))}
+    } else
     if(u<=.50) P=scr(u);
     else if(u<=.72) P=mix(scr(.50),R,ease(clamp((u-.50)/.22)));
     else {P=mix(R,oF,ease(clamp((u-.72)/.18)));P=mix(P,oW,ease(clamp((u-.90)/.07)))}
+    if(glide) ang=90*ease(clamp((u-.02)/.08))-90*ease(clamp((u-.86)/.11)); else
     if(side) ang=side*(90*ease(clamp((u-.02)/.08))+90*ease(clamp((u-.44)/.10))+180*ease(clamp((u-.88)/.09)));
     else ang=180*ease(clamp((u-.02)/.12))+180*ease(clamp((u-.88)/.09));
   }
