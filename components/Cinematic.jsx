@@ -52,9 +52,13 @@ const N=SC.length;
 const Wt=SC.map(x=>x.w||1),TW=Wt.reduce((a,b)=>a+b,0),B=[0];Wt.forEach(w=>B.push(B[B.length-1]+w));
 document.getElementById('track').style.height=(TW*320)+'vh';
 const rooms=document.getElementById('rooms');
-const worlds=[],fulls=[];
+const worlds=[],fulls=[]; let heroVid=null, vidOn=false; const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 SC.forEach((s,i)=>{
-  const f=document.createElement('img'); f.className='plate'; f.src=s.plate; f.alt=''; f.style.opacity=0; f.style.transformOrigin='0 0'; rooms.appendChild(f); fulls.push(f);
+  let f;
+  if(s.k==='hero'){
+    f=document.createElement('video'); f.className='plate'; f.poster=s.plate; f.muted=true; f.loop=true; f.playsInline=true; f.preload='auto'; f.setAttribute('muted',''); f.setAttribute('playsinline',''); ['mp4','webm'].forEach(x=>{const so=document.createElement('source'); so.src='/cinematic/hero_loop.'+x; so.type='video/'+x; f.appendChild(so)}); heroVid=f;
+  } else { f=document.createElement('img'); f.className='plate'; f.src=s.plate; f.alt=''; }
+  f.style.opacity=0; f.style.transformOrigin='0 0'; rooms.appendChild(f); fulls.push(f);
   const w=document.createElement('div'); w.style.cssText='position:absolute;left:0;top:0;width:1344px;height:752px;transform-origin:0 0;display:none';
   const wp=s.exit||s.plate;
   let h='<img src="'+wp+'" alt="" style="display:block;width:1344px;height:752px">';
@@ -84,6 +88,7 @@ Promise.all([ensure('hero').done,ensure('property').done]).then(()=>{
   const br=$('brand'),it=$('intro');
   setTimeout(()=>br.classList.add('in'),200);
   setTimeout(()=>{br.classList.add('dock');it.style.opacity=0},2000);
+  setTimeout(()=>{$('hero').classList.add('in')},2600);
   setTimeout(()=>{it.remove();document.documentElement.style.overflow='';$('copy').dataset.ready='1'},3400);
 });
 function size(){const d=Math.min(devicePixelRatio,2);gl.width=innerWidth*d;gl.height=innerHeight*d;g2.setTransform(d,0,0,d,0,0)}
@@ -94,6 +99,9 @@ const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
 function cover(){const W=innerWidth,H=innerHeight,s=Math.max(W/IW,H/IH);return {s,ox:(W-IW*s)/2,oy:(H-IH*s)/2,W,H}}
 const mix=(p,q,k)=>({x:lerp(p.x,q.x,k),y:lerp(p.y,q.y,k),h:lerp(p.h,q.h,k)});
 let lastSeg=-1,raf=0;
+let mx=.5,my=.5,sx=.5,sy=.5;
+const onMove=e=>{mx=e.clientX/innerWidth;my=e.clientY/innerHeight}; addEventListener('pointermove',onMove);
+let tPrev=performance.now();
 function tick(){
   raf=requestAnimationFrame(tick);
   const max=document.documentElement.scrollHeight-innerHeight;
@@ -102,6 +110,10 @@ function tick(){
   const i=Math.max(0,sg), s=SC[i], nx=SC[i+1], last=!nx;
   const cor=s.k==='corridor', u=cor?clamp((ur-.78)/.22):ur;
   if(i!==lastSeg){lastSeg=i; ensure(s.k); ensure(nx&&nx.k); const n2=SC[i+2]; ensure(n2&&n2.k);}
+  const now=performance.now(), dt=Math.min(.05,(now-tPrev)/1000); tPrev=now;
+  const ha=(i===0)?1-clamp(u/.06):0;
+  sx+=(mx-sx)*.05; sy+=(my-sy)*.05;
+  const hk=1+ha*(.010+.008*Math.sin(now/2600)), hox=ha*(.5-sx)*16, hoy=ha*(.5-sy)*9;
   const cv=cover(), C={x:cv.W/2,y:cv.H/2};
   const [dx0,dy0,dx1,dy1]=s.door, DW=dx1-dx0, DH=dy1-dy0;
   const Dc={x:cv.ox+(dx0+dx1)/2*cv.s,y:cv.oy+(dy0+dy1)/2*cv.s};
@@ -125,7 +137,7 @@ function tick(){
     if(lf.length){const p=DW*2; lf[0].style.transform='perspective('+p+'px) rotateY('+(-open*112)+'deg)'; lf[1].style.transform='perspective('+p+'px) rotateY('+(open*112)+'deg)'}
   } else if(glide){
     const bl=Math.sin(pn*Math.PI)*3;
-    fulls[i].style.transform='translate('+(-pn*cv.W)+'px,0)'; fulls[i+1].style.transform='translate('+((1-pn)*cv.W)+'px,0)';
+    fulls[i].style.transform='translate('+(-pn*cv.W+hox-(hk-1)*cv.W/2)+'px,'+(hoy-(hk-1)*cv.H/2)+'px) scale('+hk+')'; fulls[i+1].style.transform='translate('+((1-pn)*cv.W)+'px,0)';
     fulls[i].style.filter=fulls[i+1].style.filter=bl>.05?'blur('+bl+'px)':'none';
   } else {
     const z2=lerp(Zo,1.0,eC);
@@ -169,6 +181,7 @@ function tick(){
     if(side) ang=side*(90*ease(clamp((u-.02)/.08))+90*ease(clamp((u-.44)/.10))+180*ease(clamp((u-.88)/.09)));
     else ang=180*ease(clamp((u-.02)/.12))+180*ease(clamp((u-.88)/.09));
   }
+  if(i===0&&ha>0){ang+=14*Math.sin(now/1500)*ha; P={x:C.x+(P.x-C.x)*hk+hox,y:C.y+(P.y-C.y)*hk+hoy,h:P.h*hk}}
   g2.clearRect(0,0,innerWidth,innerHeight);
   const drawSetA=(k,al)=>{
     const set=FRL[k]; if(!set) return;
@@ -200,16 +213,20 @@ function tick(){
     if(cp.dataset.pi!==String(pi)){cp.dataset.pi=String(pi);const P=PT[pi];$('ck').textContent=P.r;$('ch').textContent=P.n;$('cl').innerHTML='<li>'+P.q+'</li>';$('cta').style.display='none';$('pimg').src=P.img}
     $('pm').style.opacity=0;
   } else {
-    co=s.k==='group'?0:ease(clamp((u-.03)/.09))*(1-ease(clamp((u-.30)/.08)));
+    co=(s.k==='group'||s.k==='hero')?0:ease(clamp((u-.03)/.09))*(1-ease(clamp((u-.30)/.08)));
     if(last) co=1;
     $('pm').style.opacity=0;
   }
   cp.classList.toggle('r',s.k==='corridor');
   cp.style.opacity=co; cp.style.transform='translateY('+((1-co)*18)+'px)'; cp.style.pointerEvents=co>.5?'auto':'none';
+  const hr=$('hero'), hf=i===0?1-ease(clamp((u-.03)/.10)):0;
+  hr.style.opacity=hf; hr.style.transform='translateY('+((1-hf)*-14)+'px)'; hr.style.pointerEvents=hf>.5?'auto':'none';
+  hr.classList.toggle('sc',i!==0||u>.02);
+  if(heroVid&&!still){const want=i===0&&u<.9; if(want&&!vidOn){vidOn=true;const pr=heroVid.play(); if(pr&&pr.catch)pr.catch(()=>{vidOn=false})} else if(!want&&vidOn){vidOn=false;heroVid.pause()}}
   document.getElementById('hint').style.opacity=t<.01?.6:0;
 }
 tick();
-return ()=>{cancelAnimationFrame(raf);removeEventListener('resize',size);document.documentElement.style.overflow=''};
+return ()=>{cancelAnimationFrame(raf);removeEventListener('resize',size);removeEventListener('pointermove',onMove);document.documentElement.style.overflow=''};
 
   }, [ok]);
   return (
@@ -238,6 +255,11 @@ return ()=>{cancelAnimationFrame(raf);removeEventListener('resize',size);documen
         <div id="bloom" style={{position:'absolute',inset:0,pointerEvents:'none',opacity:0,background:'radial-gradient(ellipse at 50% 55%,rgba(255,226,170,.85),rgba(255,200,130,.35) 45%,rgba(40,20,0,0) 75%)'}} />
         <div id="vig" /><div id="grain" />
         <div id="intro" />
+        <div id="hero">
+          <span className="hk">Lexora Advocates &amp; Consultants, Nagpur</span>
+          <h1 className="hh">{'Committed to protecting your rights with precision and dedication.'.split(' ').map((w, i) => <span className="hw" key={i}><i style={{ transitionDelay: (0.25 + i * 0.09) + 's' }}>{w}</i></span>)}</h1>
+          <a id="hcta" href="#contact" onClick={(e)=>{e.preventDefault();window.scrollTo({top:document.documentElement.scrollHeight,behavior:'smooth'})}}>Speak with us</a>
+        </div>
         <div id="pm"><div id="pglow" /><img id="pimg" alt="" /></div>
         <div id="copy"><span id="ck" /><h2 id="ch" /><ul id="cl" /><a id="cta" href="#contact" onClick={(e)=>{e.preventDefault();window.scrollTo({top:document.documentElement.scrollHeight,behavior:'smooth'})}} /></div>
         <img id="brand" src="/media/logo.png" alt="Lexora Advocates and Consultants" />
