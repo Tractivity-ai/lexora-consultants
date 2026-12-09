@@ -90,7 +90,7 @@ function sqDraw(k,t,cam){
 function sqCss(W){return 'matrix('+W[0]+','+W[1]+','+(-W[1])+','+W[0]+','+W[2]+','+W[3]+') translate(-40px,-40px)'}
 const bloom=document.getElementById('bloom'),gl=document.getElementById('gl'),sh=document.getElementById('shadow'),c1=document.getElementById('c1');
 const g2=gl.getContext('2d');
-const occ=document.createElement('img');occ.src='/cinematic/plates/chair_occ.png';occ.alt='';occ.style.cssText='position:absolute;left:930px;top:404px;width:136px;height:116px;transform-origin:0 0;pointer-events:none;opacity:0';gl.parentNode.insertBefore(occ,gl.nextSibling);
+const occ=document.createElement('img');occ.src='/cinematic/plates/chair_occ.png';occ.alt='';occ.style.cssText='position:absolute;left:0;top:0;width:136px;height:116px;transform-origin:0 0;pointer-events:none;opacity:0';gl.parentNode.insertBefore(occ,gl.nextSibling);
 const FRL={};
 function ensure(k){
   if(!k||FRL[k]) return FRL[k];
@@ -158,7 +158,7 @@ function tick(){
   if(inWorld){
     const w=worlds[i];
     w.style.transform='translate('+(C.x+(cv.ox-cam.F.x)*cam.z)+'px,'+(C.y+(cv.oy-cam.F.y)*cam.z)+'px) scale('+(cv.s*cam.z)+')';
-    if(s.k==='banking'){occ.style.transform=w.style.transform;occ.style.opacity=1}
+    if(s.k==='banking'){occ.style.transform=w.style.transform+' translate(930px,404px)';occ.style.opacity=1}
     const lf=w.querySelectorAll('.lf');
     if(lf.length){const p=DW*2; lf[0].style.transform='perspective('+p+'px) rotateY('+(-open*112)+'deg)'; lf[1].style.transform='perspective('+p+'px) rotateY('+(open*112)+'deg)'}
   } else if(glide){
