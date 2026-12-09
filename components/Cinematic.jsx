@@ -16,7 +16,7 @@ const IW=1344, IH=752, FEETY=666, TOPY=25, FEETX=240, FW0=480;
 // door=[x0,y0,x1,y1] on the plate, feet=plinth top centre, h=statue height, front=[x,y,h] standing in front of the exit door, plh=plinth height (px on plate)
 const SC=[
  {k:'hero',plate:'/cinematic/plates/hero.jpg',nf:36,door:[1003,207,1150,560],feet:[644,574],h:326,front:[1078,578,215],plh:70,mode:'side',go:'glide',match:[[658,631,344],[670,448,200]],w:.5,cap:'Morning'},
- {k:'property',plate:'/cinematic/plates/property.jpg',nf:24,door:[952,120,1105,448],feet:[668,416],h:190,front:[1030,455,130],plh:38,mode:'side',go:'glide',still:1,w:1.3,cap:'Property'},
+ {k:'property',plate:'/cinematic/plates/property.jpg',nf:24,door:[952,120,1105,448],feet:[668,416],h:190,front:[1030,455,130],plh:38,mode:'side',go:'glide',still:1,w:2.6,cap:'Property'},
  {k:'banking',plate:'/cinematic/plates/banking.jpg',nf:24,door:[952,120,1105,448],feet:[668,416],h:190,front:[1030,455,130],plh:38,mode:'side',cap:'Banking, finance and recovery'},
  {k:'office',plate:'/cinematic/office2.jpg',nf:36,door:[228,68,453,541],feet:[948.7,492.6],h:225.6,front:[340,548,235],plh:26,mode:'side',ent:[900,470,1.15],cap:'Corporate and MSME'},
  {k:'arbitration',plate:'/cinematic/plates/arbitration.jpg',nf:24,door:[975,38,1128,398],feet:[665,430],h:170,front:[1050,405,120],plh:27,mode:'side',cap:'Arbitration'},
@@ -139,10 +139,10 @@ function tick(){
   const glide=!last&&s.go==='glide';
   const E=ENT[i]||{q:1,ex:IW/2,ey:IH/2}, zq=Zo*E.q;
   const ug=u;
-  const pn=glide?ease(clamp((ug-.30)/.42)):0;
+  const pn=glide?(s.still?ease(clamp((ug-.42)/.52)):ease(clamp((ug-.30)/.42))):0;
   const M=glide&&s.match; let pm=0,mk=1,mxa=0,may=0,Ps={x:0,y:0};
   if(M){pm=ease(clamp((ug-.08)/.80)); const Hs={x:cv.ox+s.match[0][0]*cv.s,y:cv.oy+s.match[0][1]*cv.s}; Ps={x:cv.ox+s.match[1][0]*cv.s,y:cv.oy+s.match[1][1]*cv.s}; mk=lerp(s.match[0][2]/s.match[1][2],1,pm); mxa=lerp(Hs.x,Ps.x,pm); may=lerp(Hs.y,Ps.y,pm)}
-  const gx=glide?(M?ease(clamp((pm-.3)/.3)):ease(clamp((ug-.30)/.16))):0;
+  const gx=glide?(M?ease(clamp((pm-.3)/.3)):ease(clamp((ug-(s.still?.42:.30))/.16))):0;
   const inWorld=glide?false:(last||u<.72);
   const cam=last?{z:1+.04*u,F:C}:camAt(u);
   worlds.forEach((w,j)=>{w.style.display=(j===i&&inWorld)?'block':'none'});
@@ -160,7 +160,7 @@ function tick(){
       if(nx.still){sqEnsure(); sqDraw(39); if(!sqHas) fulls[i+1].style.opacity=ease(clamp((pm-.10)/.5)); sq.style.transform='translate('+(mxa-Ps.x*mk)+'px,'+(may-Ps.y*mk)+'px) scale('+mk+') translate('+cv.ox+'px,'+cv.oy+'px) scale('+cv.s+')'; sq.style.opacity=ease(clamp((pm-.10)/.5)); sqPlace(1,i+1)}}
     else if(s.still){
       fulls[i].style.transform=fulls[i+1].style.transform='none'; fulls[i].style.filter=fulls[i+1].style.filter='none';
-      const bk=ease(clamp((pn-.95)/.05)), st=ease(clamp((ug-.04)/.24));
+      const bk=ease(clamp((pn-.95)/.05)), st=ease(clamp((ug-.04)/.34));
       sqEnsure(); sqDraw(pn>0?clamp(pn,0,1)*79:39*(1-st));
       sq.style.transform='translate('+cv.ox+'px,'+cv.oy+'px) scale('+cv.s+')'; sq.style.opacity=1; sqPlace(0);
       fulls[i].style.opacity=sqHas?0:1; fulls[i+1].style.opacity=bk;
@@ -241,7 +241,7 @@ function tick(){
     $('pm').style.opacity=0;
   } else {
     const pst=SC[i-1]&&SC[i-1].still;
-    co=(s.k==='group'||s.k==='hero')?0:s.still?ease(clamp((u-.03)/.09))*(1-ease(clamp(1-Math.abs(pn-.5)/.25))):(pst?1:ease(clamp((u-.03)/.09)))*(1-ease(clamp((u-.30)/.08)));
+    co=(s.k==='group'||s.k==='hero')?0:s.still?ease(clamp((u-.22)/.12))*(1-ease(clamp(1-Math.abs(pn-.5)/.25))):(pst?1:ease(clamp((u-.03)/.09)))*(1-ease(clamp((u-.30)/.08)));
     if(last) co=1;
     $('pm').style.opacity=0;
   }
