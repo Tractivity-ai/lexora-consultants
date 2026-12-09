@@ -17,7 +17,7 @@ const IW=1344, IH=752, FEETY=666, TOPY=25, FEETX=240, FW0=480;
 const SC=[
  {k:'hero',plate:'/cinematic/plates/hero.jpg',nf:36,door:[1003,207,1150,560],feet:[644,574],h:326,front:[1078,578,215],plh:70,mode:'side',go:'glide',match:[[658,631,344],[670,448,200]],w:.5,cap:'Morning'},
  {k:'property',plate:'/cinematic/plates/property.jpg',nf:24,door:[965,140,1161,462],feet:[668,416],h:190,front:[1063,470,130],plh:38,mode:'side',go:'glide',still:1,w:2.6,cap:'Property'},
- {k:'banking',plate:'/cinematic/plates/banking.jpg',nf:24,door:[965,140,1161,462],feet:[668,416],h:190,front:[1063,470,130],plh:38,mode:'side',cap:'Banking, finance and recovery'},
+ {k:'banking',plate:'/cinematic/plates/banking.jpg',nf:24,door:[965,140,1161,462],feet:[668,416],h:190,front:[1000,470,128],plh:38,mode:'side',cap:'Banking, finance and recovery'},
  {k:'office',plate:'/cinematic/office2.jpg',nf:36,door:[228,68,453,541],feet:[948.7,492.6],h:225.6,front:[340,548,235],plh:26,mode:'side',cap:'Corporate and MSME'},
  {k:'arbitration',plate:'/cinematic/plates/arbitration.jpg',nf:24,door:[975,38,1128,398],feet:[665,430],h:170,front:[1050,405,120],plh:27,mode:'side',cap:'Arbitration'},
  {k:'court',plate:'/cinematic/court2.jpg',nf:36,door:[977,331,1105,492],feet:[665,625.6],h:252,front:[1041,508,118],plh:26,mode:'side',cap:'Litigation'},
@@ -90,6 +90,7 @@ function sqDraw(k,t,cam){
 function sqCss(W){return 'matrix('+W[0]+','+W[1]+','+(-W[1])+','+W[0]+','+W[2]+','+W[3]+') translate(-40px,-40px)'}
 const bloom=document.getElementById('bloom'),gl=document.getElementById('gl'),sh=document.getElementById('shadow'),c1=document.getElementById('c1');
 const g2=gl.getContext('2d');
+const occ=document.createElement('img');occ.src='/cinematic/plates/chair_occ.png';occ.alt='';occ.style.cssText='position:absolute;left:930px;top:404px;width:136px;height:116px;transform-origin:0 0;pointer-events:none;opacity:0';gl.parentNode.insertBefore(occ,gl.nextSibling);
 const FRL={};
 function ensure(k){
   if(!k||FRL[k]) return FRL[k];
@@ -150,12 +151,14 @@ function tick(){
   const gx=glide?(M?ease(clamp((pm-.3)/.3)):ease(clamp((ug-(s.still?.42:.30))/.16))):0;
   const inWorld=glide?false:(last||u<.72);
   const cam=last?{z:1+.04*u,F:C}:camAt(u);
+  if(!(inWorld&&s.k==='banking'))occ.style.opacity=0;
   worlds.forEach((w,j)=>{w.style.display=(j===i&&inWorld)?'block':'none'});
   fulls.forEach((f,j)=>{if(glide){if(j!==i&&j!==i+1)f.style.opacity=0}else f.style.opacity=(!last&&j===i+1&&!inWorld)?1:0});
   if(!(glide&&s.still)){sq.style.opacity=0}
   if(inWorld){
     const w=worlds[i];
     w.style.transform='translate('+(C.x+(cv.ox-cam.F.x)*cam.z)+'px,'+(C.y+(cv.oy-cam.F.y)*cam.z)+'px) scale('+(cv.s*cam.z)+')';
+    if(s.k==='banking'){occ.style.transform=w.style.transform;occ.style.opacity=1}
     const lf=w.querySelectorAll('.lf');
     if(lf.length){const p=DW*2; lf[0].style.transform='perspective('+p+'px) rotateY('+(-open*112)+'deg)'; lf[1].style.transform='perspective('+p+'px) rotateY('+(open*112)+'deg)'}
   } else if(glide){
