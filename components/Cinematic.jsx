@@ -15,7 +15,7 @@ export default function Cinematic() {
 const IW=1344, IH=752, FEETY=666, TOPY=25, FEETX=240, FW0=480;
 // door=[x0,y0,x1,y1] on the plate, feet=plinth top centre, h=statue height, front=[x,y,h] standing in front of the exit door, plh=plinth height (px on plate)
 const SC=[
- {k:'hero',plate:'/cinematic/plates/hero.jpg',nf:36,door:[1003,207,1150,560],feet:[644,574],h:326,front:[1078,578,215],plh:70,mode:'side',go:'glide',cap:'Morning'},
+ {k:'hero',plate:'/cinematic/plates/hero.jpg',nf:36,door:[1003,207,1150,560],feet:[644,574],h:326,front:[1078,578,215],plh:70,mode:'side',go:'glide',match:[[658,631,344],[670,448,200]],cap:'Morning'},
  {k:'property',plate:'/cinematic/plates/property.jpg',nf:24,door:[952,120,1105,448],feet:[668,416],h:190,front:[1030,455,130],plh:38,mode:'side',go:'glide',cap:'Property'},
  {k:'banking',plate:'/cinematic/plates/banking.jpg',nf:24,door:[938,215,1092,515],feet:[662,492],h:200,front:[1015,520,150],plh:50,mode:'side',cap:'Banking, finance and recovery'},
  {k:'office',plate:'/cinematic/office2.jpg',nf:36,door:[228,68,453,541],feet:[948.7,492.6],h:225.6,front:[340,548,235],plh:26,mode:'side',ent:[900,470,1.15],cap:'Corporate and MSME'},
@@ -129,6 +129,9 @@ function tick(){
   const E=ENT[i]||{q:1,ex:IW/2,ey:IH/2}, zq=Zo*E.q;
   const ug=u;
   const pn=glide?ease(clamp((ug-.30)/.42)):0;
+  const M=glide&&s.match; let pm=0,mk=1,mxa=0,may=0,Ps={x:0,y:0};
+  if(M){pm=ease(clamp((ug-.12)/.76)); const Hs={x:cv.ox+s.match[0][0]*cv.s,y:cv.oy+s.match[0][1]*cv.s}; Ps={x:cv.ox+s.match[1][0]*cv.s,y:cv.oy+s.match[1][1]*cv.s}; mk=lerp(s.match[0][2]/s.match[1][2],1,pm); mxa=lerp(Hs.x,Ps.x,pm); may=lerp(Hs.y,Ps.y,pm)}
+  const gx=glide?(M?ease(clamp((pm-.3)/.3)):ease(clamp((ug-.30)/.16))):0;
   const inWorld=glide?false:(last||u<.72);
   const cam=last?{z:1+.04*u,F:C}:camAt(u);
   worlds.forEach((w,j)=>{w.style.display=(j===i&&inWorld)?'block':'none'});
@@ -140,9 +143,11 @@ function tick(){
     if(lf.length){const p=DW*2; lf[0].style.transform='perspective('+p+'px) rotateY('+(-open*112)+'deg)'; lf[1].style.transform='perspective('+p+'px) rotateY('+(open*112)+'deg)'}
   } else if(glide){
     const bl=Math.sin(pn*Math.PI)*2, around=(k,tx,ty)=>'translate('+(tx-(k-1)*cv.W/2)+'px,'+(ty-(k-1)*cv.H/2)+'px) scale('+k+')';
+    if(M){fulls[i].style.transform=around(hk,hox,hoy); fulls[i+1].style.transform='translate('+(mxa-Ps.x*mk)+'px,'+(may-Ps.y*mk)+'px) scale('+mk+')'; fulls[i].style.opacity=1; fulls[i+1].style.opacity=ease(clamp((pm-.10)/.5)); fulls[i].style.filter=fulls[i+1].style.filter='none'}
+    else{
     fulls[i].style.transform=around(hk*(1+.05*pn),hox-pn*.06*cv.W,hoy); fulls[i+1].style.transform=around(1+.05*(1-pn),(1-pn)*.06*cv.W,0);
     fulls[i].style.opacity=1; fulls[i+1].style.opacity=pn;
-    fulls[i].style.filter=fulls[i+1].style.filter=bl>.05?'blur('+bl+'px)':'none';
+    fulls[i].style.filter=fulls[i+1].style.filter=bl>.05?'blur('+bl+'px)':'none';}
   } else {
     const z2=lerp(zq,1.0,eC), fx=lerp(cv.ox+E.ex*cv.s,C.x,eC), fy=lerp(cv.oy+E.ey*cv.s,C.y,eC);
     fulls[i+1].style.transform='translate('+(C.x-fx*z2)+'px,'+(C.y-fy*z2)+'px) scale('+z2+')';
@@ -171,13 +176,13 @@ function tick(){
     } else
     if(glide){
       const f0={x:cv.ox+s.feet[0]*cv.s,y:cv.oy+s.feet[1]*cv.s,h:s.h*cv.s}, o2={x:cv.ox+nx.feet[0]*cv.s,y:cv.oy+nx.feet[1]*cv.s,h:nx.h*cv.s};
-      P=mix(f0,o2,ease(clamp((ug-.42)/.46)));
+      if(M){const Fp={x:cv.ox+nx.feet[0]*cv.s,y:cv.oy+nx.feet[1]*cv.s}; P={x:mxa+(Fp.x-Ps.x)*mk,y:may+(Fp.y-Ps.y)*mk,h:nx.h*cv.s*mk}} else P=mix(f0,o2,ease(clamp((ug-.42)/.46)));
     } else
     if(u<=.50) P=scr(u);
     else if(u<=.72) P=mix(scr(.50),R,ease(clamp((u-.50)/.22)));
     else {P=mix(R,{x:cv.ox+nx.feet[0]*cv.s,y:cv.oy+nx.feet[1]*cv.s,h:nx.h*cv.s},eC)}
     if(cor) ang=ur<.78?(-180*ease(clamp((ur-.02)/.12))):(-180-180*ease(clamp((u-.88)/.09))); else
-    if(glide) ang=(nx.feet[0]*1>s.feet[0]?1:-1)*90*ease(clamp((ug-.36)/.08))*(1-ease(clamp((ug-.82)/.12))); else
+    if(glide) ang=M?0:(nx.feet[0]*1>s.feet[0]?1:-1)*90*ease(clamp((ug-.36)/.08))*(1-ease(clamp((ug-.82)/.12))); else
     if(side) ang=side*(90*ease(clamp((u-.02)/.08))+90*ease(clamp((u-.44)/.10))+180*ease(clamp((u-.88)/.09)));
     else ang=180*ease(clamp((u-.02)/.12))+180*ease(clamp((u-.88)/.09));
   }
@@ -192,8 +197,8 @@ function tick(){
       g2.globalAlpha=al; g2.drawImage(im,P.x-FEETX*sc*kk,P.y-FEETY*sc*kk,im.naturalWidth*kk,im.naturalHeight*kk); g2.globalAlpha=1;
     }
   };
-  g2.globalAlpha=1; drawSetA(s.k,glide?1-ease(clamp((ug-.30)/.16)):sa);
-  if(!last){const lb=glide?ease(clamp((ug-.30)/.16)):ease(clamp((u-.62)/.10)); if(lb>0) drawSetA(nx.k,lb)}
+  g2.globalAlpha=1; drawSetA(s.k,glide?1-gx:sa);
+  if(!last){const lb=glide?gx:ease(clamp((u-.62)/.10)); if(lb>0) drawSetA(nx.k,lb)}
   const sw=P.h*.62, shh=P.h*.10;
   sh.style.width=sw+'px'; sh.style.height=shh+'px'; sh.style.left=(P.x-sw/2)+'px'; sh.style.top=(P.y-shh*.55)+'px'; sh.style.opacity=(P.x<-.05*cv.W||P.x>cv.W*1.05)?0:.8*sa;
   // ---- content layer
