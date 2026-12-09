@@ -10,3 +10,4 @@
   .cine .cap.on{opacity:.9}
   .cine #hint{position:absolute;right:5vw;bottom:7vh;font:11px Helvetica,Arial,sans-serif;letter-spacing:.2em;text-transform:uppercase;opacity:.6;color:#f3efe6;text-shadow:0 1px 10px rgba(0,0,0,.6)}
   .cine #load{position:absolute;inset:0;display:grid;place-items:center;background:#050505;font:12px Helvetica,Arial,sans-serif;letter-spacing:.3em;text-transform:uppercase;transition:opacity .8s}
+.cine img{max-width:none}
