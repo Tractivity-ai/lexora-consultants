@@ -15,7 +15,7 @@ export default function Cinematic() {
 const IW=1344, IH=752, FEETY=666, TOPY=25, FEETX=240, FW0=480;
 // door=[x0,y0,x1,y1] on the plate, feet=plinth top centre, h=statue height, front=[x,y,h] standing in front of the exit door, plh=plinth height (px on plate)
 const SC=[
- {k:'hero',plate:'/cinematic/plates/hero.jpg',nf:36,door:[1003,207,1150,560],feet:[644,574],h:326,front:[1078,578,215],plh:70,mode:'side',go:'glide',match:[[658,631,344],[670,448,200]],w:.8,cap:'Morning'},
+ {k:'hero',plate:'/cinematic/plates/hero.jpg',nf:36,door:[1003,207,1150,560],feet:[644,574],h:326,front:[1078,578,215],plh:70,mode:'side',go:'glide',match:[[658,631,344],[670,448,200]],w:.5,cap:'Morning'},
  {k:'property',plate:'/cinematic/plates/property.jpg',nf:24,door:[952,120,1105,448],feet:[668,416],h:190,front:[1030,455,130],plh:38,mode:'side',go:'glide',still:1,w:.8,cap:'Property'},
  {k:'banking',plate:'/cinematic/plates/banking.jpg',nf:24,door:[952,120,1105,448],feet:[668,416],h:190,front:[1030,455,130],plh:38,mode:'side',cap:'Banking, finance and recovery'},
  {k:'office',plate:'/cinematic/office2.jpg',nf:36,door:[228,68,453,541],feet:[948.7,492.6],h:225.6,front:[340,548,235],plh:26,mode:'side',ent:[900,470,1.15],cap:'Corporate and MSME'},
@@ -130,7 +130,7 @@ function tick(){
   const ug=u;
   const pn=glide?ease(clamp((ug-.30)/.42)):0;
   const M=glide&&s.match; let pm=0,mk=1,mxa=0,may=0,Ps={x:0,y:0};
-  if(M){pm=ease(clamp((ug-.12)/.76)); const Hs={x:cv.ox+s.match[0][0]*cv.s,y:cv.oy+s.match[0][1]*cv.s}; Ps={x:cv.ox+s.match[1][0]*cv.s,y:cv.oy+s.match[1][1]*cv.s}; mk=lerp(s.match[0][2]/s.match[1][2],1,pm); mxa=lerp(Hs.x,Ps.x,pm); may=lerp(Hs.y,Ps.y,pm)}
+  if(M){pm=ease(clamp((ug-.08)/.80)); const Hs={x:cv.ox+s.match[0][0]*cv.s,y:cv.oy+s.match[0][1]*cv.s}; Ps={x:cv.ox+s.match[1][0]*cv.s,y:cv.oy+s.match[1][1]*cv.s}; mk=lerp(s.match[0][2]/s.match[1][2],1,pm); mxa=lerp(Hs.x,Ps.x,pm); may=lerp(Hs.y,Ps.y,pm)}
   const gx=glide?(M?ease(clamp((pm-.3)/.3)):ease(clamp((ug-.30)/.16))):0;
   const inWorld=glide?false:(last||u<.72);
   const cam=last?{z:1+.04*u,F:C}:camAt(u);
