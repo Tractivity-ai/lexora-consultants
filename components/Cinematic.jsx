@@ -15,7 +15,7 @@ export default function Cinematic() {
 const IW=1344, IH=752, FEETY=666, TOPY=25, FEETX=240, FW0=480;
 // door=[x0,y0,x1,y1] on the plate, feet=plinth top centre, h=statue height, front=[x,y,h] standing in front of the exit door, plh=plinth height (px on plate)
 const SC=[
- {k:'hero',plate:'/cinematic/plates/hero.jpg',nf:36,door:[1003,207,1150,560],feet:[657,598],h:330,front:[1078,578,215],plh:70,mode:'side',go:'glide',cap:'Morning'},
+ {k:'hero',plate:'/cinematic/plates/hero.jpg',nf:36,door:[1003,207,1150,560],feet:[643,573],h:326,front:[1078,578,215],plh:70,mode:'side',go:'glide',cap:'Morning'},
  {k:'property',plate:'/cinematic/plates/property.jpg',nf:24,door:[952,120,1105,448],feet:[668,416],h:190,front:[1030,455,130],plh:38,mode:'side',go:'glide',cap:'Property'},
  {k:'banking',plate:'/cinematic/plates/banking.jpg',nf:24,door:[938,215,1092,515],feet:[662,492],h:200,front:[1015,520,150],plh:50,mode:'side',cap:'Banking, finance and recovery'},
  {k:'office',plate:'/cinematic/office2.jpg',nf:36,door:[228,68,453,541],feet:[948.7,492.6],h:225.6,front:[340,548,235],plh:26,mode:'side',cap:'Corporate and MSME'},
