@@ -75,3 +75,4 @@
 .cine #hero .hh{font-size:clamp(26px,7.4vw,40px)}
 .cine #hero #hcta{margin-top:18px;margin-left:auto;display:flex;width:max-content}
 }
+@media (max-aspect-ratio:1/1){.cine #copy[data-k="contact"]{width:min(62vw,300px)}}
