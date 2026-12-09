@@ -74,9 +74,14 @@ SC.forEach((s,i)=>{
   w.innerHTML=h; rooms.appendChild(w); worlds.push(w);
 });
 const ovs=['s1','s2','s3'].map(n=>{const f=document.createElement('img');f.className='plate';f.src='/cinematic/plates/'+n+'.jpg';f.alt='';f.style.opacity=0;f.style.transformOrigin='0 0';rooms.appendChild(f);return f});
-const cleanEl=document.createElement('img');cleanEl.className='plate';cleanEl.src='/cinematic/plates/property_clean.jpg';cleanEl.alt='';cleanEl.style.opacity=0;cleanEl.style.transformOrigin='0 0';rooms.insertBefore(cleanEl,rooms.firstChild);
-const PR=[['p_map',285,477,812,227,'p',.30],['p_w1',436,469,54,42,'p',0],['p_w2',896,479,26,29,'p',0],['p_w3',315,643,71,60,'p',0],['p_w4',1051,644,71,58,'p',0],
-['b_files',346,476,273,109,'b',0],['b_ledger',580,495,412,171,'b',.22],['b_cheque',807,608,289,101,'b',.50]].map(a=>{const e=document.createElement('img');e.src='/cinematic/props/'+a[0]+'.png';e.alt='';e.style.cssText='position:absolute;left:0;top:0;transform-origin:50% 100%;opacity:0;pointer-events:none;will-change:transform,opacity';rooms.appendChild(e);return {e,x:a[1],y:a[2],w:a[3],h:a[4],g:a[5],d:a[6]}});
+const sq=document.createElement('canvas');sq.width=1344;sq.height=752;sq.style.cssText='position:absolute;left:0;top:0;width:1344px;height:752px;transform-origin:0 0;opacity:0;pointer-events:none';rooms.insertBefore(sq,rooms.firstChild);
+const sqc=sq.getContext('2d'),SQ=[[],[]];let sqLoad=false,sqLast=-1;
+function sqEnsure(){if(sqLoad)return;sqLoad=true;['seq_a','seq_b'].forEach((d,k)=>{for(let j=0;j<40;j++){const im=new Image();im.src='/cinematic/'+d+'/f'+String(j).padStart(2,'0')+'.webp';SQ[k].push(im)}})}
+function sqDraw(x){
+  const k=x<40?0:1,j=Math.min(39,Math.max(0,Math.round(k?x-40:x))); let im=SQ[k][j];
+  if(!(im&&im.complete&&im.naturalWidth)){im=null;for(let d=1;d<40&&!im;d++){for(const jj of [j-d,j+d]){const c=SQ[k][jj];if(c&&c.complete&&c.naturalWidth){im=c;break}}}}
+  const key=k*100+j; if(!im||sqLast===key) return; sqLast=key; sqc.drawImage(im,0,0,1344,752);
+}
 const bloom=document.getElementById('bloom'),gl=document.getElementById('gl'),sh=document.getElementById('shadow'),c1=document.getElementById('c1');
 const g2=gl.getContext('2d');
 const FRL={};
@@ -114,6 +119,7 @@ function tick(){
   const tt=t*TW; let sg=0; while(sg<N-1&&tt>B[sg+1]-1e-9) sg++; const ur=clamp((tt-B[sg])/Wt[sg]);
   const i=Math.max(0,sg), s=SC[i], nx=SC[i+1], last=!nx;
   const cor=s.k==='corridor', u=cor?clamp((ur-.78)/.22):ur;
+  if(i<=1)sqEnsure();
   if(i!==lastSeg){lastSeg=i; ensure(s.k); ensure(nx&&nx.k); const n2=SC[i+2]; ensure(n2&&n2.k);}
   const now=performance.now(), dt=Math.min(.05,(now-tPrev)/1000); tPrev=now;
   const ha=(i===0)?1-clamp(u/.06):0;
@@ -139,7 +145,7 @@ function tick(){
   const cam=last?{z:1+.04*u,F:C}:camAt(u);
   worlds.forEach((w,j)=>{w.style.display=(j===i&&inWorld)?'block':'none'});
   fulls.forEach((f,j)=>{if(glide){if(j!==i&&j!==i+1)f.style.opacity=0}else f.style.opacity=(!last&&j===i+1&&!inWorld)?1:0});
-  if(!(glide&&s.still)){cleanEl.style.opacity=0;PR.forEach(o=>{o.e.style.opacity=0})}
+  if(!(glide&&s.still)){sq.style.opacity=0}
   if(inWorld){
     const w=worlds[i];
     w.style.transform='translate('+(C.x+(cv.ox-cam.F.x)*cam.z)+'px,'+(C.y+(cv.oy-cam.F.y)*cam.z)+'px) scale('+(cv.s*cam.z)+')';
@@ -149,18 +155,11 @@ function tick(){
     const bl=Math.sin(pn*Math.PI)*2, around=(k,tx,ty)=>'translate('+(tx-(k-1)*cv.W/2)+'px,'+(ty-(k-1)*cv.H/2)+'px) scale('+k+')';
     if(M){fulls[i].style.transform=around(hk,hox,hoy); fulls[i+1].style.transform='translate('+(mxa-Ps.x*mk)+'px,'+(may-Ps.y*mk)+'px) scale('+mk+')'; fulls[i].style.opacity=1; fulls[i+1].style.opacity=ease(clamp((pm-.10)/.5)); fulls[i].style.filter=fulls[i+1].style.filter='none'}
     else if(s.still){
-      fulls[i].style.transform=fulls[i+1].style.transform=cleanEl.style.transform='none'; fulls[i].style.filter=fulls[i+1].style.filter=cleanEl.style.filter='none';
-      const cl=ease(clamp(pn/.12)), bk=ease(clamp((pn-.88)/.12));
-      cleanEl.style.opacity=1; fulls[i].style.opacity=1-cl; fulls[i+1].style.opacity=bk;
-      PR.forEach(o=>{
-        let a,dy,sc;
-        if(o.g==='p'){const t=ease(clamp((pn-.02-o.d)/.40)); a=1-t; dy=-34*t; sc=1+.03*t}
-        else{const t=ease(clamp((pn-.50-o.d*.5)/.40)); a=t; dy=-34*(1-t); sc=1+.03*(1-t)}
-        if(bk>=1&&o.g==='b') a=0;
-        o.e.style.opacity=a;
-        o.e.style.width=(o.w*cv.s)+'px'; o.e.style.height=(o.h*cv.s)+'px';
-        o.e.style.transform='translate('+(cv.ox+o.x*cv.s)+'px,'+(cv.oy+(o.y+dy)*cv.s)+'px) scale('+sc+')';
-      });
+      fulls[i].style.transform=fulls[i+1].style.transform='none'; fulls[i].style.filter=fulls[i+1].style.filter='none';
+      const cl=ease(clamp(pn/.05)), bk=ease(clamp((pn-.95)/.05));
+      sqEnsure(); sqDraw(clamp(pn,0,1)*79);
+      sq.style.transform='translate('+cv.ox+'px,'+cv.oy+'px) scale('+cv.s+')'; sq.style.opacity=1;
+      fulls[i].style.opacity=1-cl; fulls[i+1].style.opacity=bk;
     }
     else{
     fulls[i].style.transform=around(hk*(1+.05*pn),hox-pn*.06*cv.W,hoy); fulls[i+1].style.transform=around(1+.05*(1-pn),(1-pn)*.06*cv.W,0);
