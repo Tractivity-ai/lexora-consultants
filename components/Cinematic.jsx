@@ -1,22 +1,12 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DIS_TITLE, DIS_BODY, DIS_ACK } from './disclaimerText';
-
-export default function Cinematic() {
-  const [ok, setOk] = useState(false);
-  const [chk, setChk] = useState(false);
-  const [no, setNo] = useState(false);
-  useEffect(() => { try { if (sessionStorage.getItem('lx_ok') === '1') setOk(true); } catch (e) {} setChk(true); }, []);
-  useEffect(() => { if (!ok) { document.documentElement.style.overflow = 'hidden'; } }, [ok]);
-  const agree = () => { try { sessionStorage.setItem('lx_ok', '1'); } catch (e) {} setOk(true); };
-  useEffect(() => {
-    if (!ok) return;
 
 const IW=1344, IH=752, FEETY=666, TOPY=25, FEETX=240, FW0=480;
 // door=[x0,y0,x1,y1] on the plate, feet=plinth top centre, h=statue height, front=[x,y,h] standing in front of the exit door, plh=plinth height (px on plate)
 const SC=[
- {k:'hero',plate:'/cinematic/plates/hero.jpg',nf:36,door:[1003,207,1150,560],feet:[644,574],h:326,front:[1078,578,215],plh:70,mode:'side',go:'glide',match:[[658,631,344],[670,448,200]],w:.5,cap:'Morning'},
- {k:'property',plate:'/cinematic/plates/property.jpg',nf:24,door:[965,140,1161,462],feet:[668,416],h:190,front:[1063,470,130],plh:38,mode:'side',go:'glide',still:1,w:2.6,cap:'Property'},
+ {k:'hero',plate:'/cinematic/plates/hero.jpg',nf:36,door:[1003,207,1150,560],feet:[644,574],h:326,front:[1078,578,215],plh:70,mode:'side',go:'glide',match:[[658,631,344],[670,448,200]],w:.95,cap:'Morning'},
+ {k:'property',plate:'/cinematic/plates/property.jpg',nf:24,door:[965,140,1161,462],feet:[668,416],h:190,front:[1063,470,130],plh:38,mode:'side',go:'glide',still:1,w:1.32,cap:'Property'},
  {k:'banking',plate:'/cinematic/plates/banking.jpg',nf:24,door:[965,140,1161,462],feet:[668,416],h:190,front:[1000,470,128],plh:38,mode:'side',cap:'Banking, finance and recovery'},
  {k:'office',plate:'/cinematic/office2.jpg',nf:36,door:[228,68,453,541],feet:[948.7,492.6],h:225.6,front:[340,548,235],plh:26,mode:'side',cap:'Corporate and MSME'},
  {k:'arbitration',plate:'/cinematic/plates/arbitration.jpg',nf:24,door:[975,38,1128,398],feet:[665,430],h:170,front:[1050,405,120],plh:27,mode:'side',cap:'Arbitration'},
@@ -24,7 +14,7 @@ const SC=[
  {k:'family',plate:'/cinematic/plates/family.jpg',nf:24,door:[872,12,1110,498],feet:[745,452],h:300,front:[990,508,290],plh:80,mode:'side',cap:'Family law'},
  {k:'firm',plate:'/cinematic/plates/firm.jpg',nf:24,door:[1018,273,1155,558],feet:[1070,592],h:260,front:[1086,566,190],plh:50,mode:'side',cap:'The firm'},
  {k:'rotunda',plate:'/cinematic/plates/rotunda.jpg',nf:24,door:[878,508,982,700],feet:[668,658],h:250,front:[930,704,150],plh:70,mode:'side',cap:'Mission and vision'},
- {k:'corridor',plate:'/cinematic/plates/s1.jpg',nf:24,door:[541,248,797,574],feet:[672,735],h:330,front:[668,592,205],plh:0,mode:'away',dfeet:[668,578],dh:205,exit:'/cinematic/plates/s3.jpg',w:2,cap:'Partners'},
+ {k:'corridor',plate:'/cinematic/plates/s1.jpg',nf:24,door:[541,248,797,574],feet:[672,735],h:330,front:[668,592,205],plh:0,mode:'away',dfeet:[668,578],dh:205,exit:'/cinematic/plates/s3.jpg',w:1.6,cap:'Partners'},
  {k:'group',plate:'/cinematic/plates/group.jpg',fr:'hero',nf:36,door:[0,0,10,10],feet:[1139,590],h:345,front:[1139,590,345],plh:0,mode:'side',go:'glide',ent:[1060,520,1.1],cap:'The partners'},
  {k:'insights',plate:'/cinematic/plates/insights.jpg',nf:24,door:[820,38,1032,506],feet:[372,478],h:230,front:[925,515,240],plh:65,mode:'side',cap:'Insights'},
  {k:'contact',plate:'/cinematic/plates/contact.jpg',fr:'hero',nf:36,door:[0,0,10,10],feet:[792,548],h:235,front:[792,548,235],plh:96,mode:'side',ent:[792,430,1.35],cap:'Contact'}
@@ -47,95 +37,226 @@ const PT=[
  {img:'/media/shreyash.webp',n:'Adv. Shreyash Kumbhalkar',r:'Founding Partner',q:'Advice built to hold when challenged.'},
  {img:'/media/adesh.webp',n:'Adv. Adesh Thakur',r:'Founding Partner',q:'Prepared for the hearing long before it.'}
 ];
+const anchors = { hero: 'brief', property: 'practice-areas', firm: 'firm', rotunda: 'mission-and-vision', corridor: 'partners', insights: 'insights', contact: 'contact' };
+const chapters = SC.filter(scene => anchors[scene.k]);
+const weights = SC.map(scene => scene.w || 1);
+const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
+const chapterStart = index => weights.slice(0, index).reduce((sum, weight) => sum + weight, 0) / totalWeight;
+const contactLinks = [
+  ['Call 73049 16240', 'tel:+917304916240'],
+  ['WhatsApp us', 'https://wa.me/917304916240'],
+  ['lexoraconsultants@gmail.com', 'mailto:lexoraconsultants@gmail.com'],
+];
+const address = '56, Opposite Kumbhalkar College, Ganeshpeth, Nagpur 440018';
+
+function ContactLinks() {
+  return <ul>{contactLinks.map(([label, href]) => <li key={href}><a href={href}>{label}</a></li>)}<li>{address}</li></ul>;
+}
+
+export default function Cinematic() {
+  const [ok, setOk] = useState(false);
+  const [chk, setChk] = useState(false);
+  const [no, setNo] = useState(false);
+  const [reduce, setReduce] = useState(true);
+  const [staticView, setStaticView] = useState(false);
+  const [intro, setIntro] = useState(false);
+  const gate = useRef(null);
+  const motion = chk && ok && !reduce && !staticView;
+  useEffect(() => {
+    const preference = matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => setReduce(preference.matches);
+    sync();
+    preference.addEventListener('change', sync);
+    try { if (sessionStorage.getItem('lx_ok') === '1') setOk(true); } catch {}
+    setChk(true);
+    return () => preference.removeEventListener('change', sync);
+  }, []);
+  useEffect(() => {
+    if (!chk || ok) return;
+    const dialog = gate.current;
+    dialog.focus();
+    document.documentElement.style.overflow = 'hidden';
+    function trap(event) {
+      if (event.key !== 'Tab') return;
+      const controls = [...dialog.querySelectorAll('button,[tabindex="0"]')];
+      if (!controls.length) return;
+      const first = controls[0], last = controls.at(-1), active = document.activeElement;
+      if (!controls.includes(active) || (event.shiftKey ? active === first : active === last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    }
+    dialog.addEventListener('keydown', trap);
+    return () => {
+      dialog.removeEventListener('keydown', trap);
+      document.documentElement.style.overflow = '';
+    };
+  }, [chk, ok]);
+  useEffect(() => {
+    if (!intro) return;
+    const timer = setTimeout(() => setIntro(false), 1000);
+    return () => clearTimeout(timer);
+  }, [intro]);
+  function agree() {
+    try { sessionStorage.setItem('lx_ok', '1'); } catch {}
+    setIntro(!reduce);
+    setOk(true);
+    requestAnimationFrame(() => document.querySelector(reduce?'#brief':'#stage')?.focus({ preventScroll: true }));
+  }
+  function jump(event) {
+    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    event.currentTarget.closest('details')?.removeAttribute('open');
+    if (!motion) return;
+    const hash = event.currentTarget.hash;
+    const section = document.getElementById(hash.slice(1));
+    if (!section) return;
+    event.preventDefault();
+    if (location.hash !== hash) history.pushState(null, '', hash);
+    section.scrollIntoView({ behavior: 'instant' });
+    if (hash === '#contact') {
+      requestAnimationFrame(() => document.getElementById('contact-panel').focus({ preventScroll: true }));
+    } else {
+      section.focus({ preventScroll: true });
+    }
+  }
+  useEffect(() => {
+    if (!motion) return;
 const $=id=>document.getElementById(id);
 const N=SC.length;
-const Wt=SC.map(x=>x.w||1),TW=Wt.reduce((a,b)=>a+b,0),B=[0];Wt.forEach(w=>B.push(B[B.length-1]+w));
-document.getElementById('track').style.height=(TW*320)+'vh';
+const Wt=weights,TW=totalWeight,B=[0];Wt.forEach(w=>B.push(B[B.length-1]+w));
 const rooms=document.getElementById('rooms');
-const ENT=[],worlds=[],fulls=[]; let heroVid=null, vidOn=false; const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ENT=[],worlds=[],fulls=[]; let heroVid=null, vidOn=false;
 SC.forEach((s,i)=>{
   let f;
   if(s.k==='hero'){
-    f=document.createElement('video'); f.className='plate'; f.poster=s.plate; f.muted=true; f.loop=true; f.playsInline=true; f.preload='auto'; f.setAttribute('muted',''); f.setAttribute('playsinline',''); ['mp4','webm'].forEach(x=>{const so=document.createElement('source'); so.src='/cinematic/hero_loop.'+x; so.type='video/'+x; f.appendChild(so)}); heroVid=f;
-  } else { f=document.createElement('img'); f.className='plate'; f.src=s.plate; f.alt=''; }
+    f=document.createElement('video'); f.className='plate'; f.poster=s.plate; f.muted=true; f.loop=true; f.playsInline=true; f.preload='none'; f.setAttribute('muted',''); f.setAttribute('playsinline',''); ['webm','mp4'].forEach(x=>{const so=document.createElement('source'); so.src='/cinematic/hero_loop.'+x; so.type='video/'+x; f.appendChild(so)}); heroVid=f;
+  } else { f=document.createElement('img'); f.className='plate'; f.decoding='async'; f.dataset.src=s.plate; f.alt=''; }
   f.style.opacity=0; f.style.transformOrigin='0 0'; rooms.appendChild(f); fulls.push(f);
   const w=document.createElement('div'); w.style.cssText='position:absolute;left:0;top:0;width:1344px;height:752px;transform-origin:0 0;display:none';
   const wp=s.exit||s.plate;
-  let h='<img src="'+wp+'" alt="" style="display:block;width:1344px;height:752px">';
+  let h='<img data-src="'+wp+'" alt="" style="display:block;width:1344px;height:752px">';
   const nx=SC[i+1];
   if(nx){
     const [x0,y0,x1,y1]=s.door, DW=x1-x0, DH=y1-y0, iw=DH*IW/IH;
     const ne=nx.ent||[IW/2,IH/2,1], q=ne[2], kk=DH*q/IH, pl=Math.min(0,Math.max(DW-IW*kk,DW/2-ne[0]*kk)), pt=Math.min(0,Math.max(DH-DH*q,DH/2-ne[1]*kk));
     ENT[i]={q,ex:(DW/2-pl)/kk,ey:(DH/2-pt)/kk};
-    h+='<div style="position:absolute;left:'+x0+'px;top:'+y0+'px;width:'+DW+'px;height:'+DH+'px;overflow:hidden;background:#1a0f06"><img src="'+nx.plate+'" alt="" style="position:absolute;height:'+(DH*q)+'px;width:'+(iw*q)+'px;left:'+pl+'px;top:'+pt+'px;filter:brightness(1.1)"><div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(255,225,170,.25),rgba(0,0,0,0) 70%)"></div></div>';
-    h+='<div class="lf" style="position:absolute;left:'+x0+'px;top:'+y0+'px;width:'+(DW/2)+'px;height:'+DH+'px;transform-origin:0 50%;background:url('+wp+') -'+x0+'px -'+y0+'px/1344px 752px no-repeat;backface-visibility:hidden"></div>';
-    h+='<div class="lf" style="position:absolute;left:'+(x0+DW/2)+'px;top:'+y0+'px;width:'+(DW/2)+'px;height:'+DH+'px;transform-origin:100% 50%;background:url('+wp+') -'+(x0+DW/2)+'px -'+y0+'px/1344px 752px no-repeat;backface-visibility:hidden"></div>';
+    h+='<div style="position:absolute;left:'+x0+'px;top:'+y0+'px;width:'+DW+'px;height:'+DH+'px;overflow:hidden;background:#1a0f06"><img data-src="'+nx.plate+'" alt="" style="position:absolute;height:'+(DH*q)+'px;width:'+(iw*q)+'px;left:'+pl+'px;top:'+pt+'px;filter:brightness(1.1)"><div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(255,225,170,.25),rgba(0,0,0,0) 70%)"></div></div>';
+    h+='<div class="lf" style="position:absolute;left:'+x0+'px;top:'+y0+'px;width:'+(DW/2)+'px;height:'+DH+'px;transform-origin:0 50%;background-position:-'+x0+'px -'+y0+'px/1344px 752px no-repeat;backface-visibility:hidden"></div>';
+    h+='<div class="lf" style="position:absolute;left:'+(x0+DW/2)+'px;top:'+y0+'px;width:'+(DW/2)+'px;height:'+DH+'px;transform-origin:100% 50%;background-position:-'+(x0+DW/2)+'px -'+y0+'px/1344px 752px no-repeat;backface-visibility:hidden"></div>';
   }
   w.innerHTML=h; rooms.appendChild(w); worlds.push(w);
 });
-const ovs=['s1','s2','s3'].map(n=>{const f=document.createElement('img');f.className='plate';f.src='/cinematic/plates/'+n+'.jpg';f.alt='';f.style.opacity=0;f.style.transformOrigin='0 0';rooms.appendChild(f);return f});
+const ovs=['s1','s2','s3'].map(n=>{const f=document.createElement('img');f.className='plate';f.dataset.src='/cinematic/plates/'+n+'.jpg';f.alt='';f.style.opacity=0;f.style.transformOrigin='0 0';rooms.appendChild(f);return f});
 const sq=document.createElement('canvas');sq.width=1424;sq.height=832;sq.style.cssText='position:absolute;left:0;top:0;width:1424px;height:832px;transform-origin:0 0;opacity:0;pointer-events:none';rooms.insertBefore(sq,rooms.firstChild);
 const sqc=sq.getContext('2d'),SQ=[[],[]],NQ=50,MQ=[[[1.029,0.0001,-7.2532,-1.9503],[1.0284,0.0001,-6.9552,-1.6919],[1.0278,0.0003,-6.5106,-1.4421],[1.0271,0.0005,-5.9495,-1.0768],[1.0264,0.0008,-5.2999,-0.7111],[1.0257,0.0007,-4.7556,-0.257],[1.0252,0.0007,-4.1982,0.1445],[1.0244,0.0005,-3.7228,0.7165],[1.0237,0.0005,-3.1939,1.1893],[1.0236,0.0007,-2.6872,1.5447],[1.0228,0.0009,-2.1112,2.031],[1.0221,0.0011,-1.5659,2.5418],[1.0214,0.0011,-1.0107,3.0405],[1.0207,0.0013,-0.4618,3.5233],[1.0193,0.0008,0.0094,4.2862],[1.0185,0.0006,0.5018,4.9327],[1.0178,0.0008,1.085,5.4967],[1.0175,0.0013,1.65,5.9028],[1.017,0.0013,2.1284,6.496],[1.016,0.0013,2.7087,7.1471],[1.0162,0.0017,3.167,7.4541],[1.0157,0.0014,3.5835,8.0095],[1.0155,0.0013,4.0348,8.5847],[1.0149,0.0014,4.5394,9.1109],[1.0144,0.0016,5.0424,9.6441],[1.0132,0.0017,5.6356,10.2974],[1.0129,0.0013,5.975,10.9416],[1.0121,0.0014,6.4634,11.5641],[1.0112,0.0008,6.8654,12.3727],[1.0112,0.0004,7.1624,13.0064],[1.0113,-0.0001,7.4252,13.5887],[1.0107,0.001,8.1801,13.9974],[1.0105,0.0011,8.6069,14.4708],[1.0105,0.0011,9.0133,14.9477],[1.0101,0.0018,9.6245,15.2606],[1.0093,0.002,10.1496,15.8403],[1.0088,0.0013,10.417,16.5469],[1.008,0.0015,10.9113,17.0524],[1.0075,0.0018,11.4322,17.4974],[1.007,0.0019,11.8896,17.9659],[1.0064,0.0025,12.3511,18.2264],[1.0068,0.0032,12.8827,18.3933],[1.0068,0.0035,13.391,18.7584],[1.0062,0.0043,13.8672,18.9655],[1.0056,0.004,14.292,19.6014],[1.0053,0.0035,14.7454,20.3231],[1.0045,0.0032,14.9724,20.885],[1.0033,0.0021,15.194,21.7863],[1.0031,0.001,15.3977,22.578],[1.0029,0.0006,15.5184,22.9861]],[[1.0224,0.0011,5.7056,14.506],[1.0185,0.0018,6.1994,14.925],[1.0155,0.003,6.6974,15.1593],[1.0129,0.0018,6.6946,15.5319],[1.0166,0.002,6.4326,14.5761],[1.0182,0.0025,6.3449,13.8011],[1.018,0.0024,6.4611,13.5484],[1.0168,0.0008,6.3665,13.643],[1.0153,0.0012,6.7235,13.5715],[1.0151,0.0015,6.9081,13.1149],[1.0157,0.0013,6.9945,12.6175],[1.0156,0.0009,6.9915,12.1479],[1.0164,0.0024,7.2255,11.0672],[1.0163,0.0027,7.4031,10.6476],[1.0127,0.0017,7.559,11.099],[1.0128,0.0013,7.5787,10.6821],[1.0154,0.0018,7.541,9.7474],[1.018,0.0007,7.3178,9.0499],[1.0217,0.0012,7.1892,7.6322],[1.0249,0.0021,7.183,6.3556],[1.0256,0.0015,7.1078,5.8184],[1.0265,0.0009,7.0223,5.2419],[1.0261,0.0009,7.1107,4.8891],[1.0259,0.0007,7.1938,4.5609],[1.0236,0.0014,7.6465,4.6098],[1.0209,0.0009,7.9056,4.725],[1.0206,0.0007,7.9903,4.4563],[1.0205,0.0007,8.1699,4.1323],[1.0196,0.0017,8.5382,3.8396],[1.019,0.0006,8.4086,3.7777],[1.0196,0.0018,8.659,3.3078],[1.0165,0.001,8.842,3.8253],[1.0157,0.0015,9.0842,3.6298],[1.0138,0.0013,9.29,3.6955],[1.012,0.0012,9.7027,3.9198],[1.0105,-0.0,9.7263,4.2093],[1.0112,0.002,10.1965,3.5189],[1.0098,0.0023,10.5248,3.5863],[1.0093,0.0012,10.546,3.8032],[1.0102,0.0019,10.6314,3.2546],[1.0108,0.0031,10.8519,2.7534],[1.0101,0.0022,10.8425,2.9676],[1.0098,0.0014,10.7682,3.0697],[1.0101,0.0022,10.9274,2.7534],[1.0103,0.0028,11.0901,2.4179],[1.011,0.0026,11.2033,2.3007],[1.0108,0.0027,11.3745,2.2294],[1.0103,0.0025,11.4815,2.3716],[1.01,0.002,11.526,2.5526],[1.0099,0.0013,11.4791,2.7909]]];let sqLoad=false,sqLast=-1,sqHas=false,sqMode=-1;
-function sqEnsure(){if(sqLoad)return;sqLoad=true;['seq_c','seq_d'].forEach((d,k)=>{for(let j=0;j<NQ;j++){const im=new Image();im.src='/cinematic/'+d+'/f'+String(j).padStart(2,'0')+'.webp';SQ[k].push(im)}})}
+function sqEnsure(k, center){
+  // Only queue the frames near the current scroll position, including reverse travel.
+  for(let distance=0;distance<=6;distance++){
+    for(const j of new Set([center-distance,center+distance])){
+      if(j<0||j>=NQ||SQ[k][j])continue;
+      const im=new Image();im.decoding='async';im.onload=queue;
+      im.src='/cinematic/'+(k===0?'seq_c':'seq_d')+'/f'+String(j).padStart(2,'0')+'.webp';
+      SQ[k][j]=im;
+    }
+  }
+}
 function sqPlace(m,j){const key=m*1000+(j||0);if(sqMode===key)return;sqMode=key;if(m===0)rooms.insertBefore(sq,rooms.firstChild);else rooms.insertBefore(sq,fulls[j].nextSibling)}
 // clip k (0 = settle, 1 = swap), position t in 0..1; cam = camera amount 0..1. Returns display matrix and its frame-to-plate registration.
 function sqDraw(k,t,cam){
-  const f=clamp(t)*(NQ-1), j=Math.round(f); let im=SQ[k][j];
+  const f=clamp(t)*(NQ-1), j=Math.round(f); sqEnsure(k,j); let im=SQ[k][j];
   if(!(im&&im.complete&&im.naturalWidth)){im=null;for(let d=1;d<NQ&&!im;d++){for(const jj of [j-d,j+d]){const c=SQ[k][jj];if(c&&c.complete&&c.naturalWidth){im=c;break}}}}
   const i0=Math.floor(f), i1=Math.min(NQ-1,i0+1), w=f-i0, A=MQ[k][i0], B=MQ[k][i1];
   const M=[0,1,2,3].map(q=>A[q]+(B[q]-A[q])*w), c=clamp(cam), W=[M[0]*(1-c)+c,M[1]*(1-c),M[2]*(1-c),M[3]*(1-c)];
-  const key=k*100+j; if(im){sqHas=true; if(sqLast!==key){sqLast=key; sqc.drawImage(im,0,0,1424,832);sqc.drawImage(im,40,40,1344,752)}}
+  const key=im?.src; sqHas=Boolean(im); if(im){ if(sqLast!==key){sqLast=key; sqc.drawImage(im,0,0,1424,832);sqc.drawImage(im,40,40,1344,752)}}
   return {M,W};
 }
 function sqCss(W){return 'matrix('+W[0]+','+W[1]+','+(-W[1])+','+W[0]+','+W[2]+','+W[3]+') translate(-40px,-40px)'}
-const bloom=document.getElementById('bloom'),gl=document.getElementById('gl'),sh=document.getElementById('shadow'),c1=document.getElementById('c1');
+const bloom=$('bloom'),gl=$('gl'),sh=$('shadow');
 const g2=gl.getContext('2d');
 const occ=document.createElement('img');occ.src='/cinematic/plates/chair_occ.png';occ.alt='';occ.style.cssText='position:absolute;left:0;top:0;width:136px;height:116px;transform-origin:0 0;pointer-events:none;opacity:0';gl.parentNode.insertBefore(occ,gl.nextSibling);
 const FRL={};
-function ensure(k){
-  if(!k||FRL[k]) return FRL[k];
-  const s=SC.find(x=>x.k===k), arr=[]; let n=0;
-  const done=new Promise(res=>{for(let i=0;i<s.nf;i++){const im=new Image();im.onload=im.onerror=()=>{if(++n===s.nf)res()};im.src='/cinematic/fr_'+(s.fr||k)+'/f'+String(i).padStart(2,'0')+'.webp';arr.push(im)}});
-  return FRL[k]={arr,done,nf:s.nf};
+const activate = element => { if(element?.dataset.src && !element.hasAttribute('src')) element.src=element.dataset.src; };
+function loadScene(index){
+  if(index<0||index>=SC.length)return;
+  activate(fulls[index]);
+  worlds[index].querySelectorAll('img[data-src]').forEach(activate);
+  worlds[index].querySelectorAll('.lf').forEach(leaf=>{
+    if(!leaf.style.backgroundImage)leaf.style.backgroundImage='url('+(SC[index].exit||SC[index].plate)+')';
+  });
+  if(SC[index].k==='corridor')ovs.forEach(activate);
 }
-document.documentElement.style.overflow='hidden';
+function frames(k,angle){
+  const scene=SC.find(x=>x.k===k), key=scene.fr||k, nf=scene.nf;
+  const set=FRL[key]??(FRL[key]={arr:[],nf});
+  const fi=Math.floor((((angle%360)+360)%360)/360*nf+.5)%nf;
+  for(const delta of [0,1,-1,2,-2,3,-3]){
+    const j=(fi+delta+nf)%nf;
+    if(set.arr[j])continue;
+    const im=new Image();im.decoding='async';im.onload=queue;
+    im.src='/cinematic/fr_'+key+'/f'+String(j).padStart(2,'0')+'.webp';
+    set.arr[j]=im;
+  }
+  return { ...set, fi };
+}
 const stage0=$('stage');
-Promise.all([ensure('hero').done,ensure('property').done]).then(()=>{
-  const l=$('load');l.style.opacity=0;setTimeout(()=>l.remove(),900);
-  const br=$('brand'),it=$('intro');
-  setTimeout(()=>br.classList.add('in'),200);
-  setTimeout(()=>{br.classList.add('dock');it.style.opacity=0},2000);
-  setTimeout(()=>{$('hero').classList.add('in')},2600);
-  setTimeout(()=>{it.remove();document.documentElement.style.overflow='';$('copy').dataset.ready='1'},3400);
-});
-function size(){const d=Math.min(devicePixelRatio,2);gl.width=innerWidth*d;gl.height=innerHeight*d;g2.setTransform(d,0,0,d,0,0)}
-addEventListener('resize',size); size();
+const heroFallback=$('statue-poster');
+const copy=$('copy'), doorCopy=$('door-copy'), contact=$('contact-panel'), hero=$('hero');
+const portrait=$('pm'), heroButton=$('hcta');
+const wipeRows=panel=>[...panel.querySelectorAll('[data-wipe-row]')];
+let mainRows=wipeRows(copy);
+const doorRows=wipeRows(doorCopy), heroRows=wipeRows(hero);
+function wipe(rows,progress,enter){
+  rows.forEach((row,index)=>{
+    const delay=(enter?index:rows.length-index-1)*.045;
+    const amount=ease(clamp((progress-delay)/(1-delay)));
+    row.style.setProperty('--wipe', (100*(enter?1-amount:amount))+'%');
+    row.style.setProperty('--travel', ((enter?1-amount:amount)*(enter?1:-1))+'px');
+    row.dataset.wipeDirection=enter?'in':'out';
+  });
+}
+function showCopy(panel,opacity){
+  panel.style.opacity=opacity;
+  panel.style.visibility=opacity>.001?'visible':'hidden';
+  panel.inert=opacity<.5;
+}
+function size(){
+  const d=Math.min(devicePixelRatio,innerWidth<innerHeight?1.5:2);
+  gl.width=innerWidth*d;gl.height=innerHeight*d;g2.setTransform(d,0,0,d,0,0);
+  queue();
+}
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 const lerp=(a,b,t)=>a+(b-a)*t;
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
 function cover(){const W=innerWidth,H=innerHeight,s=Math.max(W/IW,H/IH);return {s,ox:(W-IW*s)/2,oy:(H-IH*s)/2,W,H}}
 const mix=(p,q,k)=>({x:lerp(p.x,q.x,k),y:lerp(p.y,q.y,k),h:lerp(p.h,q.h,k)});
 let lastSeg=-1,raf=0;
+let stopped=false;
+function queue(){
+  if(!stopped&&!raf)raf=requestAnimationFrame(tick);
+}
 let mx=.5,my=.5,sx=.5,sy=.5;
 const onMove=e=>{mx=e.clientX/innerWidth;my=e.clientY/innerHeight}; addEventListener('pointermove',onMove);
-let tPrev=performance.now();
+addEventListener('scroll',queue,{passive:true});
+addEventListener('resize',size);
+document.addEventListener('visibilitychange',queue);
 function tick(){
-  raf=requestAnimationFrame(tick);
+  raf=0;
   let sqCorr=null;
   const max=document.documentElement.scrollHeight-innerHeight;
   const t=max>0?clamp(scrollY/max):0;
   const tt=t*TW; let sg=0; while(sg<N-1&&tt>B[sg+1]-1e-9) sg++; const ur=clamp((tt-B[sg])/Wt[sg]);
   const i=Math.max(0,sg), s=SC[i], nx=SC[i+1], last=!nx;
   const cor=s.k==='corridor', u=cor?clamp((ur-.78)/.22):ur;
-  if(i<=1)sqEnsure();
-  if(i!==lastSeg){lastSeg=i; ensure(s.k); ensure(nx&&nx.k); const n2=SC[i+2]; ensure(n2&&n2.k);}
-  const now=performance.now(), dt=Math.min(.05,(now-tPrev)/1000); tPrev=now;
+  if(i!==lastSeg){lastSeg=i;loadScene(i);loadScene(i+1);loadScene(i-1);}
+  const now=performance.now();
   const ha=(i===0)?1-clamp(u/.06):0;
+  if(ha>0&&!document.hidden)queue();
   sx+=(mx-sx)*.05; sy+=(my-sy)*.05;
   const hk=1+ha*(.010+.008*Math.sin(now/2600)), hox=ha*(.5-sx)*16, hoy=ha*(.5-sy)*9;
-  const cv=cover(), C={x:cv.W/2,y:cv.H/2};
+  const cv=cover(), C={x:cv.W/2,y:cv.H/2}, phone=cv.W<cv.H;
+  const contactOffset=phone?cv.H*.15:0;
+  stage0.classList.toggle('contact-scene',last||(nx?.k==='contact'&&u>.88));
   const [dx0,dy0,dx1,dy1]=s.door, DW=dx1-dx0, DH=dy1-dy0;
-  const Dc={x:cv.ox+(dx0+dx1)/2*cv.s,y:cv.oy+(dy0+dy1)/2*cv.s};
   const Zd=Math.max(1.25,.80*cv.H/(DH*cv.s)), Zh=Math.max(cv.W/(DW*cv.s)*.30,1.06*IH/DH), Zo=Zh*DH/IH;
   const camAt=uu=>{const e=ease(clamp((uu-.26)/.26));let zz=lerp(1+.05*clamp(uu/.26),Zd,e);zz=lerp(zz,Zh,ease(clamp((uu-.52)/.20)));
     let fx=lerp(IW/2,(dx0+dx1)/2,e), fy=lerp(IH/2,(dy0+dy1)/2,e); const hw=cv.W/(2*cv.s*zz), hh=cv.H/(2*cv.s*zz);
@@ -149,15 +270,16 @@ function tick(){
   const M=glide&&s.match; let pm=0,mk=1,mxa=0,may=0,Ps={x:0,y:0};
   if(M){pm=ease(clamp((ug-.08)/.80)); const Hs={x:cv.ox+s.match[0][0]*cv.s,y:cv.oy+s.match[0][1]*cv.s}; Ps={x:cv.ox+s.match[1][0]*cv.s,y:cv.oy+s.match[1][1]*cv.s}; mk=lerp(s.match[0][2]/s.match[1][2],1,pm); mxa=lerp(Hs.x,Ps.x,pm); may=lerp(Hs.y,Ps.y,pm)}
   const gx=glide?(M?ease(clamp((pm-.3)/.3)):ease(clamp((ug-(s.still?.42:.30))/.16))):0;
-  const inWorld=glide?false:(last||u<.72);
+  const doorway=s.k==='banking';
+  const inWorld=glide?false:(last||u<(doorway?.89:.72));
   const cam=last?{z:1+.04*u,F:C}:camAt(u);
   if(!(inWorld&&s.k==='banking'))occ.style.opacity=0;
   worlds.forEach((w,j)=>{w.style.display=(j===i&&inWorld)?'block':'none'});
-  fulls.forEach((f,j)=>{if(glide){if(j!==i&&j!==i+1)f.style.opacity=0}else f.style.opacity=(!last&&j===i+1&&!inWorld)?1:0});
+  fulls.forEach((f,j)=>{f.style.clipPath='none';if(glide){if(j!==i&&j!==i+1)f.style.opacity=0}else f.style.opacity=(!last&&j===i+1&&!inWorld)?1:0});
   if(!(glide&&s.still)){sq.style.opacity=0}
   if(inWorld){
     const w=worlds[i];
-    w.style.transform='translate('+(C.x+(cv.ox-cam.F.x)*cam.z)+'px,'+(C.y+(cv.oy-cam.F.y)*cam.z)+'px) scale('+(cv.s*cam.z)+')';
+    w.style.transform='translate('+(C.x+(cv.ox-cam.F.x)*cam.z)+'px,'+(C.y+(cv.oy-cam.F.y)*cam.z-(last?contactOffset:0))+'px) scale('+(cv.s*cam.z)+')';
     if(s.k==='banking'){occ.style.transform=w.style.transform+' translate(930px,404px)';occ.style.opacity=1}
     const lf=w.querySelectorAll('.lf');
     if(lf.length){const p=DW*2; lf[0].style.transform='perspective('+p+'px) rotateY('+(-open*112)+'deg)'; lf[1].style.transform='perspective('+p+'px) rotateY('+(open*112)+'deg)'}
@@ -165,12 +287,12 @@ function tick(){
     const bl=Math.sin(pn*Math.PI)*2, around=(k,tx,ty)=>'translate('+(tx-(k-1)*cv.W/2)+'px,'+(ty-(k-1)*cv.H/2)+'px) scale('+k+')';
     if(M){fulls[i].style.transform=around(hk,hox,hoy); fulls[i+1].style.transform='translate('+(mxa-Ps.x*mk)+'px,'+(may-Ps.y*mk)+'px) scale('+mk+')'; fulls[i].style.opacity=1; fulls[i].style.filter=fulls[i+1].style.filter='none';
       fulls[i+1].style.opacity=0;
-      if(nx.still){sqEnsure(); const q0=sqDraw(0,0,0); if(!sqHas) fulls[i+1].style.opacity=ease(clamp((pm-.10)/.5)); sq.style.transform='translate('+(mxa-Ps.x*mk)+'px,'+(may-Ps.y*mk)+'px) scale('+mk+') translate('+cv.ox+'px,'+cv.oy+'px) scale('+cv.s+') '+sqCss(q0.W); sq.style.opacity=ease(clamp((pm-.10)/.5)); sqPlace(1,i+1)}}
+      if(nx.still){const q0=sqDraw(0,0,0); if(!sqHas) fulls[i+1].style.opacity=ease(clamp((pm-.10)/.5)); sq.style.transform='translate('+(mxa-Ps.x*mk)+'px,'+(may-Ps.y*mk)+'px) scale('+mk+') translate('+cv.ox+'px,'+cv.oy+'px) scale('+cv.s+') '+sqCss(q0.W); sq.style.opacity=ease(clamp((pm-.10)/.5)); sqPlace(1,i+1)}}
     else if(s.still){
       fulls[i].style.transform=fulls[i+1].style.transform='none'; fulls[i].style.filter=fulls[i+1].style.filter='none';
       const bk=ease(clamp((pn-.95)/.05)), st=ease(clamp((ug-.04)/.34));
       const tq=pn>0?pn:st, kq=pn>0?1:0, cm=ease(clamp(tq/.22))*ease(clamp((1-tq)/.22));
-      sqEnsure(); const qq=sqDraw(kq,tq,cm); sqCorr=qq;
+      const qq=sqDraw(kq,tq,cm); sqCorr=qq;
       sq.style.transform='translate('+cv.ox+'px,'+cv.oy+'px) scale('+cv.s+') '+sqCss(qq.W); sq.style.opacity=1; sqPlace(0);
       fulls[i].style.opacity=sqHas?0:1; fulls[i+1].style.opacity=bk;
     }
@@ -180,7 +302,32 @@ function tick(){
     fulls[i].style.filter=fulls[i+1].style.filter=bl>.05?'blur('+bl+'px)':'none';}
   } else {
     const z2=lerp(zq,1.0,eC), fx=lerp(cv.ox+E.ex*cv.s,C.x,eC), fy=lerp(cv.oy+E.ey*cv.s,C.y,eC);
-    fulls[i+1].style.transform='translate('+(C.x-fx*z2)+'px,'+(C.y-fy*z2)+'px) scale('+z2+')';
+    fulls[i+1].style.transform='translate('+(C.x-fx*z2)+'px,'+(C.y-fy*z2-(nx.k==='contact'?contactOffset*eC:0))+'px) scale('+z2+')';
+  }
+  if(doorway){
+    const arrival=fulls[i+1], frame=ease(clamp((u-.64)/.24));
+    const zoom=lerp(cam.z*DH/IH*E.q, 1, frame);
+    const left=C.x+(cv.ox+dx0*cv.s-cam.F.x)*cam.z;
+    const top=C.y+(cv.oy+dy0*cv.s-cam.F.y)*cam.z;
+    const right=left+DW*cv.s*cam.z, bottom=top+DH*cv.s*cam.z;
+    const centerX=lerp((left+right)/2,C.x,frame);
+    const centerY=lerp((top+bottom)/2,C.y,frame);
+    const sourceX=lerp(cv.ox+E.ex*cv.s,C.x,frame);
+    const sourceY=lerp(cv.oy+E.ey*cv.s,C.y,frame);
+    const x=centerX-sourceX*zoom, y=centerY-sourceY*zoom;
+    const inset=(value,max)=>clamp(value,0,max);
+    const edges=[
+      inset((lerp(top,0,frame)-y)/zoom,cv.H),
+      inset(cv.W-(lerp(right,cv.W,frame)-x)/zoom,cv.W),
+      inset(cv.H-(lerp(bottom,cv.H,frame)-y)/zoom,cv.H),
+      inset((lerp(left,0,frame)-x)/zoom,cv.W),
+    ];
+    arrival.style.transform='translate('+x+'px,'+y+'px) scale('+zoom+')';
+    arrival.style.clipPath=frame<1?'inset('+edges.map(n=>n+'px').join(' ')+')':'none';
+    arrival.style.opacity=ease(clamp((u-.62)/.08));
+    arrival.style.filter='none';
+    // The chair belongs to the outgoing room and clears as the portal fills.
+    occ.style.opacity=inWorld?1-frame:0;
   }
   let sa=1;
   if(cor){
@@ -223,91 +370,168 @@ function tick(){
     P={x:cv.ox+X*cv.s,y:cv.oy+Y*cv.s,h:P.h*r};
   }
   if(i===0&&ha>0){ang+=14*Math.sin(now/1500)*ha; P={x:C.x+(P.x-C.x)*hk+hox,y:C.y+(P.y-C.y)*hk+hoy,h:P.h*hk}}
+  if(phone){
+    if(last) P.y-=contactOffset;
+    else if(nx?.k==='contact')P.y-=contactOffset*eC;
+    if(cor&&ur<.78){
+      const presence=ease(clamp((ur-.015)/.10))*(1-ease(clamp((ur-.68)/.10)));
+      P=mix(P,{x:cv.W*.83,y:cv.H*.71,h:cv.W*.35},presence);
+      sa=1-.32*presence;
+    }
+    const adjustedHeight=Math.min(P.h,cv.W*.78,cv.H*.58);
+    const safety=adjustedHeight*.43;
+    P={x:clamp(P.x,safety,cv.W-safety),y:clamp(P.y,adjustedHeight+cv.H*.08,cv.H*.91),h:adjustedHeight};
+  }
   g2.clearRect(0,0,innerWidth,innerHeight);
   const drawSetA=(k,al)=>{
-    const set=FRL[k]; if(!set) return;
-    const nf=set.nf, fi=Math.floor((((ang%360)+360)%360)/360*nf+.5)%nf; let im=set.arr[fi];
-    if(!(im&&im.complete&&im.naturalWidth)){im=null;for(let d=1;d<=nf/2&&!im;d++){for(const j of [(fi+d)%nf,(fi-d+nf)%nf]){const c=set.arr[j];if(c&&c.complete&&c.naturalWidth){im=c;break}}}}
+    const {arr,nf,fi}=frames(k,ang); let im=arr[fi];
+    if(!(im&&im.complete&&im.naturalWidth)){im=null;for(let d=1;d<=nf/2&&!im;d++){for(const j of [(fi+d)%nf,(fi-d+nf)%nf]){const c=arr[j];if(c&&c.complete&&c.naturalWidth){im=c;break}}}}
     if(im&&im.complete&&im.naturalWidth){
       const sc=im.naturalWidth/FW0, kk=P.h/((FEETY-TOPY)*sc);
       g2.globalAlpha=al; g2.drawImage(im,P.x-FEETX*sc*kk,P.y-FEETY*sc*kk,im.naturalWidth*kk,im.naturalHeight*kk); g2.globalAlpha=1;
     }
   };
+  heroFallback.hidden=i!==0||Boolean(FRL.hero?.arr[0]?.naturalWidth);
   g2.globalAlpha=1; drawSetA(s.k,glide?1-gx:sa);
   if(!last){const lb=glide?gx:ease(clamp((u-.62)/.10)); if(lb>0) drawSetA(nx.k,lb)}
   const sw=P.h*.62, shh=P.h*.10;
   sh.style.width=sw+'px'; sh.style.height=shh+'px'; sh.style.left=(P.x-sw/2)+'px'; sh.style.top=(P.y-shh*.55)+'px'; sh.style.opacity=(P.x<-.05*cv.W||P.x>cv.W*1.05)?0:.8*sa;
   // ---- content layer
-  const ck_=(s.still&&pn>.5)?nx.k:s.k, C1=CP[ck_]||{k:'',h:'',l:[]}, cp=$('copy');
-  if(cp.dataset.k!==ck_){
-    cp.dataset.k=ck_;
-    if(s.k==='corridor'){cp.dataset.pi='-1'}
-    else{
-      $('ck').textContent=C1.k; $('ch').textContent=C1.h;
-      $('cl').innerHTML=C1.l.map(x=>'<li>'+x+'</li>').join('');
-      const b=$('cta'); b.style.display=C1.cta?'inline-flex':'none'; b.textContent=C1.cta||'';
-    }
-  }
-  let co=0;
+  const ck_=(s.still&&pn>.5)?nx.k:s.k, C1=CP[ck_];
+  let co=0, partner=-1;
   if(s.k==='corridor'){
-    const pi=ur<.30?0:ur<.55?1:2, wn=[[.07,.26],[.34,.50],[.58,.76]][pi];
-    co=ease(clamp((ur-wn[0])/.03))*(1-ease(clamp((ur-wn[1]+.03)/.03)));
-    if(cp.dataset.pi!==String(pi)){cp.dataset.pi=String(pi);const P=PT[pi];$('ck').textContent=P.r;$('ch').textContent=P.n;$('cl').innerHTML='<li>'+P.q+'</li>';$('cta').style.display='none';$('pimg').src=P.img}
-    $('pm').style.opacity=0;
-  } else {
-    const pst=SC[i-1]&&SC[i-1].still;
-    co=(s.k==='group'||s.k==='hero')?0:s.still?ease(clamp((u-.22)/.12))*(1-ease(clamp(1-Math.abs(pn-.5)/.25))):(pst?1:ease(clamp((u-.03)/.09)))*(1-ease(clamp((u-.30)/.08)));
-    if(last) co=1;
-    $('pm').style.opacity=0;
+    partner=ur<.30?0:ur<.55?1:2;
+    const first=[.035,.30,.55][partner], end=[.30,.55,.79][partner];
+    co=ease(clamp((ur-first)/.035))*(1-ease(clamp((ur-end+.045)/.045)));
+  } else if(C1 && s.k!=='hero' && !last){
+    const arrive=s.k==='office'||SC[i-1]?.still;
+    co=s.still?ease(clamp((u-.10)/.15))*ease(clamp(Math.abs(pn-.5)/.17)):
+      (arrive?1:ease(clamp((u-.015)/.09)))*(1-ease(clamp((u-.54)/.21)));
   }
-  cp.classList.toggle('r',s.k==='corridor');
-  cp.style.opacity=co; cp.style.transform='translateY('+((1-co)*18)+'px)'; cp.style.pointerEvents=co>.5?'auto':'none';
-  const hr=$('hero'), hf=i===0?1-ease(clamp((u-.03)/.10)):0;
-  hr.style.opacity=hf; hr.style.transform='translateY('+((1-hf)*-14)+'px)'; hr.style.pointerEvents=hf>.5?'auto':'none';
-  hr.classList.toggle('sc',i!==0||u>.02);
-  if(heroVid&&!still){const want=i===0&&u<.9; if(want&&!vidOn){vidOn=true;const pr=heroVid.play(); if(pr&&pr.catch)pr.catch(()=>{vidOn=false})} else if(!want&&vidOn){vidOn=false;heroVid.pause()}}
-  document.getElementById('hint').style.opacity=t<.01?.6:0;
+  if(doorway)co=1;
+  const contentKey=partner>=0?'partner-'+partner:ck_;
+  if(copy.dataset.k!==contentKey){
+    copy.dataset.k=contentKey;
+    const entry=partner>=0?{k:PT[partner].r,h:PT[partner].n,l:[PT[partner].q]}:C1;
+    $('ck').textContent=entry?.k||'';
+    $('ch').textContent=entry?.h||'';
+    $('cl').replaceChildren(...(last?[]:entry?.l||[]).map(line=>{
+      const li=document.createElement('li');
+      li.dataset.wipeRow='';
+      li.textContent=line;
+      return li;
+    }));
+    mainRows=wipeRows(copy);
+    if(partner>=0){$('pimg').src=PT[partner].img;$('pimg').alt=PT[partner].n;}
+  }
+  copy.classList.toggle('r',partner>=0);
+  copy.classList.toggle('is-door-text',doorway);
+  let cursor=doorway?clamp((u-.50)/.27):0;
+  if(doorway && cursor>=1)co=0;
+  copy.style.setProperty('--shade',1-ease(cursor));
+  wipe(mainRows,cursor,false);
+  showCopy(copy,co);
+  portrait.style.opacity=partner>=0?co:0;
+  portrait.setAttribute('aria-hidden','true');
+  cursor=doorway?clamp((u-.72)/.24):0;
+  doorCopy.style.setProperty('--shade',ease(cursor));
+  wipe(doorRows,cursor,true);
+  showCopy(doorCopy,doorway&&cursor>.01?1:0);
+  cursor=i===0?clamp((u-.25)/.46):1;
+  hero.style.setProperty('--shade',1-ease(cursor));
+  wipe(heroRows,cursor,false);
+  showCopy(hero,i===0&&cursor<1?1:0);
+  heroButton.tabIndex=i===0&&cursor<.65?0:-1;
+  heroButton.style.pointerEvents=i===0&&cursor<.65?'auto':'none';
+  // Match the hero wall texture until the Property still covers it.
+  const wantVideo=i===0&&!document.hidden;
+  if(wantVideo&&!vidOn){vidOn=true;heroVid.play().catch(()=>{});}
+  if(!wantVideo&&vidOn){vidOn=false;heroVid.pause();}
+  const arrivingContact=!last&&nx?.k==='contact'?ease(clamp((u-.90)/.10)):0;
+  showCopy(contact,last?1:arrivingContact);
+  $('hint').style.opacity=i===0&&u<.25?.7:0;
 }
-tick();
-return ()=>{cancelAnimationFrame(raf);removeEventListener('resize',size);removeEventListener('pointermove',onMove);document.documentElement.style.overflow=''};
+size();
+const hashTarget=document.getElementById(location.hash.slice(1));
+const anchorFrame=hashTarget?requestAnimationFrame(()=>hashTarget.scrollIntoView()):0;
+return ()=>{
+  stopped=true;
+  cancelAnimationFrame(raf);
+  cancelAnimationFrame(anchorFrame);
+  removeEventListener('scroll',queue);
+  removeEventListener('resize',size);
+  removeEventListener('pointermove',onMove);
+  document.removeEventListener('visibilitychange',queue);
+  heroVid?.pause();
+  rooms.replaceChildren();
+  occ.remove();
+};
 
-  }, [ok]);
+  }, [motion]);
   return (
-    <div className="cine">
+    <div className={'cine '+(motion?'has-motion':'static-view')+(intro&&motion?' is-intro':'')}>
       <link rel="stylesheet" href="/cinematic/cinematic.css" />
       {chk && !ok && (
-        <div id="gate" role="dialog" aria-modal="true" aria-label="Disclaimer and user acknowledgement">
+        <div id="gate" ref={gate} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Disclaimer and user acknowledgement">
           <div className="gbox">
             <img className="glogo" src="/media/logo.png" alt="Lexora Advocates and Consultants" />
             <h1>{DIS_TITLE}</h1>
             <div className="gscroll" tabIndex={0}>
-              {DIS_BODY.map((r, i) => r[0] === 'h' ? <h3 key={i}>{r[1]}</h3> : r[0] === 'c' ? <p key={i}>{r[1]}</p> : <p key={i} className="gn">{r[1]}</p>)}
+              {DIS_BODY.map((r,i)=>r[0]==='h'?<h3 key={i}>{r[1]}</h3>:<p key={i} className={r[0]==='c'?undefined:'gn'}>{r[1]}</p>)}
             </div>
             <p className="gack">{DIS_ACK}</p>
-            {no ? <p className="gno">You have chosen not to proceed. Please close this window to exit the website.</p> : (
-              <div className="gbtn"><button type="button" onClick={agree}>I AGREE</button><button type="button" className="alt" onClick={() => setNo(true)}>I DISAGREE / EXIT</button></div>
+            {no?<p className="gno" role="status">You have chosen not to proceed. Please close this window to exit the website.</p>:(
+              <div className="gbtn"><button type="button" onClick={agree}>I AGREE</button><button type="button" className="alt" onClick={()=>{setNo(true);gate.current.focus();}}>I DISAGREE / EXIT</button></div>
             )}
           </div>
         </div>
       )}
-      <div id="track" />
-      <div id="stage">
-        <div id="rooms" />
-        <div id="shadow" />
-        <canvas id="gl" />
-        <div id="bloom" style={{position:'absolute',inset:0,pointerEvents:'none',opacity:0,background:'radial-gradient(ellipse at 50% 55%,rgba(255,226,170,.85),rgba(255,200,130,.35) 45%,rgba(40,20,0,0) 75%)'}} />
-        <div id="vig" /><div id="grain" />
-        <div id="intro" />
-        <div id="hero">
-          <span className="hk">Lexora Advocates &amp; Consultants, Nagpur</span>
-          <h1 className="hh">{'Committed to protecting your rights with precision and dedication.'.split(' ').map((w, i) => <span className="hw" key={i}><i style={{ transitionDelay: (0.25 + i * 0.09) + 's' }}>{w}</i></span>)}</h1>
-          <a id="hcta" href="#contact" onClick={(e)=>{e.preventDefault();window.scrollTo({top:document.documentElement.scrollHeight,behavior:'smooth'})}}>Speak with us</a>
+      <div inert={chk&&!ok}>
+        <header id="site-tools">
+          <a href="#brief" onClick={jump}><img src="/media/logo.png" alt="Lexora Advocates and Consultants" /></a>
+          <details>
+            <summary>Chapters</summary>
+            <nav aria-label="Page chapters">
+              {chapters.map(scene=><a key={scene.k} href={'#'+anchors[scene.k]} onClick={jump}>{scene.k==='hero'?'The Brief':scene.k==='property'?'Practice areas':scene.cap}</a>)}
+              {!reduce&&<button type="button" onClick={()=>{setStaticView(!staticView);setIntro(false);}}>{staticView?'Play cinematic motion':'Turn off motion'}</button>}
+            </nav>
+          </details>
+        </header>
+        <main id="track" style={{'--scroll-length':(totalWeight*220)+'svh'}}>
+          {SC.map((scene,index)=>{
+            const entry=CP[scene.k], key=anchors[scene.k]||scene.k;
+            return <section key={scene.k} className="flow-chapter" id={key} tabIndex={-1} style={{'--chapter-start':chapterStart(index)}}>
+              <div className="flow-body">
+                <img className="flow-plate" src={scene.plate} alt="" loading={index===0?'eager':'lazy'} decoding="async" />
+                <div className="flow-copy">
+                  {scene.k==='hero'?<><span>{entry.k}</span><h1>{entry.h}</h1><a href="#contact">{entry.cta}</a></>:
+                    scene.k==='corridor'?<><h2>Meet the partners.</h2>{PT.map(partner=><article key={partner.n}><img src={partner.img} alt="" loading="lazy"/><div><h3>{partner.n}</h3><p>{partner.r}</p><p>{partner.q}</p></div></article>)}</>:
+                    <><span>{entry?.k}</span><h2>{entry?.h||scene.cap}</h2>{scene.k==='contact'?<ContactLinks/>:<ul>{entry?.l.map(line=><li key={line}>{line}</li>)}</ul>}</>}
+                </div>
+              </div>
+            </section>;
+          })}
+        </main>
+        <div id="stage" tabIndex={-1} hidden={!motion}>
+          <img className="stage-poster" src={SC[0].plate} alt="" />
+          <div id="rooms" aria-hidden="true" />
+          <div id="shadow" aria-hidden="true" />
+          <img id="statue-poster" src="/cinematic/fr_hero/f00.webp" alt="" />
+          <canvas id="gl" aria-hidden="true" />
+          <div id="bloom" aria-hidden="true" />
+          <div id="vig" /><div id="grain" />
+          <div id="hero" className="in">
+            <span className="hk" data-wipe-row>{CP.hero.k}</span>
+            <h1 className="hh" data-wipe-row>{CP.hero.h}</h1>
+            <div className="hero-action" data-wipe-row><a id="hcta" href="#contact" onClick={jump}>{CP.hero.cta}</a></div>
+          </div>
+          <div id="pm" aria-hidden="true"><img id="pimg" alt="" /></div>
+          <div id="copy" className="chapter-copy" aria-hidden="true"><span id="ck" data-wipe-row/><h2 id="ch" data-wipe-row/><ul id="cl"/></div>
+          <div id="door-copy" className="chapter-copy is-door-text" aria-hidden="true"><span data-wipe-row>{CP.office.k}</span><h2 data-wipe-row>{CP.office.h}</h2><ul>{CP.office.l.map(line=><li data-wipe-row key={line}>{line}</li>)}</ul></div>
+          <div id="contact-panel" className="chapter-copy" tabIndex={-1} aria-label="Contact Lexora"><span>{CP.contact.k}</span><h2>{CP.contact.h}</h2><ContactLinks/></div>
+          {intro&&<div className="intro-mark"><img src="/media/logo.png" alt="" /><button type="button" onClick={()=>{setIntro(false);document.querySelector('#site-tools summary').focus({preventScroll:true});}}>Skip intro</button></div>}
+          <div id="hint" aria-hidden="true">Scroll</div>
         </div>
-        <div id="pm"><div id="pglow" /><img id="pimg" alt="" /></div>
-        <div id="copy"><span id="ck" /><h2 id="ch" /><ul id="cl" /><a id="cta" href="#contact" onClick={(e)=>{e.preventDefault();window.scrollTo({top:document.documentElement.scrollHeight,behavior:'smooth'})}} /></div>
-        <img id="brand" src="/media/logo.png" alt="Lexora Advocates and Consultants" />
-        <div id="hint">Scroll</div>
-        <div id="load">Loading</div>
       </div>
     </div>
   );
