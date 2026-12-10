@@ -60,6 +60,16 @@ const contactLinks = [
 ];
 const address = '56, Opposite Kumbhalkar College, Ganeshpeth, Nagpur 440018';
 
+function Seal() {
+  return <svg className="contact-seal" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+    <defs><path id="seal-arc" d="M60 60 m-43 0 a43 43 0 1 1 86 0 a43 43 0 1 1 -86 0" /></defs>
+    <circle cx="60" cy="60" r="56" fill="none" stroke="currentColor" strokeWidth="1.6" />
+    <circle cx="60" cy="60" r="31" fill="none" stroke="currentColor" strokeWidth="1" />
+    <text fontSize="8.4" letterSpacing="2.4" fill="currentColor"><textPath href="#seal-arc" startOffset="2">ADVOCATES AND CONSULTANTS · NAGPUR ·</textPath></text>
+    <text x="60" y="66" textAnchor="middle" fontSize="17" letterSpacing="3" fill="currentColor">LEXORA</text>
+  </svg>;
+}
+
 function ContactLinks() {
   return <ul>{contactLinks.map(([label, href]) => <li key={href}><a href={href}>{label}</a></li>)}<li>{address}</li></ul>;
 }
@@ -323,7 +333,19 @@ function frames(k,angle){
 const stage0=$('stage');
 const heroFallback=$('statue-poster');
 const imageReady=image=>Boolean(image?.complete&&image.naturalWidth);
-let sY=scrollY,lastActorFrame=null,lastPB=null,walkPhase=0,walkAmt=0,idleTimer=0;
+let sY=scrollY,lastActorFrame=null,lastPB=null,walkPhase=0,walkAmt=0,idleTimer=0,lastT=performance.now(),contactLive=false;
+// Timed moments: scroll only decides whether a moment is armed; the clock plays it, so a fast scroll never skips it.
+const gates={}, rv={k:'',t:0};
+const gate=(key,on,up,down,d)=>{const g=gates[key]??0;return gates[key]=on?Math.min(1,g+d/up):Math.max(0,g-d/down)};
+function timedRows(rows,t){
+  rows.forEach((row,index)=>{
+    const delay=index===0?0:index===1?.18:.62+(index-2)*.34;
+    const amount=ease(clamp((t-delay)/.7));
+    row.style.setProperty('--wipe',(100*(1-amount))+'%');
+    row.style.setProperty('--travel',(1-amount)+'px');
+    row.dataset.wipeDirection='in';
+  });
+}
 const copy=$('copy'), incomingCopy=$('door-copy'), hero=$('hero');
 const portrait=$('pm'), heroButton=$('hcta');
 const wipeRows=panel=>[...panel.querySelectorAll('[data-wipe-row]')];
@@ -396,6 +418,7 @@ function tick(){
     if(nx)frames(nx.k,0);
   }
   const now=performance.now();
+  const dt=Math.min(.1,(now-lastT)/1000); lastT=now;
   const ha=(i===0)?1-clamp(u/.06):0;
   if(ha>0&&!document.hidden)queue();
   sx+=(mx-sx)*.05; sy+=(my-sy)*.05;
@@ -412,12 +435,14 @@ function tick(){
     return {z:zz,F:{x:cv.ox+fx*cv.s,y:cv.oy+fy*cv.s}}};
   const glide=Boolean(cue||s.still);
   const E=ENT[i];
-  const pn=s.still?ease(clamp((u-.42)/.52)):0;
+  if(!s.still){gates.pn=0;gates.settle=0}
+  if(s.k!=='office')gates.office=0;
+  const pn=s.still?ease(gate('pn',u>.42,3.4,1.6,dt)):0;
   const bankingReady=!doorway||(imageReady(worlds[i].querySelector('.door-opening img'))&&imageReady(fulls[i+1]));
   const doorU=bankingReady?u:Math.min(u,.49);
   doorsEl.forEach((d,j)=>{d.hidden=!(doorway&&j===i&&doorU<.89)});
   const inWorld=!glide&&(!doorway||doorU<.89);
-  if(s.k==='office')osqDraw(worlds[i].querySelector('.prop-seq'),clamp((doorU-.03)/.31));
+  if(s.k==='office')osqDraw(worlds[i].querySelector('.prop-seq'),gate('office',doorU>.03,5,1.2,dt));
   const cam=doorway?camAt(doorU):{z:1,F:C};
   const sceneOffset=scene=>phone&&scene.mobileFocus?(cv.W-IW*cv.s)*scene.mobileFocus:cv.ox;
   if(!(inWorld&&isBank))occ.style.opacity=0;
@@ -474,7 +499,7 @@ function tick(){
   } else {
     fulls[i].style.transform=fulls[i+1].style.transform='none';
     fulls[i].style.filter=fulls[i+1].style.filter='none';
-    const bank=ease(clamp((pn-.95)/.05)), settle=ease(clamp((u-.04)/.34));
+    const bank=ease(clamp((pn-.95)/.05)), settle=ease(gate('settle',u>.04,3.8,1.2,dt));
     const time=pn>0?pn:settle, sequence=pn>0?1:0;
     const camera=ease(clamp(time/.22))*ease(clamp((1-time)/.22));
     const paint=sqDraw(sequence,time,camera); sqCorr=paint;
@@ -550,7 +575,7 @@ function tick(){
     else if(doorU<=.72)P=mix(scr(.50),threshold,ease(clamp((doorU-.50)/.22)));
     else P=mix(threshold,platePoint(nx.feet,nx.h,undefined,nx),ease(clamp((doorU-.72)/.24)));
     if(nx.k==='contact'&&phone)P.y-=contactOffset*ease(clamp((doorU-.72)/.24));
-    ang=90*ease(clamp((doorU-.25)/.18))+90*ease(clamp((doorU-.44)/.10))+180*ease(clamp((doorU-.88)/.09));
+    ang=90*ease(clamp((doorU-.25)/.18))+90*ease(clamp((doorU-.44)/.10))+180*ease(clamp((doorU-.84)/.13));
   } else {
     P=mix(platePoint(s.feet,s.h),platePoint(nx.feet,nx.h),pn);
     ang=360*pn;
@@ -581,6 +606,16 @@ function tick(){
   const nowS=now/1000, idleK=1-walkAmt;
   P={x:P.x+Math.sin(nowS*.8)*P.h*.0018*idleK,y:P.y-Math.abs(Math.sin(walkPhase))*P.h*.014*walkAmt+Math.sin(nowS*1.4)*P.h*.0032*idleK,h:P.h*(1+.0035*Math.sin(nowS*1.4)*idleK)};
   let paintedActor=false;
+  // Contact shadow on the floor under her feet while she is travelling (the plates carry their own at the plinth).
+  const gs=doorway?ease(clamp((doorU-.14)/.12))*(1-ease(clamp((doorU-.88)/.07))):0;
+  if(gs>.01){
+    g2.save();g2.translate(PB.x,PB.y);g2.scale(1,.15);
+    const shg=g2.createRadialGradient(0,0,0,0,0,PB.h*.30);shg.addColorStop(0,'rgba(10,6,3,'+(.62*gs*sa).toFixed(3)+')');shg.addColorStop(.55,'rgba(10,6,3,'+(.28*gs*sa).toFixed(3)+')');shg.addColorStop(1,'rgba(10,6,3,0)');
+    g2.fillStyle=shg;g2.beginPath();g2.arc(0,0,PB.h*.30,0,6.283);g2.fill();g2.restore();
+  }
+  // A weight shift from foot to foot while she walks.
+  const roll=Math.sin(walkPhase)*.026*walkAmt;
+  g2.save();g2.translate(P.x,P.y);g2.rotate(roll);g2.translate(-P.x,-P.y);
   const drawSetA=(k,al,fallback)=>{
     if(al<=0)return;
     const {arr,nf,fi}=frames(k,ang); let im=arr[fi];
@@ -606,6 +641,11 @@ function tick(){
     drawSetA(nx.k,dissolve);
     g2.globalCompositeOperation='source-over';
   }
+  if(paintedActor&&doorway){
+    // Against the bright doorway she reads as a silhouette, then the room light finds her again.
+    const dk=.34*Math.sin(Math.PI*clamp((doorU-.50)/.30));
+    if(dk>.01){g2.globalCompositeOperation='source-atop';g2.fillStyle='rgba(22,12,5,'+dk.toFixed(3)+')';g2.fillRect(PB.x-PB.h*.4,PB.y-PB.h*1.05,PB.h*.8,PB.h*1.1);g2.globalCompositeOperation='source-over'}
+  }
   if(paintedActor&&dissolve<.5){
     // A soft band of light passes over the bronze, driven by scroll with a slow drift of its own.
     const ph=((nowS/7+sY/2600)%1.7)-.35, bx0=PB.x-PB.h*.34, bw=PB.h*.68, by0=PB.y-PB.h*1.02;
@@ -613,6 +653,7 @@ function tick(){
     sg.addColorStop(0,'rgba(255,236,196,0)');sg.addColorStop(.5,'rgba(255,238,205,'+(.30*sa).toFixed(3)+')');sg.addColorStop(1,'rgba(255,236,196,0)');
     g2.globalCompositeOperation='source-atop';g2.fillStyle=sg;g2.fillRect(bx0,by0,bw,PB.h*1.05);g2.globalCompositeOperation='source-over';
   }
+  g2.restore();
   heroFallback.hidden=paintedActor||i!==0;
   const sw=PB.h*.62, shh=PB.h*.10;
   sh.style.width=sw+'px'; sh.style.height=shh+'px'; sh.style.left=(PB.x-sw/2)+'px'; sh.style.top=(PB.y-shh*.55)+'px'; sh.style.opacity=(PB.x<-.05*cv.W||PB.x>cv.W*1.05)?0:.8*sa;
@@ -640,8 +681,11 @@ function tick(){
   copy.classList.toggle('is-door-text',doorway);
   let cursor=0;
   if(doorway)co*=1-ease(clamp((doorU-.46)/.20));
+  // The title and each service line step in on a clock, from the moment the room arrives.
+  if(rv.k!==contentKey&&!(doorway&&doorU>.84&&rv.k===nx?.k)){rv.k=contentKey;rv.t=0}
+  if(rv.k===contentKey&&rv.t<4)rv.t+=dt;
   copy.style.setProperty('--shade',1-ease(cursor));
-  wipe(mainRows,cursor,false);
+  timedRows(mainRows,rv.k===contentKey?rv.t:99);
   showCopy(copy,co);
   portrait.style.opacity=partner>=0?co:0;
   portrait.setAttribute('aria-hidden','true');
@@ -650,10 +694,15 @@ function tick(){
     incomingCopy.dataset.k=nx?.k||'';
     incomingRows=setChapterCopy(incomingCopy,incoming);
   }
-  cursor=doorway?clamp((doorU-.84)/.14):clamp((roomBlend-.56)/.44);
+  let incClock=0;
+  if(doorway&&incoming){
+    if(doorU>.84){if(rv.k!==nx.k){rv.k=nx.k;rv.t=0}if(rv.t<4)rv.t+=dt;incClock=rv.t}
+    else if(doorU<.80&&rv.k===nx.k){rv.k='';rv.t=0}
+  }
+  cursor=doorway?clamp(incClock/.8):clamp((roomBlend-.56)/.44);
   incomingCopy.style.setProperty('--shade',ease(cursor));
-  wipe(incomingRows,1,true);
-  const incomingOpacity=doorway?ease(cursor):nx?.k==='rotunda'?ease(clamp((roomBlend-.68)/.12)):ease(cursor);
+  if(doorway)timedRows(incomingRows,incClock);else wipe(incomingRows,1,true);
+  const incomingOpacity=doorway?ease(clamp(incClock/.6)):nx?.k==='rotunda'?ease(clamp((roomBlend-.68)/.12)):ease(cursor);
   showCopy(incomingCopy,incoming?incomingOpacity:0);
   cursor=i===0?clamp((u-.50)/.30):1;
   hero.style.setProperty('--shade',1-ease(cursor));
@@ -672,6 +721,10 @@ function tick(){
   if(tagEl.dataset.n!==tagName){tagEl.dataset.n=tagName;tagEl.textContent=tagName}
   $('ct-bar').style.width=(clamp(doorway&&doorU>.66?(doorU-.66)*.5:ur*.8)*100).toFixed(1)+'%';
   $('chapter-tag').style.opacity=(i===0||last)?0:1;
+  // Contact arrives on a clock: once the panel scrolls into view it plays by itself and holds.
+  const cp=$('contact').querySelector('.flow-copy');
+  if(cp){const r=cp.getBoundingClientRect();const want=contactLive?r.top<innerHeight*1.02:r.top<innerHeight*.94;
+    if(want!==contactLive){contactLive=want;$('contact').classList.toggle('live',want);stage0.classList.toggle('contact-live',want)}}
   if(sY!==scrollY)queue();
   // Keep the statue breathing between scrolls, at a gentle 30 frames a second.
   if(!document.hidden&&!idleTimer)idleTimer=setTimeout(()=>{idleTimer=0;queue()},34);
@@ -736,7 +789,7 @@ return ()=>{
                 <div className="flow-copy">
                   {scene.k==='hero'?<><span>{entry.k}</span><h1>{entry.h}</h1><a href="#contact">{entry.cta}</a></>:
                     scene.k==='corridor'?<><h2>Meet the partners.</h2>{PT.map(partner=><article key={partner.n}><img src={partner.img} alt="" loading="lazy"/><div><h3>{partner.n}</h3><p>{partner.r}</p>{partner.q&&<p>{partner.q}</p>}</div></article>)}</>:
-                    scene.k==='contact'?<><h2>{entry.h}</h2><ContactForm/><ContactLinks/></>:
+                    scene.k==='contact'?<><Seal/><h2>{entry.h}</h2><ContactForm/><ContactLinks/></>:
                     <><span>{entry?.k}</span><h2>{entry?.h||scene.cap}</h2><ul>{entry?.l.map(line=><li key={line}>{line}</li>)}</ul></>}
                 </div>
               </div>
