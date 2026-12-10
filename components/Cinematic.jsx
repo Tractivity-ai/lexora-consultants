@@ -14,8 +14,7 @@ const SC=[
  {k:'family',plate:'/cinematic/plates/family.jpg',nf:24,door:[872,12,1110,498],feet:[745,452],h:300,front:[990,508,290],plh:80,mode:'side',cap:'Family law'},
  {k:'firm',plate:'/cinematic/plates/firm.jpg',nf:24,door:[1018,273,1155,558],feet:[1070,592],h:260,front:[1086,566,190],plh:50,mode:'side',cap:'The firm'},
  {k:'rotunda',plate:'/cinematic/plates/rotunda.jpg',nf:24,door:[878,508,982,700],feet:[668,658],h:250,front:[930,704,150],plh:70,mode:'side',cap:'Mission and vision'},
- {k:'corridor',plate:'/cinematic/plates/s1.jpg',nf:24,door:[541,248,797,574],feet:[672,735],h:330,front:[668,592,205],plh:0,mode:'away',dfeet:[668,578],dh:205,exit:'/cinematic/plates/s3.jpg',w:1.6,cap:'Partners'},
- {k:'group',plate:'/cinematic/plates/group.jpg',fr:'hero',nf:36,door:[0,0,10,10],feet:[1139,590],h:345,front:[1139,590,345],plh:0,mode:'side',go:'glide',ent:[1060,520,1.1],cap:'The partners'},
+ {k:'corridor',plate:'/cinematic/plates/s1.jpg',nf:24,door:[541,248,797,574],feet:[668,578],h:205,front:[672,735,330],plh:0,dfeet:[672,735],dh:330,exit:'/cinematic/plates/s3.jpg',w:1.6,cap:'Partners'},
  {k:'insights',plate:'/cinematic/plates/insights.jpg',nf:24,door:[820,38,1032,506],feet:[372,478],h:230,front:[925,515,240],plh:65,mode:'side',cap:'Insights'},
  {k:'contact',plate:'/cinematic/plates/contact.jpg',fr:'hero',nf:36,door:[0,0,10,10],feet:[792,548],h:235,front:[792,548,235],plh:96,mode:'side',ent:[792,430,1.35],cap:'Contact'}
 ];
@@ -29,7 +28,7 @@ const CP={
  family:{k:'Family law',h:'Handled with care.',l:['Family law and matrimonial disputes']},
  firm:{k:'The firm',h:'Every opinion we write must stand the test of law if challenged tomorrow.',l:['Senior partner involvement in all critical matters','Advice rooted in practical litigation experience']},
  rotunda:{k:'Mission and vision',h:'At Lexora, the law is not treated as theory; it is applied as a solution.',l:['Compliance, clear communication and time-bound delivery','Litigation-backed, practically enforceable advice']},
- contact:{k:'Contact',h:'Let us begin with the facts of your matter, wherever you are.',l:['<a href="tel:+917304916240">Call 73049 16240</a>','<a href="https://wa.me/917304916240" target="_blank" rel="noreferrer">WhatsApp us</a>','<a href="mailto:lexoraconsultants@gmail.com">lexoraconsultants@gmail.com</a>','56, Opposite Kumbhalkar College, Ganeshpeth, Nagpur 440018']},
+ contact:{k:'Contact',h:'Contact Lexora.'},
  insights:{k:'Insights',h:'Plain answers to real questions.',l:['What title verification checks','What a Section 138 notice means','How arbitration works']}
 };
 const PT=[
@@ -51,6 +50,31 @@ const address = '56, Opposite Kumbhalkar College, Ganeshpeth, Nagpur 440018';
 
 function ContactLinks() {
   return <ul>{contactLinks.map(([label, href]) => <li key={href}><a href={href}>{label}</a></li>)}<li>{address}</li></ul>;
+}
+
+function ContactForm() {
+  function openDraft(event) {
+    event.preventDefault();
+    const values = new FormData(event.currentTarget);
+    const name = String(values.get('name')).trim();
+    const email = String(values.get('email')).trim();
+    const message = String(values.get('message')).trim();
+    if (!name || !message) {
+      const field = event.currentTarget.elements.namedItem(name ? 'message' : 'name');
+      field.setCustomValidity(name ? 'Please enter a short message.' : 'Please enter your name.');
+      field.reportValidity();
+      return;
+    }
+    const body = `Name: ${name}\r\nEmail: ${email}\r\n\r\n${message}`;
+    window.location.href = 'mailto:lexoraconsultants@gmail.com?subject=Website%20enquiry&body='+encodeURIComponent(body);
+  }
+
+  return <form className="contact-form" onSubmit={openDraft}>
+    <label>Name<input name="name" autoComplete="name" required maxLength={100} onInput={e=>e.currentTarget.setCustomValidity('')} /></label>
+    <label>Email<input name="email" type="email" autoComplete="email" required maxLength={254} /></label>
+    <label className="contact-message">Message<textarea name="message" rows={3} required maxLength={750} onInput={e=>e.currentTarget.setCustomValidity('')} /></label>
+    <div className="contact-submit"><button type="submit">Open email draft</button><p>Send the enquiry from your email app.</p></div>
+  </form>;
 }
 
 export default function Cinematic() {
@@ -113,11 +137,7 @@ export default function Cinematic() {
     event.preventDefault();
     if (location.hash !== hash) history.pushState(null, '', hash);
     section.scrollIntoView({ behavior: 'instant' });
-    if (hash === '#contact') {
-      requestAnimationFrame(() => document.getElementById('contact-panel').focus({ preventScroll: true }));
-    } else {
-      section.focus({ preventScroll: true });
-    }
+    section.focus({ preventScroll: true });
   }
   useEffect(() => {
     if (!motion) return;
@@ -141,12 +161,19 @@ SC.forEach((s,i)=>{
     const ne=nx.ent||[IW/2,IH/2,1], q=ne[2], kk=DH*q/IH, pl=Math.min(0,Math.max(DW-IW*kk,DW/2-ne[0]*kk)), pt=Math.min(0,Math.max(DH-DH*q,DH/2-ne[1]*kk));
     ENT[i]={q,ex:(DW/2-pl)/kk,ey:(DH/2-pt)/kk};
     h+='<div style="position:absolute;left:'+x0+'px;top:'+y0+'px;width:'+DW+'px;height:'+DH+'px;overflow:hidden;background:#1a0f06"><img data-src="'+nx.plate+'" alt="" style="position:absolute;height:'+(DH*q)+'px;width:'+(iw*q)+'px;left:'+pl+'px;top:'+pt+'px;filter:brightness(1.1)"><div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(255,225,170,.25),rgba(0,0,0,0) 70%)"></div></div>';
-    h+='<div class="lf" style="position:absolute;left:'+x0+'px;top:'+y0+'px;width:'+(DW/2)+'px;height:'+DH+'px;transform-origin:0 50%;background-position:-'+x0+'px -'+y0+'px/1344px 752px no-repeat;backface-visibility:hidden"></div>';
-    h+='<div class="lf" style="position:absolute;left:'+(x0+DW/2)+'px;top:'+y0+'px;width:'+(DW/2)+'px;height:'+DH+'px;transform-origin:100% 50%;background-position:-'+(x0+DW/2)+'px -'+y0+'px/1344px 752px no-repeat;backface-visibility:hidden"></div>';
+    h+='<div class="lf" style="position:absolute;left:'+x0+'px;top:'+y0+'px;width:'+(DW/2)+'px;height:'+DH+'px;transform-origin:0 50%;background-position:-'+x0+'px -'+y0+'px"></div>';
+    h+='<div class="lf" style="position:absolute;left:'+(x0+DW/2)+'px;top:'+y0+'px;width:'+(DW/2)+'px;height:'+DH+'px;transform-origin:100% 50%;background-position:-'+(x0+DW/2)+'px -'+y0+'px"></div>';
   }
   w.innerHTML=h; rooms.appendChild(w); worlds.push(w);
 });
 const ovs=['s1','s2','s3'].map(n=>{const f=document.createElement('img');f.className='plate';f.dataset.src='/cinematic/plates/'+n+'.jpg';f.alt='';f.style.opacity=0;f.style.transformOrigin='0 0';rooms.appendChild(f);return f});
+const bankingIndex=SC.findIndex(scene=>scene.k==='banking');
+const bankDoors=document.createElement('div');
+bankDoors.className='bank-doors';
+const bankLeaves=[...worlds[bankingIndex].querySelectorAll('.lf')];
+bankLeaves.forEach(leaf=>leaf.style.setProperty('--leaf-texture-x',leaf.style.backgroundPositionX));
+bankDoors.append(...bankLeaves);
+$('stage').appendChild(bankDoors);
 const sq=document.createElement('canvas');sq.width=1424;sq.height=832;sq.style.cssText='position:absolute;left:0;top:0;width:1424px;height:832px;transform-origin:0 0;opacity:0;pointer-events:none';rooms.insertBefore(sq,rooms.firstChild);
 const sqc=sq.getContext('2d'),SQ=[[],[]],NQ=50,MQ=[[[1.029,0.0001,-7.2532,-1.9503],[1.0284,0.0001,-6.9552,-1.6919],[1.0278,0.0003,-6.5106,-1.4421],[1.0271,0.0005,-5.9495,-1.0768],[1.0264,0.0008,-5.2999,-0.7111],[1.0257,0.0007,-4.7556,-0.257],[1.0252,0.0007,-4.1982,0.1445],[1.0244,0.0005,-3.7228,0.7165],[1.0237,0.0005,-3.1939,1.1893],[1.0236,0.0007,-2.6872,1.5447],[1.0228,0.0009,-2.1112,2.031],[1.0221,0.0011,-1.5659,2.5418],[1.0214,0.0011,-1.0107,3.0405],[1.0207,0.0013,-0.4618,3.5233],[1.0193,0.0008,0.0094,4.2862],[1.0185,0.0006,0.5018,4.9327],[1.0178,0.0008,1.085,5.4967],[1.0175,0.0013,1.65,5.9028],[1.017,0.0013,2.1284,6.496],[1.016,0.0013,2.7087,7.1471],[1.0162,0.0017,3.167,7.4541],[1.0157,0.0014,3.5835,8.0095],[1.0155,0.0013,4.0348,8.5847],[1.0149,0.0014,4.5394,9.1109],[1.0144,0.0016,5.0424,9.6441],[1.0132,0.0017,5.6356,10.2974],[1.0129,0.0013,5.975,10.9416],[1.0121,0.0014,6.4634,11.5641],[1.0112,0.0008,6.8654,12.3727],[1.0112,0.0004,7.1624,13.0064],[1.0113,-0.0001,7.4252,13.5887],[1.0107,0.001,8.1801,13.9974],[1.0105,0.0011,8.6069,14.4708],[1.0105,0.0011,9.0133,14.9477],[1.0101,0.0018,9.6245,15.2606],[1.0093,0.002,10.1496,15.8403],[1.0088,0.0013,10.417,16.5469],[1.008,0.0015,10.9113,17.0524],[1.0075,0.0018,11.4322,17.4974],[1.007,0.0019,11.8896,17.9659],[1.0064,0.0025,12.3511,18.2264],[1.0068,0.0032,12.8827,18.3933],[1.0068,0.0035,13.391,18.7584],[1.0062,0.0043,13.8672,18.9655],[1.0056,0.004,14.292,19.6014],[1.0053,0.0035,14.7454,20.3231],[1.0045,0.0032,14.9724,20.885],[1.0033,0.0021,15.194,21.7863],[1.0031,0.001,15.3977,22.578],[1.0029,0.0006,15.5184,22.9861]],[[1.0224,0.0011,5.7056,14.506],[1.0185,0.0018,6.1994,14.925],[1.0155,0.003,6.6974,15.1593],[1.0129,0.0018,6.6946,15.5319],[1.0166,0.002,6.4326,14.5761],[1.0182,0.0025,6.3449,13.8011],[1.018,0.0024,6.4611,13.5484],[1.0168,0.0008,6.3665,13.643],[1.0153,0.0012,6.7235,13.5715],[1.0151,0.0015,6.9081,13.1149],[1.0157,0.0013,6.9945,12.6175],[1.0156,0.0009,6.9915,12.1479],[1.0164,0.0024,7.2255,11.0672],[1.0163,0.0027,7.4031,10.6476],[1.0127,0.0017,7.559,11.099],[1.0128,0.0013,7.5787,10.6821],[1.0154,0.0018,7.541,9.7474],[1.018,0.0007,7.3178,9.0499],[1.0217,0.0012,7.1892,7.6322],[1.0249,0.0021,7.183,6.3556],[1.0256,0.0015,7.1078,5.8184],[1.0265,0.0009,7.0223,5.2419],[1.0261,0.0009,7.1107,4.8891],[1.0259,0.0007,7.1938,4.5609],[1.0236,0.0014,7.6465,4.6098],[1.0209,0.0009,7.9056,4.725],[1.0206,0.0007,7.9903,4.4563],[1.0205,0.0007,8.1699,4.1323],[1.0196,0.0017,8.5382,3.8396],[1.019,0.0006,8.4086,3.7777],[1.0196,0.0018,8.659,3.3078],[1.0165,0.001,8.842,3.8253],[1.0157,0.0015,9.0842,3.6298],[1.0138,0.0013,9.29,3.6955],[1.012,0.0012,9.7027,3.9198],[1.0105,-0.0,9.7263,4.2093],[1.0112,0.002,10.1965,3.5189],[1.0098,0.0023,10.5248,3.5863],[1.0093,0.0012,10.546,3.8032],[1.0102,0.0019,10.6314,3.2546],[1.0108,0.0031,10.8519,2.7534],[1.0101,0.0022,10.8425,2.9676],[1.0098,0.0014,10.7682,3.0697],[1.0101,0.0022,10.9274,2.7534],[1.0103,0.0028,11.0901,2.4179],[1.011,0.0026,11.2033,2.3007],[1.0108,0.0027,11.3745,2.2294],[1.0103,0.0025,11.4815,2.3716],[1.01,0.002,11.526,2.5526],[1.0099,0.0013,11.4791,2.7909]]];let sqLoad=false,sqLast=-1,sqHas=false,sqMode=-1;
 function sqEnsure(k, center){
@@ -180,7 +207,8 @@ function loadScene(index){
   if(index<0||index>=SC.length)return;
   activate(fulls[index]);
   worlds[index].querySelectorAll('img[data-src]').forEach(activate);
-  worlds[index].querySelectorAll('.lf').forEach(leaf=>{
+  const leaves=index===bankingIndex?bankLeaves:worlds[index].querySelectorAll('.lf');
+  leaves.forEach(leaf=>{
     if(!leaf.style.backgroundImage)leaf.style.backgroundImage='url('+(SC[index].exit||SC[index].plate)+')';
   });
   if(SC[index].k==='corridor')ovs.forEach(activate);
@@ -200,7 +228,7 @@ function frames(k,angle){
 }
 const stage0=$('stage');
 const heroFallback=$('statue-poster');
-const copy=$('copy'), doorCopy=$('door-copy'), contact=$('contact-panel'), hero=$('hero');
+const copy=$('copy'), doorCopy=$('door-copy'), hero=$('hero');
 const portrait=$('pm'), heroButton=$('hcta');
 const wipeRows=panel=>[...panel.querySelectorAll('[data-wipe-row]')];
 let mainRows=wipeRows(copy);
@@ -271,6 +299,7 @@ function tick(){
   if(M){pm=ease(clamp((ug-.08)/.80)); const Hs={x:cv.ox+s.match[0][0]*cv.s,y:cv.oy+s.match[0][1]*cv.s}; Ps={x:cv.ox+s.match[1][0]*cv.s,y:cv.oy+s.match[1][1]*cv.s}; mk=lerp(s.match[0][2]/s.match[1][2],1,pm); mxa=lerp(Hs.x,Ps.x,pm); may=lerp(Hs.y,Ps.y,pm)}
   const gx=glide?(M?ease(clamp((pm-.3)/.3)):ease(clamp((ug-(s.still?.42:.30))/.16))):0;
   const doorway=s.k==='banking';
+  bankDoors.hidden=!doorway||u>=.89;
   const inWorld=glide?false:(last||u<(doorway?.89:.72));
   const cam=last?{z:1+.04*u,F:C}:camAt(u);
   if(!(inWorld&&s.k==='banking'))occ.style.opacity=0;
@@ -310,6 +339,13 @@ function tick(){
     const left=C.x+(cv.ox+dx0*cv.s-cam.F.x)*cam.z;
     const top=C.y+(cv.oy+dy0*cv.s-cam.F.y)*cam.z;
     const right=left+DW*cv.s*cam.z, bottom=top+DH*cv.s*cam.z;
+    const doorScale=cv.s*cam.z;
+    const hingeTravel=DW*.6*doorScale;
+    const swing=ease(clamp((u-.49)/.28))*74;
+    bankDoors.style.setProperty('--clean-leaf',ease(clamp((u-.49)/.085)));
+    bankDoors.style.transform=worlds[i].style.transform;
+    bankLeaves[0].style.transform='translateX('+((lerp(left,-hingeTravel,frame)-left)/doorScale)+'px) perspective('+DW*2+'px) rotateY('+(-swing)+'deg)';
+    bankLeaves[1].style.transform='translateX('+((lerp(right,cv.W+hingeTravel,frame)-right)/doorScale)+'px) perspective('+DW*2+'px) rotateY('+swing+'deg)';
     const centerX=lerp((left+right)/2,C.x,frame);
     const centerY=lerp((top+bottom)/2,C.y,frame);
     const sourceX=lerp(cv.ox+E.ex*cv.s,C.x,frame);
@@ -349,7 +385,7 @@ function tick(){
     const oF={x:oW.x,y:oW.y+nx.plh*cv.s*zo,h:oW.h};
     if(cor&&ur<.78){
       const m=(x,y,h)=>({x:cv.ox+x*cv.s,y:cv.oy+y*cv.s,h:h*cv.s});
-      P=mix(m(s.feet[0],s.feet[1],s.h),m(s.dfeet[0],s.dfeet[1],s.dh),ease(clamp((ur-.06)/.66)));
+      P=mix(m(s.feet[0],s.feet[1],s.h),m(...s.front),ease(clamp((ur-.06)/.66)));
     } else
     if(glide){
       const f0={x:cv.ox+s.feet[0]*cv.s,y:cv.oy+s.feet[1]*cv.s,h:s.h*cv.s}, o2={x:cv.ox+nx.feet[0]*cv.s,y:cv.oy+nx.feet[1]*cv.s,h:nx.h*cv.s};
@@ -358,7 +394,7 @@ function tick(){
     if(u<=.50) P=scr(u);
     else if(u<=.72) P=mix(scr(.50),R,ease(clamp((u-.50)/.22)));
     else {P=mix(R,{x:cv.ox+nx.feet[0]*cv.s,y:cv.oy+nx.feet[1]*cv.s,h:nx.h*cv.s},eC)}
-    if(cor) ang=ur<.78?(-180*ease(clamp((ur-.02)/.12))):(-180-180*ease(clamp((u-.88)/.09))); else
+    if(cor) ang=0; else
     if(glide) ang=M?0:s.still?360*pn:(nx.feet[0]*1>s.feet[0]?1:-1)*90*ease(clamp((ug-.36)/.08))*(1-ease(clamp((ug-.82)/.12))); else
     if(side) ang=side*(90*ease(clamp((u-.02)/.08))+90*ease(clamp((u-.44)/.10))+180*ease(clamp((u-.88)/.09)));
     else ang=180*ease(clamp((u-.02)/.12))+180*ease(clamp((u-.88)/.09));
@@ -447,8 +483,6 @@ function tick(){
   const wantVideo=i===0&&!document.hidden;
   if(wantVideo&&!vidOn){vidOn=true;heroVid.play().catch(()=>{});}
   if(!wantVideo&&vidOn){vidOn=false;heroVid.pause();}
-  const arrivingContact=!last&&nx?.k==='contact'?ease(clamp((u-.90)/.10)):0;
-  showCopy(contact,last?1:arrivingContact);
   $('hint').style.opacity=i===0&&u<.25?.7:0;
 }
 size();
@@ -464,6 +498,7 @@ return ()=>{
   document.removeEventListener('visibilitychange',queue);
   heroVid?.pause();
   rooms.replaceChildren();
+  bankDoors.remove();
   occ.remove();
 };
 
@@ -506,7 +541,8 @@ return ()=>{
                 <div className="flow-copy">
                   {scene.k==='hero'?<><span>{entry.k}</span><h1>{entry.h}</h1><a href="#contact">{entry.cta}</a></>:
                     scene.k==='corridor'?<><h2>Meet the partners.</h2>{PT.map(partner=><article key={partner.n}><img src={partner.img} alt="" loading="lazy"/><div><h3>{partner.n}</h3><p>{partner.r}</p><p>{partner.q}</p></div></article>)}</>:
-                    <><span>{entry?.k}</span><h2>{entry?.h||scene.cap}</h2>{scene.k==='contact'?<ContactLinks/>:<ul>{entry?.l.map(line=><li key={line}>{line}</li>)}</ul>}</>}
+                    scene.k==='contact'?<><h2>{entry.h}</h2><ContactForm/><ContactLinks/></>:
+                    <><span>{entry?.k}</span><h2>{entry?.h||scene.cap}</h2><ul>{entry?.l.map(line=><li key={line}>{line}</li>)}</ul></>}
                 </div>
               </div>
             </section>;
@@ -528,7 +564,6 @@ return ()=>{
           <div id="pm" aria-hidden="true"><img id="pimg" alt="" /></div>
           <div id="copy" className="chapter-copy" aria-hidden="true"><span id="ck" data-wipe-row/><h2 id="ch" data-wipe-row/><ul id="cl"/></div>
           <div id="door-copy" className="chapter-copy is-door-text" aria-hidden="true"><span data-wipe-row>{CP.office.k}</span><h2 data-wipe-row>{CP.office.h}</h2><ul>{CP.office.l.map(line=><li data-wipe-row key={line}>{line}</li>)}</ul></div>
-          <div id="contact-panel" className="chapter-copy" tabIndex={-1} aria-label="Contact Lexora"><span>{CP.contact.k}</span><h2>{CP.contact.h}</h2><ContactLinks/></div>
           {intro&&<div className="intro-mark"><img src="/media/logo.png" alt="" /><button type="button" onClick={()=>{setIntro(false);document.querySelector('#site-tools summary').focus({preventScroll:true});}}>Skip intro</button></div>}
           <div id="hint" aria-hidden="true">Scroll</div>
         </div>

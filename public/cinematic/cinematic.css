@@ -32,9 +32,13 @@
 .cine .flow-copy article :is(h3,p){margin:4px 0}
 
 .cine #stage{position:fixed;isolation:isolate;inset:0;overflow:hidden;background:#090807}
-.cine #stage:focus,.cine #contact-panel:focus{outline:none}
+.cine #stage:focus,.cine #contact:focus{outline:none}
 .cine #rooms{position:absolute;inset:0;z-index:1}
 .cine .stage-poster,.cine .plate{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cine .lf{background-size:1344px 752px;background-repeat:no-repeat;backface-visibility:hidden}
+.cine .bank-doors{position:absolute;z-index:4;left:0;top:0;width:1344px;height:832px;transform-origin:0 0;pointer-events:none}
+/* The lamp is in the foreground of the still. Use clean wood below the handles on the moving leaves. */
+.cine .bank-doors .lf::after{content:'';position:absolute;inset:56% 0 0;background-image:inherit;background-size:inherit;background-repeat:no-repeat;background-position:var(--leaf-texture-x) -150px;mask-image:linear-gradient(transparent,#000 12px);opacity:var(--clean-leaf,0)}
 .cine #gl{position:absolute;z-index:3;inset:0;width:100%;height:100%;pointer-events:none}
 .cine #statue-poster{position:absolute;z-index:3;bottom:22%;left:50%;height:min(45vh,55vw);width:auto;transform:translateX(-55%);pointer-events:none}
 .cine #shadow{position:absolute;z-index:2;border-radius:50%;background:radial-gradient(ellipse,#0009,transparent 70%);filter:blur(4px)}
@@ -56,7 +60,24 @@
 .cine .chapter-copy ul,.cine .flow-copy ul{list-style:none;margin:16px 0 0;padding:0;font-size:clamp(13px,1.07vw,16px);line-height:1.45}
 .cine .chapter-copy li,.cine .flow-copy li{padding:8px 0;border-top:1px solid #f6f1e750}
 .cine #copy.r{right:var(--gutter);left:auto}
-.cine #contact-panel a{overflow-wrap:anywhere}
+.cine #contact a{overflow-wrap:anywhere}
+.cine.has-motion #contact{height:auto;min-height:100svh;z-index:9;display:flex;align-items:end;padding:100px var(--gutter) clamp(30px,6svh,75px);pointer-events:none}
+.cine.has-motion #contact .flow-body{position:static;clip-path:none;white-space:normal;overflow:visible;width:min(100%,520px);height:auto}
+.cine.has-motion #contact .flow-copy{padding:clamp(18px,2.8vw,32px);background:#100d0bec;border:1px solid #f6f1e750;pointer-events:auto}
+.cine.has-motion #contact .flow-copy a{display:inline}
+.cine #contact h2{font-size:clamp(25px,3vw,43px);line-height:1.12;margin:0 0 18px;font-weight:600;letter-spacing:-.035em}
+.cine .contact-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;color:var(--ink)}
+.cine .contact-form label{display:grid;gap:5px;font-size:13px;font-weight:600}
+.cine .contact-form input,.cine .contact-form textarea{width:100%;min-width:0;padding:8px 10px;border:1px solid #f6f1e759;border-radius:3px;color:inherit;background:#ffffff08;font:400 16px/1.35 LxManrope,sans-serif}
+.cine .contact-form textarea{resize:vertical}
+.cine .contact-message,.cine .contact-submit{grid-column:1/-1}
+.cine .contact-submit{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}
+.cine .contact-submit button{border:1px solid var(--ink);border-radius:40px;padding:9px 15px;min-height:44px;background:var(--ink);color:#15100c;font:600 13px LxManrope,sans-serif;cursor:pointer}
+.cine .contact-submit button:hover{background:#17130f;color:var(--ink)}
+.cine .contact-submit p{font-size:12px;margin:0}
+.cine #contact .flow-copy ul{display:flex; flex-wrap:wrap;gap:6px 14px;border-top:1px solid #f6f1e750;padding-top:12px;font-size:12px}
+.cine #contact .flow-copy li{border:0;padding:0}
+.cine #contact .flow-copy li:last-child{flex-basis:100%}
 .cine #hcta,.cine .flow-copy>a{display:inline-flex;align-items:center;min-height:46px;border-radius:40px;padding:0 23px;border:1px solid #f6f1e7c9;text-decoration:none;margin-top:21px;font-size:14px;background:#150c0bb3;transition:background .25s,color .25s}
 .cine #hcta:hover,.cine #hcta:focus-visible,.cine .flow-copy>a:hover{background:var(--ink);color:#15100c}
 .cine [data-wipe-row]{--wipe:0%;--travel:0px;--drift:16;clip-path:inset(-5px -5px -5px -5px);transform:translateX(calc(var(--travel) * var(--drift)))}
@@ -93,9 +114,8 @@
   .cine #pimg{display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 14px 30px #1008);mask-image:linear-gradient(#000 76%,transparent 99%)}
   .cine .chapter-copy{width:calc(100% - var(--gutter) * 2);bottom:clamp(28px,8dvh,72px)}
   .cine #copy.r{left:var(--gutter);right:auto}
-  .cine #copy.r::before,.cine #contact-panel::before{background:linear-gradient(0deg,#100a06eb 20%,#100a06ba 65%,transparent)}
-  .cine #contact-panel{bottom:clamp(20px,5dvh,54px)}
-  .cine #contact-panel h2{font-size:clamp(23px,5.8vw,32px)}
+  .cine #copy.r::before{background:linear-gradient(0deg,#100a06eb 20%,#100a06ba 65%,transparent)}
+  .cine.has-motion #contact{padding-top:62svh}
   .cine .contact-scene .stage-poster{visibility:hidden}
   .cine .contact-scene #vig{background:linear-gradient(0deg,#090807 4%,#090807 13%,transparent 42%)}
   .cine .flow-body{grid-template-columns:1fr!important}
