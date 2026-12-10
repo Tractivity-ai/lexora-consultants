@@ -333,6 +333,14 @@ function frames(k,angle){
 const stage0=$('stage');
 const heroFallback=$('statue-poster');
 const imageReady=image=>Boolean(image?.complete&&image.naturalWidth);
+// Match her to each room: average colour and brightness of the plate, and how glossy the surface under her is.
+const AMB={}, GLOSS={court:.10,arbitration:.18,property:.22,banking:.22,office:.16,family:.08,firm:.10,rotunda:.20,corridor:.15,insights:.12,contact:.20};
+function ambOf(k,i){
+  if(AMB[k])return AMB[k];
+  const im=fulls[i]; if(!im||im.tagName!=='IMG'||!imageReady(im))return null;
+  try{const c=document.createElement('canvas');c.width=16;c.height=9;const x=c.getContext('2d');x.drawImage(im,0,0,16,9);const d=x.getImageData(0,0,16,9).data;let r=0,g=0,b=0;
+    for(let j=0;j<d.length;j+=4){r+=d[j];g+=d[j+1];b+=d[j+2]}r/=144;g/=144;b/=144;return AMB[k]={r,g,b,l:(.3*r+.59*g+.11*b)/255}}catch{return null}
+}
 let sY=scrollY,lastActorFrame=null,lastPB=null,walkPhase=0,walkAmt=0,idleTimer=0,lastT=performance.now(),contactLive=false;
 // Timed moments: scroll only decides whether a moment is armed; the clock plays it, so a fast scroll never skips it.
 const gates={}, rv={k:'',t:0};
@@ -624,7 +632,16 @@ function tick(){
     if(!im&&fallback)im=imageReady(heroFallback)?heroFallback:lastActorFrame;
     if(imageReady(im)){
       const sc=im.naturalWidth/FW0, kk=P.h/((FEETY-TOPY)*sc);
-      g2.globalAlpha=al; g2.drawImage(im,P.x-FEETX*sc*kk,P.y-FEETY*sc*kk,im.naturalWidth*kk,im.naturalHeight*kk); g2.globalAlpha=1;
+      const gl0=(GLOSS[k]??.1)*al*sa, dx=P.x-FEETX*sc*kk, dy=P.y-FEETY*sc*kk, dw=im.naturalWidth*kk, dh=im.naturalHeight*kk;
+      if(gl0>.01){
+        // A faint mirrored copy under her feet, fading with depth, so she sits on the surface instead of over it.
+        const depth=P.h*.26, n=7;
+        for(let q=0;q<n;q++){
+          g2.save();g2.beginPath();g2.rect(dx-4,P.y+depth*q/n,dw+8,depth/n+1);g2.clip();
+          g2.globalAlpha=gl0*Math.pow(1-q/n,1.7);g2.translate(0,2*P.y);g2.scale(1,-1);g2.drawImage(im,dx,dy,dw,dh);g2.restore();
+        }
+      }
+      g2.globalAlpha=al; g2.drawImage(im,dx,dy,dw,dh); g2.globalAlpha=1;
       paintedActor=true;
     }
   };
@@ -640,6 +657,17 @@ function tick(){
     g2.globalCompositeOperation='lighter';
     drawSetA(nx.k,dissolve);
     g2.globalCompositeOperation='source-over';
+  }
+  if(paintedActor){
+    const A0=ambOf(s.k,i), A1=nx?ambOf(nx.k,i+1):null, k1=doorway?ease(clamp((doorU-.62)/.10)):dissolve;
+    const A=A0&&A1?{r:lerp(A0.r,A1.r,k1),g:lerp(A0.g,A1.g,k1),b:lerp(A0.b,A1.b,k1),l:lerp(A0.l,A1.l,k1)}:(A0||A1);
+    if(A){
+      const dark=clamp((.46-A.l)*.9,0,.32);
+      g2.globalCompositeOperation='source-atop';
+      g2.fillStyle='rgba('+A.r.toFixed(0)+','+A.g.toFixed(0)+','+A.b.toFixed(0)+',.20)';g2.fillRect(PB.x-PB.h*.45,PB.y-PB.h*1.06,PB.h*.9,PB.h*1.12);
+      if(dark>.01){g2.fillStyle='rgba(12,8,4,'+dark.toFixed(3)+')';g2.fillRect(PB.x-PB.h*.45,PB.y-PB.h*1.06,PB.h*.9,PB.h*1.12)}
+      g2.globalCompositeOperation='source-over';
+    }
   }
   if(paintedActor&&doorway){
     // Against the bright doorway she reads as a silhouette, then the room light finds her again.
