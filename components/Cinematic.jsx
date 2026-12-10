@@ -305,7 +305,7 @@ function dustFrame(now){
 }
 dustRaf=requestAnimationFrame(dustFrame);
 const occ=document.createElement('img');occ.src='/cinematic/plates/chair_occ.png';occ.alt='';occ.style.cssText='position:absolute;left:0;top:0;width:136px;height:116px;transform-origin:0 0;pointer-events:none;opacity:0';gl.parentNode.insertBefore(occ,gl.nextSibling);
-const OCC={banking:['chair_occ.png',930,404,136,116],arbitration:['chair_occ_arb.png',1085,376,140,60]};let occKey='banking';
+const OCC={banking:['chair_occ.png',930,404,136,116],arbitration:['chair_occ_arb.png',1085,372,140,64]};let occKey='banking';
 const occ2=document.createElement('img');occ2.src='/cinematic/plates/lamp_occ.png';occ2.alt='';occ2.style.cssText='position:absolute;left:0;top:0;width:220px;height:160px;transform-origin:0 0;pointer-events:none;opacity:0';occ.parentNode.insertBefore(occ2,occ.nextSibling);
 const FRL={};
 const activate = element => { if(element?.dataset.src && !element.hasAttribute('src')) element.src=element.dataset.src; };
