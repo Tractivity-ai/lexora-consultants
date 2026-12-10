@@ -306,6 +306,7 @@ function dustFrame(now){
 dustRaf=requestAnimationFrame(dustFrame);
 const occ=document.createElement('img');occ.src='/cinematic/plates/chair_occ.png';occ.alt='';occ.style.cssText='position:absolute;left:0;top:0;width:136px;height:116px;transform-origin:0 0;pointer-events:none;opacity:0';gl.parentNode.insertBefore(occ,gl.nextSibling);
 const OCC={banking:['chair_occ.png',930,404,136,116],arbitration:['chair_occ_arb.png',1085,376,140,60]};let occKey='banking';
+const occ2=document.createElement('img');occ2.src='/cinematic/plates/lamp_occ.png';occ2.alt='';occ2.style.cssText='position:absolute;left:0;top:0;width:220px;height:160px;transform-origin:0 0;pointer-events:none;opacity:0';occ.parentNode.insertBefore(occ2,occ.nextSibling);
 const FRL={};
 const activate = element => { if(element?.dataset.src && !element.hasAttribute('src')) element.src=element.dataset.src; };
 function loadScene(index){
@@ -456,7 +457,7 @@ function tick(){
   if(s.k==='office')osqDraw(worlds[i].querySelector('.prop-seq'),gate('office',doorU>.03,5,1.2,dt));
   const cam=doorway?camAt(doorU):{z:1,F:C};
   const sceneOffset=scene=>phone&&scene.mobileFocus?(cv.W-IW*cv.s)*scene.mobileFocus:cv.ox;
-  if(!(inWorld&&hasOcc))occ.style.opacity=0;
+  if(!(inWorld&&hasOcc))occ.style.opacity=occ2.style.opacity=0;
   if(hasOcc&&occKey!==s.k){occKey=s.k;const [f,,,ow,oh]=OCC[s.k];occ.src='/cinematic/plates/'+f;occ.style.width=ow+'px';occ.style.height=oh+'px'}
   worlds.forEach((w,j)=>{w.style.display=(j===i&&inWorld)?'block':'none'});
   fulls.forEach((f,j)=>{f.style.clipPath='none';f.style.maskImage='none';if(glide){if(j!==i&&j!==i+1)f.style.opacity=0}else f.style.opacity=(!last&&j===i+1&&!inWorld)?1:0});
@@ -508,6 +509,7 @@ function tick(){
     const w=worlds[i];
     w.style.transform='translate('+(C.x+(cv.ox-cam.F.x)*cam.z)+'px,'+(C.y+(cv.oy-cam.F.y)*cam.z-(last?contactOffset:0))+'px) scale('+(cv.s*cam.z)+')';
     if(hasOcc)occ.style.transform=w.style.transform+' translate('+OCC[s.k][1]+'px,'+OCC[s.k][2]+'px)';
+    if(isBank)occ2.style.transform=w.style.transform+' translate(1020px,328px)';
   } else {
     fulls[i].style.transform=fulls[i+1].style.transform='none';
     fulls[i].style.filter=fulls[i+1].style.filter='none';
@@ -555,7 +557,7 @@ function tick(){
     arrival.style.filter='none';
     if(bankLamp&&isBank){bankLamp.hidden=true;bankLamp.style.transform='translateX('+(frame*cv.W/doorScale)+'px)'}
     // The chair belongs to the outgoing room and clears as the portal fills.
-    occ.style.opacity=hasOcc&&inWorld?1-frame:0;
+    occ.style.opacity=hasOcc&&inWorld?1-frame:0;occ2.style.opacity=isBank&&inWorld?clamp(1-frame*2.2):0;if(isBank&&inWorld)occ2.style.transform=worlds[i].style.transform+' translate('+(1020+frame*cv.W/doorScale)+'px,328px)';
   }
   let sa=1;
   if(cor){
@@ -779,7 +781,7 @@ return ()=>{
   heroVid?.pause();
   rooms.replaceChildren();
   doorsEl.forEach(d=>d.remove());
-  occ.remove();
+  occ.remove();occ2.remove();
 };
 
   }, [motion]);
