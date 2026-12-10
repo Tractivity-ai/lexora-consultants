@@ -442,8 +442,8 @@ function tick(){
   const [dx0,dy0,dx1,dy1]=s.door, DW=dx1-dx0, DH=dy1-dy0;
   const sp0=Math.min(dy0,s.front[1]-s.front[2]), sp1=Math.max(dy1,s.front[1]), spanH=Math.max(DH,sp1-sp0), doorFy=(sp0+sp1)/2;
   const Zd=Math.max(1.25,.80*cv.H/(spanH*cv.s)), Zh=Math.max(cv.W/(DW*cv.s)*.30,1.06*IH/DH);
-  const camAt=uu=>{const e=ease(clamp((uu-.40)/.20));let zz=lerp(1+.05*clamp(uu/.40),Zd,e);zz=lerp(zz,Zh,ease(clamp((uu-.52)/.20)));
-    let fx=lerp(IW/2,(dx0+dx1)/2,e), fy=lerp(IH/2,(doorFy+(s.front?s.front[1]:doorFy))/2,e); const hw=cv.W/(2*cv.s*zz), hh=cv.H/(2*cv.s*zz);
+  const camAt=uu=>{const e=ease(clamp((uu-.26)/.26));let zz=lerp(1+.05*clamp(uu/.26),Zd,e);zz=lerp(zz,Zh,ease(clamp((uu-.52)/.20)));
+    let fx=lerp(IW/2,(dx0+dx1)/2,e), fy=lerp(IH/2,doorFy,e); const hw=cv.W/(2*cv.s*zz), hh=cv.H/(2*cv.s*zz);
     fx=hw*2>=IW?IW/2:clamp(fx,hw,IW-hw); fy=hh*2>=IH?IH/2:clamp(fy,hh,IH-hh);
     return {z:zz,F:{x:cv.ox+fx*cv.s,y:cv.oy+fy*cv.s}}};
   const glide=Boolean(cue||s.still);
@@ -569,7 +569,7 @@ function tick(){
   } else if(ovs.some(v=>v.style.opacity!=='0')){ovs.forEach(v=>{v.style.opacity=0})}
   bloom.style.opacity=doorway?.16*Math.sin(clamp((doorU-.50)/.26)*Math.PI):0;
   // ---- statue
-  const scr=(uu)=>{const c=camAt(uu),a=cor?1:ease(clamp((uu-.22)/.19));const p={x:lerp(s.feet[0],s.front[0],a),y:lerp(s.feet[1],s.front[1],a),h:lerp(s.h,s.front[2],a)};return {x:C.x+(cv.ox+p.x*cv.s-c.F.x)*c.z,y:C.y+(cv.oy+p.y*cv.s-c.F.y)*c.z,h:p.h*cv.s*c.z}};
+  const scr=(uu)=>{const c=camAt(uu),a=cor?1:ease(clamp((uu-.25)/.21));const p={x:lerp(s.feet[0],s.front[0],a),y:lerp(s.feet[1],s.front[1],a),h:lerp(s.h,s.front[2],a)};return {x:C.x+(cv.ox+p.x*cv.s-c.F.x)*c.z,y:C.y+(cv.oy+p.y*cv.s-c.F.y)*c.z,h:p.h*cv.s*c.z}};
   let P, ang=0;
   const platePoint=(point,h,view={scale:1,x:0,y:0},scene=s)=>({
     x:C.x+(sceneOffset(scene)+point[0]*cv.s-C.x)*view.scale+view.x,
@@ -591,7 +591,7 @@ function tick(){
     const threshold={x:C.x,y:cv.H*.80,h:cv.H*.30};
     const af=arrTf?{x:arrTf.x+(sceneOffset(nx)+nx.feet[0]*cv.s)*arrTf.z,y:arrTf.y+(cv.oy+nx.feet[1]*cv.s)*arrTf.z,h:nx.h*cv.s*arrTf.z}:platePoint(nx.feet,nx.h,undefined,nx);
     if(doorU<=.50)P=scr(doorU);
-    else P=mix(scr(.50),af,Math.pow(ease(clamp((doorU-.54)/.42)),1.35));
+    else P=mix(scr(.50),af,ease(clamp((doorU-.50)/.46)));
     ang=90*ease(clamp((doorU-.25)/.18))+90*ease(clamp((doorU-.44)/.10))+180*ease(clamp((doorU-.84)/.13));
   } else {
     P=mix(platePoint(s.feet,s.h),platePoint(nx.feet,nx.h),pn);
