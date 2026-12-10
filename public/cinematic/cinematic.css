@@ -110,10 +110,12 @@
 .cine .hero-action{padding:6px;margin-left:-6px}
 .cine #pm{display:none}
 .cine .intro-mark{position:absolute;pointer-events:none;z-index:7;inset:0}
-.cine .intro-mark img{position:absolute;top:50%;left:50%;width:clamp(155px,24vw,330px);animation:lexora-dock .92s cubic-bezier(.55,.05,.2,1) both}
+.cine .intro-mark::before{content:'';position:absolute;inset:0;background:#050505;animation:lexora-veil 3.1s ease both}
+.cine .intro-mark img{position:absolute;top:50%;left:50%;width:min(62vw,520px);animation:lexora-dock 3.1s cubic-bezier(.7,0,.2,1) both}
 .cine .intro-mark button{pointer-events:auto;position:absolute;right:var(--gutter);bottom:12vh}
 .cine.is-intro #site-tools>a{visibility:hidden}
-@keyframes lexora-dock{0%{transform:translate(-50%,-50%);opacity:.65}100%{top:clamp(16px,3vh,30px);left:var(--gutter);width:clamp(145px,13vw,190px);transform:none;opacity:1}}
+@keyframes lexora-veil{0%,62%{opacity:1}100%{opacity:0}}
+@keyframes lexora-dock{0%{transform:translate(-50%,-50%);opacity:0}30%,62%{transform:translate(-50%,-50%);opacity:1}100%{top:clamp(16px,3vh,30px);left:var(--gutter);width:clamp(145px,13vw,190px);transform:none;opacity:1}}
 
 .cine #gate{position:fixed;inset:0;z-index:50;background:#050505;display:grid;place-items:center;padding:clamp(12px,3vw,40px)}
 .cine #gate .gbox{width:min(920px,100%);max-height:100%;display:flex;flex-direction:column;gap:14px;min-height:0}

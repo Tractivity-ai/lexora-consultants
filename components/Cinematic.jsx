@@ -157,7 +157,7 @@ export default function Cinematic() {
   }, [chk, ok]);
   useEffect(() => {
     if (!intro) return;
-    const timer = setTimeout(() => setIntro(false), 1000);
+    const timer = setTimeout(() => setIntro(false), 3200);
     return () => clearTimeout(timer);
   }, [intro]);
   function agree() {
