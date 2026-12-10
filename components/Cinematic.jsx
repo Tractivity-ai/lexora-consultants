@@ -637,7 +637,7 @@ function tick(){
   copy.classList.toggle('r',partner>=0);
   copy.classList.toggle('is-door-text',doorway);
   let cursor=0;
-  if(doorway)co*=1-ease(clamp((doorU-.28)/.20));
+  if(doorway)co*=1-ease(clamp((doorU-.46)/.20));
   copy.style.setProperty('--shade',1-ease(cursor));
   wipe(mainRows,cursor,false);
   showCopy(copy,co);
@@ -664,6 +664,12 @@ function tick(){
   if(wantVideo&&!vidOn){vidOn=true;heroVid.play().catch(()=>{});}
   if(!wantVideo&&vidOn){vidOn=false;heroVid.pause();}
   $('hint').style.opacity=i===0&&u<.25?.7:0;
+  // Always say which service or section the visitor is in, even while the camera follows the lady.
+  const tagName=(doorway&&doorU>.66&&nx)?nx.cap:s.cap;
+  const tagEl=$('ct-t');
+  if(tagEl.dataset.n!==tagName){tagEl.dataset.n=tagName;tagEl.textContent=tagName}
+  $('ct-bar').style.width=(clamp(doorway&&doorU>.66?(doorU-.66)*.5:ur*.8)*100).toFixed(1)+'%';
+  $('chapter-tag').style.opacity=(i===0||last)?0:1;
   // Keep the statue breathing between scrolls, at a gentle 30 frames a second.
   if(!document.hidden&&!idleTimer)idleTimer=setTimeout(()=>{idleTimer=0;queue()},34);
 }
@@ -753,6 +759,7 @@ return ()=>{
           <div id="door-copy" className="chapter-copy" aria-hidden="true"><span data-wipe-row/><h2 data-wipe-row/><ul/></div>
           {intro&&<div className="intro-mark"><img src="/media/logo.png" alt="" /><button type="button" onClick={()=>{setIntro(false);document.querySelector('#site-tools summary').focus({preventScroll:true});}}>Skip intro</button></div>}
           <div id="hint" aria-hidden="true">Scroll</div>
+          <div id="chapter-tag" aria-hidden="true"><span id="ct-t" /><i><b id="ct-bar" /></i></div>
         </div>
       </div>
     </div>
