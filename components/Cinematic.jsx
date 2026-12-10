@@ -7,15 +7,15 @@ const IW=1344, IH=752, FEETY=666, TOPY=25, FEETX=240, FW0=480;
 const SC=[
  {k:'hero',plate:'/cinematic/plates/hero.jpg',nf:36,door:[1003,207,1150,560],feet:[644,574],h:326,front:[1078,578,215],plh:70,mode:'side',handoff:'timber',w:.95,cap:'Morning'},
  {k:'court',plate:'/cinematic/court2.jpg',nf:36,door:[977,331,1105,492],feet:[665,625.6],h:252,front:[1041,508,118],plh:26,mode:'side',handoff:'scales',cap:'Litigation'},
- {k:'arbitration',plate:'/cinematic/plates/arbitration.jpg',nf:24,door:[975,38,1128,398],feet:[665,430],h:170,front:[1050,405,120],plh:27,mode:'side',handoff:'table',cap:'Arbitration'},
+ {k:'arbitration',hd:22,plate:'/cinematic/plates/arbitration.jpg',nf:24,door:[975,38,1128,398],feet:[665,430],h:170,front:[1050,405,120],plh:27,mode:'side',handoff:'table',cap:'Arbitration'},
  {k:'property',plate:'/cinematic/plates/property_empty.jpg',nf:24,door:[965,140,1161,462],feet:[668,416],h:190,front:[1063,470,130],plh:38,mode:'side',still:1,w:1.32,cap:'Property'},
  {k:'banking',plate:'/cinematic/plates/banking.jpg',nf:24,door:[965,140,1161,462],feet:[668,416],h:190,front:[1108,478,128],plh:38,mode:'side',cap:'Banking, finance and recovery'},
  {k:'office',plate:'/cinematic/office2.jpg',nf:36,door:[228,68,453,541],feet:[948.7,492.6],h:225.6,front:[340,548,235],plh:26,mode:'side',handoff:'light',mobileFocus:.74,w:1.7,cap:'Corporate and MSME'},
- {k:'family',plate:'/cinematic/plates/family.jpg',nf:24,door:[872,12,1110,498],feet:[745,452],h:300,front:[990,508,290],plh:80,mode:'side',handoff:'shelves',cap:'Family law'},
- {k:'firm',plate:'/cinematic/plates/firm.jpg',nf:24,door:[1018,273,1155,558],feet:[1070,592],h:260,front:[1086,566,190],plh:50,mode:'side',handoff:'arch',cap:'The firm'},
+ {k:'family',hd:22,plate:'/cinematic/plates/family.jpg',nf:24,door:[872,12,1110,498],feet:[745,452],h:300,front:[990,508,290],plh:80,mode:'side',handoff:'shelves',cap:'Family law'},
+ {k:'firm',hd:14,plate:'/cinematic/plates/firm.jpg',nf:24,door:[1018,273,1155,558],feet:[1070,592],h:260,front:[1086,566,190],plh:50,mode:'side',handoff:'arch',cap:'The firm'},
  {k:'rotunda',plate:'/cinematic/plates/rotunda.jpg',nf:24,door:[878,508,982,700],feet:[668,658],h:250,front:[930,704,150],plh:70,mode:'side',handoff:'gallery',cap:'Mission and vision'},
  {k:'corridor',plate:'/cinematic/plates/s1.jpg',nf:24,door:[541,248,797,574],feet:[668,578],h:205,front:[672,735,330],plh:0,dfeet:[672,735],dh:330,exit:'/cinematic/plates/s3.jpg',w:2.15,cap:'Partners'},
- {k:'insights',plate:'/cinematic/plates/insights.jpg',nf:24,door:[820,38,1032,506],feet:[372,478],h:230,front:[925,515,240],plh:65,mode:'side',handoff:'reception',cap:'Insights'},
+ {k:'insights',hd:26,plate:'/cinematic/plates/insights.jpg',nf:24,door:[820,38,1032,506],feet:[372,478],h:230,front:[925,515,240],plh:65,mode:'side',handoff:'reception',cap:'Insights'},
  {k:'contact',plate:'/cinematic/plates/contact.jpg',fr:'hero',nf:36,door:[0,0,10,10],feet:[792,548],h:235,front:[792,548,235],plh:96,mode:'side',ent:[792,430,1.35],cap:'Contact'}
 ];
 const WALK=new Set(['court','arbitration','banking','office','family','firm','rotunda','insights','corridor']);
@@ -214,8 +214,9 @@ SC.forEach((s,i)=>{
     const ne=nx.ent||[IW/2,IH/2,1], q=ne[2], kk=DH*q/IH, pl=Math.min(0,Math.max(DW-IW*kk,DW/2-ne[0]*kk)), pt=Math.min(0,Math.max(DH-DH*q,DH/2-ne[1]*kk));
     ENT[i]={q,ex:(DW/2-pl)/kk,ey:(DH/2-pt)/kk};
     h+='<div class="door-opening" style="position:absolute;left:'+x0+'px;top:'+y0+'px;width:'+DW+'px;height:'+DH+'px;overflow:hidden;background:#1a0f06"><img data-src="'+nx.plate+'" alt="" style="position:absolute;height:'+(DH*q)+'px;width:'+(iw*q)+'px;left:'+pl+'px;top:'+pt+'px;filter:brightness(1.1)"><div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(255,225,170,.25),rgba(0,0,0,0) 70%)"></div></div>';
-    h+='<div class="lf" style="position:absolute;left:'+x0+'px;top:'+y0+'px;width:'+(DW/2)+'px;height:'+DH+'px;transform-origin:0 50%;background-position:-'+x0+'px -'+y0+'px"></div>';
-    h+='<div class="lf" style="position:absolute;left:'+(x0+DW/2)+'px;top:'+y0+'px;width:'+(DW/2)+'px;height:'+DH+'px;transform-origin:100% 50%;background-position:-'+(x0+DW/2)+'px -'+y0+'px"></div>';
+    h+='<div class="lf" style="position:absolute;left:'+x0+'px;top:'+y0+'px;width:'+(DW/2)+'px;height:'+DH+'px;transform-origin:0 50%;background-position:-'+x0+'px -'+y0+'px'+(s.hd?';clip-path:inset('+s.hd+'px 0 0 0)':'')+'"></div>';
+    h+='<div class="lf" style="position:absolute;left:'+(x0+DW/2)+'px;top:'+y0+'px;width:'+(DW/2)+'px;height:'+DH+'px;transform-origin:100% 50%;background-position:-'+(x0+DW/2)+'px -'+y0+'px'+(s.hd?';clip-path:inset('+s.hd+'px 0 0 0)':'')+'"></div>';
+    if(s.hd)h+='<div class="hd" style="position:absolute;left:'+x0+'px;top:'+y0+'px;width:'+DW+'px;height:'+s.hd+'px;background-position:-'+x0+'px -'+y0+'px;background-repeat:no-repeat;background-size:1344px 752px"></div>';
   }
   w.innerHTML=h; rooms.appendChild(w); worlds.push(w);
 });
@@ -227,7 +228,7 @@ SC.forEach((sc,j)=>{
   d.className=sc.k==='banking'?'bank-doors':'scene-doors'; d.hidden=true;
   const lv=[...worlds[j].querySelectorAll('.lf')];
   lv.forEach(l=>l.style.setProperty('--leaf-texture-x',l.style.backgroundPositionX));
-  d.append(...lv);
+  d.append(...lv,...worlds[j].querySelectorAll('.hd'));
   if(sc.k==='banking'){bankLamp=document.createElement('div');bankLamp.className='bank-lamp';bankLamp.hidden=true;d.append(bankLamp)}
   $('stage').appendChild(d); doorsEl[j]=d; doorLeaves[j]=lv;
 });
@@ -314,6 +315,7 @@ function loadScene(index){
   leaves.forEach(leaf=>{
     if(!leaf.style.backgroundImage)leaf.style.backgroundImage='url('+(SC[index].exit||SC[index].plate)+')';
   });
+  const cap=doorsEl[index]?.querySelector('.hd');if(cap&&!cap.style.backgroundImage)cap.style.backgroundImage='url('+(SC[index].exit||SC[index].plate)+')';
   if(SC[index].k==='corridor')ovs.forEach(activate);
   if(SC[index].k==='office')osqLoad();
 }
@@ -525,13 +527,14 @@ function tick(){
     const sw0=clamp((doorU-.42)/.26),swing=(.5-.5*Math.cos(Math.PI*sw0))*88;
     doorsEl[i].style.setProperty('--clean-leaf',swing>0?1:0);
     doorsEl[i].style.transform=worlds[i].style.transform;
+    const capEl=doorsEl[i].querySelector('.hd');if(capEl)capEl.style.opacity=1-ease(clamp((doorU-.56)/.10));
     if(lightHost!==i){lightHost=i;const [lx0,ly0,lx1,ly1]=s.door;lightVid.style.left=lx0+'px';lightVid.style.top=ly0+'px';lightVid.style.width=(lx1-lx0)+'px';lightVid.style.height=(ly1-ly0)+'px';doorsEl[i].appendChild(lightVid);lightT=-1}
     const lp=clamp((doorU-.46)/.30), lt=Math.round((1.2+lp*2.5)*24)/24;
     
     lightVid.style.opacity=0;
     const slide=0;
-    doorLeaves[i][0].style.transform='translateX('+((lerp(left,-hingeTravel,frame)-left)/doorScale-slide)+'px)'+(slide?'':' perspective('+DW*5+'px) rotateY('+(-swing)+'deg)');
-    doorLeaves[i][1].style.transform='translateX('+((lerp(right,cv.W+hingeTravel,frame)-right)/doorScale+slide)+'px)'+(slide?'':' perspective('+DW*5+'px) rotateY('+swing+'deg)');
+    doorLeaves[i][0].style.transform='translateX('+((lerp(left,-hingeTravel,frame)-left)/doorScale-slide)+'px)'+(slide?'':' perspective('+DW*5+'px) rotateY('+swing+'deg)');
+    doorLeaves[i][1].style.transform='translateX('+((lerp(right,cv.W+hingeTravel,frame)-right)/doorScale+slide)+'px)'+(slide?'':' perspective('+DW*5+'px) rotateY('+(-swing)+'deg)');
     const centerX=lerp((left+right)/2,C.x,frame);
     const centerY=lerp((top+bottom)/2,C.y,frame);
     const sourceX=lerp(sceneOffset(nx)+E.ex*cv.s,C.x,frame);
@@ -546,7 +549,7 @@ function tick(){
     ];
     arrival.style.transform='translate('+x+'px,'+y+'px) scale('+zoom+')';
     arrival.style.clipPath=frame<1?'inset('+edges.map(n=>n+'px').join(' ')+')':'none';
-    arrival.style.opacity=doorU>.40?1:0;
+    arrival.style.opacity=doorU>.44?1:0;
     arrival.style.filter='none';
     if(bankLamp&&isBank){bankLamp.hidden=true;bankLamp.style.transform='translateX('+(frame*cv.W/doorScale)+'px)'}
     // The chair belongs to the outgoing room and clears as the portal fills.
