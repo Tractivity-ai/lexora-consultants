@@ -521,6 +521,7 @@ function tick(){
     sq.style.transform='translate('+cv.ox+'px,'+cv.oy+'px) scale('+cv.s+') '+sqCss(paint.W); sq.style.opacity=1; sqPlace(0);
     fulls[i].style.opacity=sqHas?0:1; fulls[i+1].style.opacity=bank;
   }
+  let arrTf=null;
   if(doorway){
     const arrival=fulls[i+1], frame=ease(clamp((doorU-.64)/.24));
     const zoom=lerp(cam.z*DH/IH*E.q, 1, frame);
@@ -552,6 +553,7 @@ function tick(){
       inset(cv.H-(lerp(bottom,cv.H,frame)-y)/zoom,cv.H),
       inset((lerp(left,0,frame)-x)/zoom,cv.W),
     ];
+    arrTf={x,y,z:zoom};
     arrival.style.transform='translate('+x+'px,'+y+'px) scale('+zoom+')';
     arrival.style.clipPath=frame<1?'inset('+edges.map(n=>n+'px').join(' ')+')':'none';
     arrival.style.opacity=doorU>.44?1:0;
@@ -587,10 +589,9 @@ function tick(){
     P=mix(platePoint(s.feet,s.h),platePoint(s.front,s.front[2]),ease(clamp((urp-.06)/.66)));
   } else if(doorway){
     const threshold={x:C.x,y:cv.H*.80,h:cv.H*.30};
+    const af=arrTf?{x:arrTf.x+(sceneOffset(nx)+nx.feet[0]*cv.s)*arrTf.z,y:arrTf.y+(cv.oy+nx.feet[1]*cv.s)*arrTf.z,h:nx.h*cv.s*arrTf.z}:platePoint(nx.feet,nx.h,undefined,nx);
     if(doorU<=.50)P=scr(doorU);
-    else if(doorU<=.72)P=mix(scr(.50),threshold,ease(clamp((doorU-.50)/.22)));
-    else P=mix(threshold,platePoint(nx.feet,nx.h,undefined,nx),ease(clamp((doorU-.72)/.24)));
-    if(nx.k==='contact'&&phone)P.y-=contactOffset*ease(clamp((doorU-.72)/.24));
+    else P=mix(scr(.50),af,ease(clamp((doorU-.50)/.46)));
     ang=90*ease(clamp((doorU-.25)/.18))+90*ease(clamp((doorU-.44)/.10))+180*ease(clamp((doorU-.84)/.13));
   } else {
     P=mix(platePoint(s.feet,s.h),platePoint(nx.feet,nx.h),pn);
