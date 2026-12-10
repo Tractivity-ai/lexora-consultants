@@ -47,6 +47,7 @@
   background:url('/cinematic/plates/banking.jpg') -1028px -331px/1344px 752px no-repeat;
   clip-path:path(evenodd,"M4 52 Q12 16 47 2 L122 2 Q155 0 176 44 L187 44 Q195 38 202 44 L210 45 L210 53 L201 54 L198 59 L194 54 L175 56 L175 67 Q172 82 159 84 L112 84 L108 91 L107 104 L110 107 L107 112 L108 144 Q118 153 110 165 L108 170 Q112 178 123 189 Q138 191 150 203 Q159 206 159 221 L160 230 L38 230 L38 219 Q42 204 55 200 Q64 192 79 189 Q87 180 90 166 Q81 160 87 151 L93 143 L93 112 L90 108 L93 103 L93 90 L89 84 L67 83 Q58 80 57 71 L54 57 Z M59 58 L169 59 L169 68 Q167 75 157 75 L111 75 Q101 66 90 74 L69 74 Q62 75 61 69 Z");
 }
+.cine #dust{position:absolute;z-index:4;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:screen}
 .cine #gl{position:absolute;z-index:3;inset:0;width:100%;height:100%;pointer-events:none}
 .cine #statue-poster{position:absolute;z-index:3;bottom:22%;left:50%;height:min(45vh,55vw);width:auto;transform:translateX(-55%);pointer-events:none}
 .cine #shadow{position:absolute;z-index:2;border-radius:50%;background:radial-gradient(ellipse,#0009,transparent 70%);filter:blur(4px)}

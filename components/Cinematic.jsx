@@ -248,6 +248,38 @@ function sqDraw(k,t,cam){
 function sqCss(W){return 'matrix('+W[0]+','+W[1]+','+(-W[1])+','+W[0]+','+W[2]+','+W[3]+') translate(-40px,-40px)'}
 const bloom=$('bloom'),galleryShade=$('gallery-shade'),gl=$('gl'),sh=$('shadow');
 const g2=gl.getContext('2d');
+// Free ambient motion: dust in the light and a few soft glints, drawn on one canvas for every scene.
+const dustEl=$('dust'),dc=dustEl.getContext('2d');
+const DUST_LEVEL={hero:.9,court:.55,arbitration:.5,property:.5,banking:.5,office:.5,family:.9,firm:.55,rotunda:1,corridor:1,insights:.6,contact:.35};
+let dustLevel=.5,dustAlpha=.5,dustRaf=0,dustLast=0;
+const dustN=innerWidth<innerHeight?26:46;
+const specks=Array.from({length:dustN},()=>({x:Math.random(),y:Math.random(),r:.5+Math.random()*1.5,vx:(Math.random()-.4)*.006,vy:-.004-Math.random()*.008,ph:Math.random()*6.28,sp:.4+Math.random()*.9}));
+const glints=[[.22,.22,46],[.72,.16,38],[.5,.34,30]].map(([x,y,r],j)=>({x,y,r,ph:j*2.1}));
+function dustFrame(now){
+  dustRaf=requestAnimationFrame(dustFrame);
+  if(document.hidden)return;
+  const dt=Math.min(.05,(now-dustLast)/1000||0);dustLast=now;
+  const dpr=Math.min(devicePixelRatio||1,1.5),W=dustEl.clientWidth,H=dustEl.clientHeight;
+  if(dustEl.width!==Math.round(W*dpr)||dustEl.height!==Math.round(H*dpr)){dustEl.width=Math.round(W*dpr);dustEl.height=Math.round(H*dpr)}
+  dustAlpha+=(dustLevel-dustAlpha)*Math.min(1,dt*2.5);
+  dc.setTransform(dpr,0,0,dpr,0,0);dc.clearRect(0,0,W,H);
+  if(dustAlpha<.02)return;
+  const t=now/1000;
+  for(const g of glints){
+    const a=dustAlpha*(.035+.03*Math.sin(t*.7+g.ph)),gx=g.x*W,gy=g.y*H,gr=g.r*(W<H?.6:1);
+    const gg=dc.createRadialGradient(gx,gy,0,gx,gy,gr);gg.addColorStop(0,'rgba(255,226,170,'+a+')');gg.addColorStop(1,'rgba(255,226,170,0)');
+    dc.fillStyle=gg;dc.fillRect(gx-gr,gy-gr,gr*2,gr*2);
+  }
+  for(const d of specks){
+    d.x+=(d.vx+Math.sin(t*.3*d.sp+d.ph)*.003)*dt*6;d.y+=d.vy*dt*6;
+    if(d.y<-.02){d.y=1.02;d.x=Math.random()}
+    if(d.x<-.02)d.x=1.02;else if(d.x>1.02)d.x=-.02;
+    const tw=.45+.55*Math.sin(t*d.sp*1.3+d.ph);
+    dc.fillStyle='rgba(255,230,185,'+(dustAlpha*.55*tw).toFixed(3)+')';
+    dc.beginPath();dc.arc(d.x*W,d.y*H,d.r,0,6.283);dc.fill();
+  }
+}
+dustRaf=requestAnimationFrame(dustFrame);
 const occ=document.createElement('img');occ.src='/cinematic/plates/chair_occ.png';occ.alt='';occ.style.cssText='position:absolute;left:0;top:0;width:136px;height:116px;transform-origin:0 0;pointer-events:none;opacity:0';gl.parentNode.insertBefore(occ,gl.nextSibling);
 const FRL={};
 const activate = element => { if(element?.dataset.src && !element.hasAttribute('src')) element.src=element.dataset.src; };
@@ -336,6 +368,7 @@ function tick(){
   const t=max>0?clamp(scrollY/max):0;
   const tt=t*TW; let sg=0; while(sg<N-1&&tt>B[sg+1]-1e-9) sg++; const ur=clamp((tt-B[sg])/Wt[sg]);
   const i=Math.max(0,sg), s=SC[i], nx=SC[i+1], last=!nx;
+  dustLevel=DUST_LEVEL[s.k]??.5;
   const cor=s.k==='corridor', u=cor?clamp((ur-.58)/.42):ur;
   const urp=cor?Math.min(ur*.78/.58,.78):ur;
   const galleryExit=false;
@@ -610,6 +643,7 @@ const anchorFrame=hashTarget?requestAnimationFrame(()=>hashTarget.scrollIntoView
 return ()=>{
   stopped=true;
   cancelAnimationFrame(raf);
+  cancelAnimationFrame(dustRaf);
   cancelAnimationFrame(anchorFrame);
   removeEventListener('scroll',queue);
   removeEventListener('resize',size);
@@ -675,7 +709,7 @@ return ()=>{
           <div id="gallery-shade" aria-hidden="true" />
           <div id="shadow" aria-hidden="true" />
           <img id="statue-poster" src="/cinematic/fr_hero/f00.webp" alt="" />
-          <canvas id="gl" aria-hidden="true" />
+          <canvas id="gl" aria-hidden="true" /><canvas id="dust" aria-hidden="true" />
           <div id="bloom" aria-hidden="true" />
           <div id="vig" /><div id="grain" />
           <div id="hero" className="in">
