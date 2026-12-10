@@ -9,7 +9,7 @@ const SC=[
  {k:'court',plate:'/cinematic/court2.jpg',nf:36,door:[977,331,1105,492],feet:[665,625.6],h:252,front:[1041,508,118],plh:26,mode:'side',handoff:'scales',cap:'Litigation'},
  {k:'arbitration',plate:'/cinematic/plates/arbitration.jpg',nf:24,door:[975,38,1128,398],feet:[665,430],h:170,front:[1050,405,120],plh:27,mode:'side',handoff:'table',cap:'Arbitration'},
  {k:'property',plate:'/cinematic/plates/property_empty.jpg',nf:24,door:[965,140,1161,462],feet:[668,416],h:190,front:[1063,470,130],plh:38,mode:'side',still:1,w:1.32,cap:'Property'},
- {k:'banking',plate:'/cinematic/plates/banking.jpg',nf:24,door:[965,140,1161,462],feet:[668,416],h:190,front:[1000,470,128],plh:38,mode:'side',cap:'Banking, finance and recovery'},
+ {k:'banking',plate:'/cinematic/plates/banking.jpg',nf:24,door:[965,140,1161,462],feet:[668,416],h:190,front:[1108,478,128],plh:38,mode:'side',cap:'Banking, finance and recovery'},
  {k:'office',plate:'/cinematic/office2.jpg',nf:36,door:[228,68,453,541],feet:[948.7,492.6],h:225.6,front:[340,548,235],plh:26,mode:'side',handoff:'light',mobileFocus:.74,cap:'Corporate and MSME'},
  {k:'family',plate:'/cinematic/plates/family.jpg',nf:24,door:[872,12,1110,498],feet:[745,452],h:300,front:[990,508,290],plh:80,mode:'side',handoff:'shelves',cap:'Family law'},
  {k:'firm',plate:'/cinematic/plates/firm.jpg',nf:24,door:[1018,273,1155,558],feet:[1070,592],h:260,front:[1086,566,190],plh:50,mode:'side',handoff:'arch',cap:'The firm'},
@@ -439,8 +439,8 @@ function tick(){
     const swing=ease(clamp((doorU-.44)/.24))*88;
     doorsEl[i].style.setProperty('--clean-leaf',swing>0?1:0);
     doorsEl[i].style.transform=worlds[i].style.transform;
-    doorLeaves[i][0].style.transform='translateX('+((lerp(left,-hingeTravel,frame)-left)/doorScale)+'px) perspective('+DW*2+'px) rotateY('+(-swing)+'deg)';
-    doorLeaves[i][1].style.transform='translateX('+((lerp(right,cv.W+hingeTravel,frame)-right)/doorScale)+'px) perspective('+DW*2+'px) rotateY('+swing+'deg)';
+    doorLeaves[i][0].style.transform='translateX('+((lerp(left,-hingeTravel,frame)-left)/doorScale)+'px) perspective('+DW*5+'px) rotateY('+(-swing)+'deg)';
+    doorLeaves[i][1].style.transform='translateX('+((lerp(right,cv.W+hingeTravel,frame)-right)/doorScale)+'px) perspective('+DW*5+'px) rotateY('+swing+'deg)';
     const centerX=lerp((left+right)/2,C.x,frame);
     const centerY=lerp((top+bottom)/2,C.y,frame);
     const sourceX=lerp(sceneOffset(nx)+E.ex*cv.s,C.x,frame);
@@ -457,7 +457,7 @@ function tick(){
     arrival.style.clipPath=frame<1?'inset('+edges.map(n=>n+'px').join(' ')+')':'none';
     arrival.style.opacity=ease(clamp((doorU-.62)/.08));
     arrival.style.filter='none';
-    if(bankLamp&&isBank){bankLamp.hidden=swing===0;bankLamp.style.transform='translateX('+(frame*cv.W/doorScale)+'px)'}
+    if(bankLamp&&isBank){bankLamp.hidden=true;bankLamp.style.transform='translateX('+(frame*cv.W/doorScale)+'px)'}
     // The chair belongs to the outgoing room and clears as the portal fills.
     occ.style.opacity=isBank&&inWorld?1-frame:0;
   }
