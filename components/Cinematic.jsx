@@ -7,7 +7,7 @@ const IW=1344, IH=752, FEETY=666, TOPY=25, FEETX=240, FW0=480;
 const SC=[
  {k:'hero',plate:'/cinematic/plates/hero.jpg',nf:36,door:[1003,207,1150,560],feet:[644,574],h:326,front:[1078,578,215],plh:70,mode:'side',handoff:'timber',w:.95,cap:'Morning'},
  {k:'court',plate:'/cinematic/court2.jpg',nf:36,door:[977,331,1105,492],feet:[665,625.6],h:252,front:[1041,508,118],plh:26,mode:'side',handoff:'scales',cap:'Litigation'},
- {k:'arbitration',hd:22,plate:'/cinematic/plates/arbitration.jpg',nf:24,door:[975,38,1128,398],feet:[665,430],h:170,front:[1050,405,120],plh:27,mode:'side',handoff:'table',cap:'Arbitration'},
+ {k:'arbitration',plate:'/cinematic/plates/arbitration.jpg',nf:24,door:[992,62,1213,425],feet:[665,430],h:170,front:[1102,408,120],plh:27,mode:'side',handoff:'table',cap:'Arbitration'},
  {k:'property',plate:'/cinematic/plates/property_empty.jpg',nf:24,door:[965,140,1161,462],feet:[668,416],h:190,front:[1063,470,130],plh:38,mode:'side',still:1,w:1.32,cap:'Property'},
  {k:'banking',plate:'/cinematic/plates/banking.jpg',nf:24,door:[965,140,1161,462],feet:[668,416],h:190,front:[1108,478,128],plh:38,mode:'side',cap:'Banking, finance and recovery'},
  {k:'office',plate:'/cinematic/office2.jpg',nf:36,door:[228,68,453,541],feet:[948.7,492.6],h:225.6,front:[340,548,235],plh:26,mode:'side',handoff:'light',mobileFocus:.74,w:1.7,cap:'Corporate and MSME'},
