@@ -591,7 +591,7 @@ function tick(){
     const threshold={x:C.x,y:cv.H*.80,h:cv.H*.30};
     const af=arrTf?{x:arrTf.x+(sceneOffset(nx)+nx.feet[0]*cv.s)*arrTf.z,y:arrTf.y+(cv.oy+nx.feet[1]*cv.s)*arrTf.z,h:nx.h*cv.s*arrTf.z}:platePoint(nx.feet,nx.h,undefined,nx);
     if(doorU<=.50)P=scr(doorU);
-    else P=mix(scr(.50),af,ease(clamp((doorU-.50)/.46)));
+    else {const fin=platePoint(nx.feet,nx.h,undefined,nx);const w=clamp((doorU-.50)/.36);P=mix(scr(.50),fin,w*w*(3-2*w)*.5+w*.5);}
     ang=90*ease(clamp((doorU-.25)/.18))+90*ease(clamp((doorU-.44)/.10))+180*ease(clamp((doorU-.84)/.13));
   } else {
     P=mix(platePoint(s.feet,s.h),platePoint(nx.feet,nx.h),pn);
