@@ -14,11 +14,11 @@ const SC=[
  {k:'family',plate:'/cinematic/plates/family.jpg',nf:24,door:[872,12,1110,498],feet:[745,452],h:300,front:[990,508,290],plh:80,mode:'side',handoff:'shelves',cap:'Family law'},
  {k:'firm',plate:'/cinematic/plates/firm.jpg',nf:24,door:[1018,273,1155,558],feet:[1070,592],h:260,front:[1086,566,190],plh:50,mode:'side',handoff:'arch',cap:'The firm'},
  {k:'rotunda',plate:'/cinematic/plates/rotunda.jpg',nf:24,door:[878,508,982,700],feet:[668,658],h:250,front:[930,704,150],plh:70,mode:'side',handoff:'gallery',cap:'Mission and vision'},
- {k:'corridor',plate:'/cinematic/plates/s1.jpg',nf:24,door:[541,248,797,574],feet:[668,578],h:205,front:[672,735,330],plh:0,dfeet:[672,735],dh:330,exit:'/cinematic/plates/s3.jpg',w:1.6,cap:'Partners'},
+ {k:'corridor',plate:'/cinematic/plates/s1.jpg',nf:24,door:[541,248,797,574],feet:[668,578],h:205,front:[672,735,330],plh:0,dfeet:[672,735],dh:330,exit:'/cinematic/plates/s3.jpg',w:2.15,cap:'Partners'},
  {k:'insights',plate:'/cinematic/plates/insights.jpg',nf:24,door:[820,38,1032,506],feet:[372,478],h:230,front:[925,515,240],plh:65,mode:'side',handoff:'reception',cap:'Insights'},
  {k:'contact',plate:'/cinematic/plates/contact.jpg',fr:'hero',nf:36,door:[0,0,10,10],feet:[792,548],h:235,front:[792,548,235],plh:96,mode:'side',ent:[792,430,1.35],cap:'Contact'}
 ];
-const WALK=new Set(['court','arbitration','banking','office','family','firm','rotunda','insights']);
+const WALK=new Set(['court','arbitration','banking','office','family','firm','rotunda','insights','corridor']);
 SC.forEach(s=>{if(s.k!=='banking'&&s.front&&s.door){const dh=s.door[3]-s.door[1];s.front=[s.front[0],s.front[1],Math.min(s.h*1.05,Math.max(s.front[2],.5*dh))]}});
 const CP={
  hero:{k:'Lexora Advocates & Consultants, Nagpur',h:'Committed to protecting your rights with precision and dedication.',l:[],cta:'Speak with us'},
@@ -336,9 +336,10 @@ function tick(){
   const t=max>0?clamp(scrollY/max):0;
   const tt=t*TW; let sg=0; while(sg<N-1&&tt>B[sg+1]-1e-9) sg++; const ur=clamp((tt-B[sg])/Wt[sg]);
   const i=Math.max(0,sg), s=SC[i], nx=SC[i+1], last=!nx;
-  const cor=s.k==='corridor', u=cor?clamp((ur-.78)/.22):ur;
-  const galleryExit=cor&&ur>=.78;
-  const doorway=WALK.has(s.k)&&!galleryExit, isBank=s.k==='banking';
+  const cor=s.k==='corridor', u=cor?clamp((ur-.58)/.42):ur;
+  const urp=cor?Math.min(ur*.78/.58,.78):ur;
+  const galleryExit=false;
+  const doorway=WALK.has(s.k)&&(!cor||ur>=.58), isBank=s.k==='banking';
   const cue=doorway?null:roomCues[galleryExit?'gallery':s.handoff];
   if(i!==lastSeg){
     lastSeg=i;loadScene(i);loadScene(i+1);loadScene(i-1);
@@ -470,12 +471,12 @@ function tick(){
   }
   let sa=1;
   if(cor){
-    const o=galleryExit?[0,0,roomBlend<.5?1:0]:[1-ease(clamp((ur-.28)/.05)),ease(clamp((ur-.28)/.05))*(1-ease(clamp((ur-.52)/.05))),ease(clamp((ur-.52)/.05))];
+    const o=doorway?[0,0,0]:[1-ease(clamp((urp-.28)/.05)),ease(clamp((urp-.28)/.05))*(1-ease(clamp((urp-.52)/.05))),ease(clamp((urp-.52)/.05))];
     ovs.forEach((v,j)=>{v.style.opacity=o[j];if(!galleryExit)v.style.transform='none';});
   } else if(ovs.some(v=>v.style.opacity!=='0')){ovs.forEach(v=>{v.style.opacity=0})}
   bloom.style.opacity=doorway?.5*Math.sin(clamp((doorU-.50)/.26)*Math.PI):0;
   // ---- statue
-  const scr=(uu)=>{const c=camAt(uu),a=ease(clamp((uu-.25)/.21));const p={x:lerp(s.feet[0],s.front[0],a),y:lerp(s.feet[1],s.front[1],a),h:lerp(s.h,s.front[2],a)};return {x:C.x+(cv.ox+p.x*cv.s-c.F.x)*c.z,y:C.y+(cv.oy+p.y*cv.s-c.F.y)*c.z,h:p.h*cv.s*c.z}};
+  const scr=(uu)=>{const c=camAt(uu),a=cor?1:ease(clamp((uu-.25)/.21));const p={x:lerp(s.feet[0],s.front[0],a),y:lerp(s.feet[1],s.front[1],a),h:lerp(s.h,s.front[2],a)};return {x:C.x+(cv.ox+p.x*cv.s-c.F.x)*c.z,y:C.y+(cv.oy+p.y*cv.s-c.F.y)*c.z,h:p.h*cv.s*c.z}};
   let P, ang=0;
   const platePoint=(point,h,view={scale:1,x:0,y:0},scene=s)=>({
     x:C.x+(sceneOffset(scene)+point[0]*cv.s-C.x)*view.scale+view.x,
@@ -491,8 +492,8 @@ function tick(){
       roomBlend,
     );
     if(cue.dissolve)ang=32*Math.sin(roomBlend*Math.PI);
-  } else if(cor){
-    P=mix(platePoint(s.feet,s.h),platePoint(s.front,s.front[2]),ease(clamp((ur-.06)/.66)));
+  } else if(cor&&!doorway){
+    P=mix(platePoint(s.feet,s.h),platePoint(s.front,s.front[2]),ease(clamp((urp-.06)/.66)));
   } else if(doorway){
     const threshold={x:C.x,y:cv.H*.80,h:cv.H*.30};
     if(doorU<=.50)P=scr(doorU);
@@ -556,15 +557,15 @@ function tick(){
   const ck_=(s.still&&pn>.5)?nx.k:s.k, C1=CP[ck_];
   let co=0, partner=-1;
   if(s.k==='corridor'){
-    partner=ur<.30?0:ur<.55?1:2;
+    partner=urp<.30?0:urp<.55?1:2;
     const first=[.035,.30,.55][partner], end=[.30,.55,.79][partner];
-    co=ease(clamp((ur-first)/.035))*(1-ease(clamp((ur-end+.045)/.045)));
+    co=ease(clamp((urp-first)/.035))*(1-ease(clamp((urp-end+.045)/.045)));
   } else if(C1 && s.k!=='hero' && !last){
     const arrive=s.k==='office'||s.k==='insights'||SC[i-1]?.still||SC[i-1]?.handoff||WALK.has(SC[i-1]?.k);
     co=s.still?(arrive?1:ease(clamp((u-.10)/.15)))*ease(clamp(Math.abs(pn-.5)/.17)):
       (arrive?1:ease(clamp((u-.015)/.09)))*(1-ease(clamp((u-.60)/.23)));
   }
-  if(doorway)co=1;
+  if(doorway&&!cor)co=1;
   const contentKey=partner>=0?'partner-'+partner:ck_;
   if(copy.dataset.k!==contentKey){
     copy.dataset.k=contentKey;
