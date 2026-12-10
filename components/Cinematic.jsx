@@ -10,7 +10,7 @@ const SC=[
  {k:'arbitration',plate:'/cinematic/plates/arbitration.jpg',nf:24,door:[975,38,1128,398],feet:[665,430],h:170,front:[1050,405,120],plh:27,mode:'side',handoff:'table',cap:'Arbitration'},
  {k:'property',plate:'/cinematic/plates/property_empty.jpg',nf:24,door:[965,140,1161,462],feet:[668,416],h:190,front:[1063,470,130],plh:38,mode:'side',still:1,w:1.32,cap:'Property'},
  {k:'banking',plate:'/cinematic/plates/banking.jpg',nf:24,door:[965,140,1161,462],feet:[668,416],h:190,front:[1108,478,128],plh:38,mode:'side',cap:'Banking, finance and recovery'},
- {k:'office',plate:'/cinematic/office2.jpg',nf:36,door:[228,68,453,541],feet:[948.7,492.6],h:225.6,front:[340,548,235],plh:26,mode:'side',handoff:'light',mobileFocus:.74,cap:'Corporate and MSME'},
+ {k:'office',plate:'/cinematic/office2.jpg',nf:36,door:[228,68,453,541],feet:[948.7,492.6],h:225.6,front:[340,548,235],plh:26,mode:'side',handoff:'light',mobileFocus:.74,w:1.7,cap:'Corporate and MSME'},
  {k:'family',plate:'/cinematic/plates/family.jpg',nf:24,door:[872,12,1110,498],feet:[745,452],h:300,front:[990,508,290],plh:80,mode:'side',handoff:'shelves',cap:'Family law'},
  {k:'firm',plate:'/cinematic/plates/firm.jpg',nf:24,door:[1018,273,1155,558],feet:[1070,592],h:260,front:[1086,566,190],plh:50,mode:'side',handoff:'arch',cap:'The firm'},
  {k:'rotunda',plate:'/cinematic/plates/rotunda.jpg',nf:24,door:[878,508,982,700],feet:[668,658],h:250,front:[930,704,150],plh:70,mode:'side',handoff:'gallery',cap:'Mission and vision'},
@@ -415,7 +415,7 @@ function tick(){
   const doorU=bankingReady?u:Math.min(u,.49);
   doorsEl.forEach((d,j)=>{d.hidden=!(doorway&&j===i&&doorU<.89)});
   const inWorld=!glide&&(!doorway||doorU<.89);
-  if(s.k==='office')osqDraw(worlds[i].querySelector('.prop-seq'),ease(clamp((doorU-.03)/.27)));
+  if(s.k==='office')osqDraw(worlds[i].querySelector('.prop-seq'),clamp((doorU-.03)/.31));
   const cam=doorway?camAt(doorU):{z:1,F:C};
   const sceneOffset=scene=>phone&&scene.mobileFocus?(cv.W-IW*cv.s)*scene.mobileFocus:cv.ox;
   if(!(inWorld&&isBank))occ.style.opacity=0;
