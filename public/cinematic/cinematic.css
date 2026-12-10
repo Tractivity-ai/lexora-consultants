@@ -75,15 +75,30 @@
 .cine.has-motion #contact .flow-copy{padding:clamp(18px,2.8vw,32px);background:#100d0bec;border:1px solid #f6f1e750;pointer-events:auto}
 .cine.has-motion #contact .flow-copy a{display:inline}
 .cine #contact h2{font-size:clamp(25px,3vw,43px);line-height:1.12;margin:0 0 18px;font-weight:600;letter-spacing:-.035em}
-.cine .contact-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;color:var(--ink)}
-.cine .contact-form label{display:grid;gap:5px;font-size:13px;font-weight:600}
-.cine .contact-form input,.cine .contact-form textarea{width:100%;min-width:0;padding:8px 10px;border:1px solid #f6f1e759;border-radius:3px;color:inherit;background:#ffffff08;font:400 16px/1.35 LxManrope,sans-serif}
-.cine .contact-form textarea{resize:vertical}
+.cine .contact-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;color:var(--ink)}
+.cine .contact-kicker{grid-column:1/-1;margin:0;font:11px LxMono,monospace;letter-spacing:.17em;text-transform:uppercase;opacity:.78}
+.cine .contact-form label{display:grid;gap:2px;font:11px LxMono,monospace;letter-spacing:.12em;text-transform:uppercase;opacity:.92}
+.cine .contact-form label em{font-style:normal;opacity:.6;text-transform:none;letter-spacing:.02em}
+.cine .contact-form input:not([type=radio]),.cine .contact-form textarea{width:100%;min-width:0;padding:8px 0 9px;border:0;border-bottom:1px solid #f6f1e766;border-radius:0;color:var(--ink);background:transparent;font:400 16px/1.35 LxManrope,sans-serif;text-transform:none;letter-spacing:0}
+.cine .contact-form input:focus-visible,.cine .contact-form textarea:focus-visible{outline:0;border-bottom-color:var(--ink);box-shadow:0 1px 0 var(--ink)}
+.cine .contact-form textarea{resize:vertical;min-height:70px}
+.cine .contact-matter{grid-column:1/-1;display:grid;gap:8px;min-width:0}
+.cine .contact-form .matter-list{display:flex;flex-wrap:wrap;gap:8px}
+.cine .contact-form .matter-pill{display:block;position:relative;opacity:1;flex:0 0 auto;width:auto;text-transform:none;letter-spacing:0;font:500 13px LxManrope,sans-serif}
+.cine .contact-form .matter-pill input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.cine .contact-form .matter-pill span{display:block;padding:8px 13px;border:1px solid #f6f1e766;border-radius:40px;line-height:1.1}
+.cine .contact-form .matter-pill input:checked+span{background:var(--ink);color:#15100c;border-color:var(--ink)}
+.cine .contact-form .matter-pill input:focus-visible+span{outline:2px solid var(--ink);outline-offset:2px}
+.cine .contact-trap{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 .cine .contact-message,.cine .contact-submit{grid-column:1/-1}
-.cine .contact-submit{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}
-.cine .contact-submit button{border:1px solid var(--ink);border-radius:40px;padding:9px 15px;min-height:44px;background:var(--ink);color:#15100c;font:600 13px LxManrope,sans-serif;cursor:pointer}
-.cine .contact-submit button:hover{background:#17130f;color:var(--ink)}
-.cine .contact-submit p{font-size:12px;margin:0}
+.cine .contact-submit{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px}
+.cine .contact-submit button,.cine .contact-sent button{border:1px solid var(--ink);border-radius:40px;padding:11px 22px;min-height:46px;background:var(--ink);color:#15100c;font:600 14px LxManrope,sans-serif;cursor:pointer}
+.cine .contact-submit button:hover:not(:disabled),.cine .contact-sent button:hover{background:#17130f;color:var(--ink)}
+.cine .contact-submit button:disabled{opacity:.6;cursor:progress}
+.cine .contact-sent{display:grid;gap:12px;justify-items:start;margin-bottom:6px}
+.cine .contact-sent p{margin:0;font-size:15px;line-height:1.45}
+.cine .contact-submit p{font-size:13px;margin:0;line-height:1.4;max-width:34ch}
+@media (max-width:560px){.cine .contact-form{grid-template-columns:minmax(0,1fr)}}
 .cine #contact .flow-copy ul{display:flex; flex-wrap:wrap;gap:6px 14px;border-top:1px solid #f6f1e750;padding-top:12px;font-size:12px}
 .cine #contact .flow-copy li{border:0;padding:0}
 .cine #contact .flow-copy li:last-child{flex-basis:100%}

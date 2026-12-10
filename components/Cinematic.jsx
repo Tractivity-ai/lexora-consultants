@@ -63,28 +63,57 @@ function ContactLinks() {
   return <ul>{contactLinks.map(([label, href]) => <li key={href}><a href={href}>{label}</a></li>)}<li>{address}</li></ul>;
 }
 
+const MATTERS = ['Property', 'Banking and recovery', 'Corporate and MSME', 'Arbitration', 'Litigation', 'Family', 'Other'];
+
 function ContactForm() {
-  function openDraft(event) {
+  const [state, setState] = useState('idle');
+  async function send(event) {
     event.preventDefault();
-    const values = new FormData(event.currentTarget);
-    const name = String(values.get('name')).trim();
-    const email = String(values.get('email')).trim();
-    const message = String(values.get('message')).trim();
-    if (!name || !message) {
-      const field = event.currentTarget.elements.namedItem(name ? 'message' : 'name');
-      field.setCustomValidity(name ? 'Please enter a short message.' : 'Please enter your name.');
-      field.reportValidity();
-      return;
+    const form = event.currentTarget, values = new FormData(form);
+    if (values.get('website')) return;
+    const field = key => String(values.get(key) || '').trim();
+    setState('sending');
+    try {
+      const response = await fetch('https://formsubmit.co/ajax/lexoraconsultants@gmail.com', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          name: field('name'), email: field('email'), phone: field('phone'), matter: field('matter'), message: field('message'),
+          _subject: 'Website enquiry: ' + field('matter'), _template: 'table', _captcha: 'false', _replyto: field('email'),
+        }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || String(result.success) === 'false') throw new Error('send failed');
+      form.reset();
+      setState('sent');
+    } catch {
+      setState('error');
     }
-    const body = `Name: ${name}\r\nEmail: ${email}\r\n\r\n${message}`;
-    window.location.href = 'mailto:lexoraconsultants@gmail.com?subject=Website%20enquiry&body='+encodeURIComponent(body);
   }
 
-  return <form className="contact-form" onSubmit={openDraft}>
-    <label>Name<input name="name" autoComplete="name" required maxLength={100} onInput={e=>e.currentTarget.setCustomValidity('')} /></label>
+  if (state === 'sent') {
+    return <div className="contact-sent" role="status">
+      <p className="contact-kicker">Enquiry sent</p>
+      <p>Thank you. Your enquiry has reached Lexora and we will reply on the email you gave.</p>
+      <button type="button" onClick={() => setState('idle')}>Write another</button>
+    </div>;
+  }
+
+  return <form className="contact-form" onSubmit={send}>
+    <p className="contact-kicker">Your enquiry</p>
+    <label>Name<input name="name" autoComplete="name" required maxLength={100} /></label>
     <label>Email<input name="email" type="email" autoComplete="email" required maxLength={254} /></label>
-    <label className="contact-message">Message<textarea name="message" rows={3} required maxLength={750} onInput={e=>e.currentTarget.setCustomValidity('')} /></label>
-    <div className="contact-submit"><button type="submit">Open email draft</button><p>Send the enquiry from your email app.</p></div>
+    <label>Phone <em>(optional)</em><input name="phone" type="tel" autoComplete="tel" maxLength={20} inputMode="tel" /></label>
+    <div className="contact-matter" role="radiogroup" aria-labelledby="matter-label">
+      <p id="matter-label" className="contact-kicker">What is it about</p>
+      <div className="matter-list">{MATTERS.map((matter, index) => <label className="matter-pill" key={matter}><input type="radio" name="matter" value={matter} defaultChecked={index === 0} /><span>{matter}</span></label>)}</div>
+    </div>
+    <label className="contact-message">Message<textarea name="message" rows={2} required maxLength={750} /></label>
+    <input className="contact-trap" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
+    <div className="contact-submit">
+      <button type="submit" disabled={state === 'sending'}>{state === 'sending' ? 'Sending' : 'Send enquiry'}</button>
+      {state === 'error' && <p role="alert">That did not go through. Please call 73049 16240 or email lexoraconsultants@gmail.com.</p>}
+    </div>
   </form>;
 }
 
@@ -102,7 +131,6 @@ export default function Cinematic() {
     const sync = () => setReduce(preference.matches);
     sync();
     preference.addEventListener('change', sync);
-    try { if (sessionStorage.getItem('lx_ok') === '1') setOk(true); } catch {}
     setChk(true);
     return () => preference.removeEventListener('change', sync);
   }, []);
