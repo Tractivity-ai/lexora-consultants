@@ -197,6 +197,7 @@ SC.forEach((s,i)=>{
   const w=document.createElement('div'); w.style.cssText='position:absolute;left:0;top:0;width:1344px;height:752px;transform-origin:0 0;display:none';
   const wp=s.exit||s.plate;
   let h='<img data-src="'+wp+'" alt="" style="display:block;width:1344px;height:752px">';
+  if(s.k==='office')h+='<canvas class="prop-seq" width="1344" height="402" style="position:absolute;left:0;top:350px;width:1344px;height:402px;opacity:0;pointer-events:none"></canvas>';
   const nx=SC[i+1];
   if(nx&&WALK.has(s.k)){
     const [x0,y0,x1,y1]=s.door, DW=x1-x0, DH=y1-y0, iw=DH*IW/IH;
@@ -224,6 +225,18 @@ const lightVid=document.createElement('video');lightVid.src='/cinematic/door_lig
 lightVid.style.cssText='position:absolute;mix-blend-mode:screen;pointer-events:none;opacity:0;object-fit:fill;z-index:5';let lightHost=-1,lightT=-1;
 const sq=document.createElement('canvas');sq.width=1424;sq.height=832;sq.style.cssText='position:absolute;left:0;top:0;width:1424px;height:832px;transform-origin:0 0;opacity:0;pointer-events:none';rooms.insertBefore(sq,rooms.firstChild);
 const sqc=sq.getContext('2d'),SQ=[[],[]],NQ=50,MQ=[[[1.029,0.0001,-7.2532,-1.9503],[1.0284,0.0001,-6.9552,-1.6919],[1.0278,0.0003,-6.5106,-1.4421],[1.0271,0.0005,-5.9495,-1.0768],[1.0264,0.0008,-5.2999,-0.7111],[1.0257,0.0007,-4.7556,-0.257],[1.0252,0.0007,-4.1982,0.1445],[1.0244,0.0005,-3.7228,0.7165],[1.0237,0.0005,-3.1939,1.1893],[1.0236,0.0007,-2.6872,1.5447],[1.0228,0.0009,-2.1112,2.031],[1.0221,0.0011,-1.5659,2.5418],[1.0214,0.0011,-1.0107,3.0405],[1.0207,0.0013,-0.4618,3.5233],[1.0193,0.0008,0.0094,4.2862],[1.0185,0.0006,0.5018,4.9327],[1.0178,0.0008,1.085,5.4967],[1.0175,0.0013,1.65,5.9028],[1.017,0.0013,2.1284,6.496],[1.016,0.0013,2.7087,7.1471],[1.0162,0.0017,3.167,7.4541],[1.0157,0.0014,3.5835,8.0095],[1.0155,0.0013,4.0348,8.5847],[1.0149,0.0014,4.5394,9.1109],[1.0144,0.0016,5.0424,9.6441],[1.0132,0.0017,5.6356,10.2974],[1.0129,0.0013,5.975,10.9416],[1.0121,0.0014,6.4634,11.5641],[1.0112,0.0008,6.8654,12.3727],[1.0112,0.0004,7.1624,13.0064],[1.0113,-0.0001,7.4252,13.5887],[1.0107,0.001,8.1801,13.9974],[1.0105,0.0011,8.6069,14.4708],[1.0105,0.0011,9.0133,14.9477],[1.0101,0.0018,9.6245,15.2606],[1.0093,0.002,10.1496,15.8403],[1.0088,0.0013,10.417,16.5469],[1.008,0.0015,10.9113,17.0524],[1.0075,0.0018,11.4322,17.4974],[1.007,0.0019,11.8896,17.9659],[1.0064,0.0025,12.3511,18.2264],[1.0068,0.0032,12.8827,18.3933],[1.0068,0.0035,13.391,18.7584],[1.0062,0.0043,13.8672,18.9655],[1.0056,0.004,14.292,19.6014],[1.0053,0.0035,14.7454,20.3231],[1.0045,0.0032,14.9724,20.885],[1.0033,0.0021,15.194,21.7863],[1.0031,0.001,15.3977,22.578],[1.0029,0.0006,15.5184,22.9861]],[[1.0224,0.0011,5.7056,14.506],[1.0185,0.0018,6.1994,14.925],[1.0155,0.003,6.6974,15.1593],[1.0129,0.0018,6.6946,15.5319],[1.0166,0.002,6.4326,14.5761],[1.0182,0.0025,6.3449,13.8011],[1.018,0.0024,6.4611,13.5484],[1.0168,0.0008,6.3665,13.643],[1.0153,0.0012,6.7235,13.5715],[1.0151,0.0015,6.9081,13.1149],[1.0157,0.0013,6.9945,12.6175],[1.0156,0.0009,6.9915,12.1479],[1.0164,0.0024,7.2255,11.0672],[1.0163,0.0027,7.4031,10.6476],[1.0127,0.0017,7.559,11.099],[1.0128,0.0013,7.5787,10.6821],[1.0154,0.0018,7.541,9.7474],[1.018,0.0007,7.3178,9.0499],[1.0217,0.0012,7.1892,7.6322],[1.0249,0.0021,7.183,6.3556],[1.0256,0.0015,7.1078,5.8184],[1.0265,0.0009,7.0223,5.2419],[1.0261,0.0009,7.1107,4.8891],[1.0259,0.0007,7.1938,4.5609],[1.0236,0.0014,7.6465,4.6098],[1.0209,0.0009,7.9056,4.725],[1.0206,0.0007,7.9903,4.4563],[1.0205,0.0007,8.1699,4.1323],[1.0196,0.0017,8.5382,3.8396],[1.019,0.0006,8.4086,3.7777],[1.0196,0.0018,8.659,3.3078],[1.0165,0.001,8.842,3.8253],[1.0157,0.0015,9.0842,3.6298],[1.0138,0.0013,9.29,3.6955],[1.012,0.0012,9.7027,3.9198],[1.0105,-0.0,9.7263,4.2093],[1.0112,0.002,10.1965,3.5189],[1.0098,0.0023,10.5248,3.5863],[1.0093,0.0012,10.546,3.8032],[1.0102,0.0019,10.6314,3.2546],[1.0108,0.0031,10.8519,2.7534],[1.0101,0.0022,10.8425,2.9676],[1.0098,0.0014,10.7682,3.0697],[1.0101,0.0022,10.9274,2.7534],[1.0103,0.0028,11.0901,2.4179],[1.011,0.0026,11.2033,2.3007],[1.0108,0.0027,11.3745,2.2294],[1.0103,0.0025,11.4815,2.3716],[1.01,0.002,11.526,2.5526],[1.0099,0.0013,11.4791,2.7909]]];let sqLoad=false,sqLast=-1,sqHas=false,sqMode=-1;
+// Office table props: a Flow clip sampled to 36 aligned frames, scrubbed by scroll while the cards read.
+const OSQ=[];
+function osqLoad(){if(OSQ.length)return;for(let j=0;j<36;j++){const im=new Image();im.decoding='async';im.onload=queue;im.src='/cinematic/seq_o/f'+String(j).padStart(2,'0')+'.webp';OSQ.push(im)}}
+function osqDraw(cv,t){
+  if(!cv)return;
+  const j=Math.round(clamp(t)*35);cv.style.opacity=t>.001?1:0;
+  if(cv.dataset.j==String(j))return;
+  let im=OSQ[j];
+  if(!(im&&im.complete&&im.naturalWidth)){im=null;for(let d=1;d<36&&!im;d++){for(const jj of [j-d,j+d]){const c=OSQ[jj];if(c&&c.complete&&c.naturalWidth){im=c;break}}}}
+  if(!im)return;
+  const c=cv.getContext('2d');c.clearRect(0,0,1344,402);c.drawImage(im,0,0);cv.dataset.j=String(OSQ[j]&&OSQ[j].complete&&OSQ[j].naturalWidth?j:'x');
+}
 function sqEnsure(k, center){
   // Only queue the frames near the current scroll position, including reverse travel.
   for(let distance=0;distance<=6;distance++){
@@ -292,6 +305,7 @@ function loadScene(index){
     if(!leaf.style.backgroundImage)leaf.style.backgroundImage='url('+(SC[index].exit||SC[index].plate)+')';
   });
   if(SC[index].k==='corridor')ovs.forEach(activate);
+  if(SC[index].k==='office')osqLoad();
 }
 function frames(k,angle){
   const scene=SC.find(x=>x.k===k), key=scene.fr||k, nf=scene.nf;
@@ -401,6 +415,7 @@ function tick(){
   const doorU=bankingReady?u:Math.min(u,.49);
   doorsEl.forEach((d,j)=>{d.hidden=!(doorway&&j===i&&doorU<.89)});
   const inWorld=!glide&&(!doorway||doorU<.89);
+  if(s.k==='office')osqDraw(worlds[i].querySelector('.prop-seq'),ease(clamp((doorU-.03)/.27)));
   const cam=doorway?camAt(doorU):{z:1,F:C};
   const sceneOffset=scene=>phone&&scene.mobileFocus?(cv.W-IW*cv.s)*scene.mobileFocus:cv.ox;
   if(!(inWorld&&isBank))occ.style.opacity=0;
