@@ -19,6 +19,7 @@ const SC=[
  {k:'contact',plate:'/cinematic/plates/contact.jpg',fr:'hero',nf:36,door:[0,0,10,10],feet:[792,548],h:235,front:[792,548,235],plh:96,mode:'side',ent:[792,430,1.35],cap:'Contact'}
 ];
 const WALK=new Set(['court','arbitration','banking','office','family','firm','rotunda','insights']);
+SC.forEach(s=>{if(s.k!=='banking'&&s.front&&s.door){const dh=s.door[3]-s.door[1];s.front=[s.front[0],s.front[1],Math.min(s.h*1.05,Math.max(s.front[2],.5*dh))]}});
 const CP={
  hero:{k:'Lexora Advocates & Consultants, Nagpur',h:'Committed to protecting your rights with precision and dedication.',l:[],cta:'Speak with us'},
  property:{k:'Property and real estate',h:'Ownership, checked before it matters.',l:['Title verification and legal search reports','Conveyancing and documentation','RERA compliance and representation']},
@@ -435,7 +436,7 @@ function tick(){
     const right=left+DW*cv.s*cam.z, bottom=top+DH*cv.s*cam.z;
     const doorScale=cv.s*cam.z;
     const hingeTravel=DW*.6*doorScale;
-    const swing=ease(clamp((doorU-.49)/.28))*74;
+    const swing=ease(clamp((doorU-.44)/.24))*88;
     doorsEl[i].style.setProperty('--clean-leaf',swing>0?1:0);
     doorsEl[i].style.transform=worlds[i].style.transform;
     doorLeaves[i][0].style.transform='translateX('+((lerp(left,-hingeTravel,frame)-left)/doorScale)+'px) perspective('+DW*2+'px) rotateY('+(-swing)+'deg)';
@@ -566,8 +567,8 @@ function tick(){
   }
   copy.classList.toggle('r',partner>=0);
   copy.classList.toggle('is-door-text',doorway);
-  let cursor=doorway?clamp((doorU-.50)/.27):0;
-  if(doorway && cursor>=1)co=0;
+  let cursor=0;
+  if(doorway)co*=1-ease(clamp((doorU-.28)/.20));
   copy.style.setProperty('--shade',1-ease(cursor));
   wipe(mainRows,cursor,false);
   showCopy(copy,co);
@@ -578,10 +579,10 @@ function tick(){
     incomingCopy.dataset.k=nx?.k||'';
     incomingRows=setChapterCopy(incomingCopy,incoming);
   }
-  cursor=doorway?clamp((doorU-.72)/.24):clamp((roomBlend-.56)/.44);
+  cursor=doorway?clamp((doorU-.84)/.14):clamp((roomBlend-.56)/.44);
   incomingCopy.style.setProperty('--shade',ease(cursor));
-  wipe(incomingRows,doorway?cursor:1,true);
-  const incomingOpacity=doorway?(cursor>.02?1:0):nx?.k==='rotunda'?ease(clamp((roomBlend-.68)/.12)):ease(cursor);
+  wipe(incomingRows,1,true);
+  const incomingOpacity=doorway?ease(cursor):nx?.k==='rotunda'?ease(clamp((roomBlend-.68)/.12)):ease(cursor);
   showCopy(incomingCopy,incoming?incomingOpacity:0);
   cursor=i===0?clamp((u-.50)/.30):1;
   hero.style.setProperty('--shade',1-ease(cursor));
