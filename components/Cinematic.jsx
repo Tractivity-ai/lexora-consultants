@@ -514,13 +514,13 @@ function tick(){
     const right=left+DW*cv.s*cam.z, bottom=top+DH*cv.s*cam.z;
     const doorScale=cv.s*cam.z;
     const hingeTravel=DW*.6*doorScale;
-    const swing=ease(clamp((doorU-.44)/.24))*88;
+    const sw0=clamp((doorU-.42)/.26),swing=(.5-.5*Math.cos(Math.PI*sw0))*88;
     doorsEl[i].style.setProperty('--clean-leaf',swing>0?1:0);
     doorsEl[i].style.transform=worlds[i].style.transform;
     if(lightHost!==i){lightHost=i;const [lx0,ly0,lx1,ly1]=s.door;lightVid.style.left=lx0+'px';lightVid.style.top=ly0+'px';lightVid.style.width=(lx1-lx0)+'px';lightVid.style.height=(ly1-ly0)+'px';doorsEl[i].appendChild(lightVid);lightT=-1}
     const lp=clamp((doorU-.46)/.30), lt=Math.round((1.2+lp*2.5)*24)/24;
-    if(lightVid.readyState>1&&Math.abs(lt-lightT)>.02){lightT=lt;lightVid.currentTime=lt}
-    lightVid.style.opacity=(.7*Math.sin(Math.PI*clamp((doorU-.44)/.36))).toFixed(3);
+    
+    lightVid.style.opacity=0;
     const slide=0;
     doorLeaves[i][0].style.transform='translateX('+((lerp(left,-hingeTravel,frame)-left)/doorScale-slide)+'px)'+(slide?'':' perspective('+DW*5+'px) rotateY('+(-swing)+'deg)');
     doorLeaves[i][1].style.transform='translateX('+((lerp(right,cv.W+hingeTravel,frame)-right)/doorScale+slide)+'px)'+(slide?'':' perspective('+DW*5+'px) rotateY('+swing+'deg)');
@@ -538,7 +538,7 @@ function tick(){
     ];
     arrival.style.transform='translate('+x+'px,'+y+'px) scale('+zoom+')';
     arrival.style.clipPath=frame<1?'inset('+edges.map(n=>n+'px').join(' ')+')':'none';
-    arrival.style.opacity=ease(clamp((doorU-.62)/.08));
+    arrival.style.opacity=doorU>.40?1:0;
     arrival.style.filter='none';
     if(bankLamp&&isBank){bankLamp.hidden=true;bankLamp.style.transform='translateX('+(frame*cv.W/doorScale)+'px)'}
     // The chair belongs to the outgoing room and clears as the portal fills.
@@ -549,7 +549,7 @@ function tick(){
     const o=doorway?[0,0,0]:[1-ease(clamp((urp-.28)/.05)),ease(clamp((urp-.28)/.05))*(1-ease(clamp((urp-.52)/.05))),ease(clamp((urp-.52)/.05))];
     ovs.forEach((v,j)=>{v.style.opacity=o[j];if(!galleryExit)v.style.transform='none';});
   } else if(ovs.some(v=>v.style.opacity!=='0')){ovs.forEach(v=>{v.style.opacity=0})}
-  bloom.style.opacity=doorway?.5*Math.sin(clamp((doorU-.50)/.26)*Math.PI):0;
+  bloom.style.opacity=doorway?.16*Math.sin(clamp((doorU-.50)/.26)*Math.PI):0;
   // ---- statue
   const scr=(uu)=>{const c=camAt(uu),a=cor?1:ease(clamp((uu-.25)/.21));const p={x:lerp(s.feet[0],s.front[0],a),y:lerp(s.feet[1],s.front[1],a),h:lerp(s.h,s.front[2],a)};return {x:C.x+(cv.ox+p.x*cv.s-c.F.x)*c.z,y:C.y+(cv.oy+p.y*cv.s-c.F.y)*c.z,h:p.h*cv.s*c.z}};
   let P, ang=0;
