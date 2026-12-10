@@ -10,7 +10,7 @@ const SC=[
  {k:'arbitration',plate:'/cinematic/plates/arbitration.jpg',nf:24,door:[975,38,1128,398],feet:[665,430],h:170,front:[1050,405,120],plh:27,mode:'side',handoff:'table',cap:'Arbitration'},
  {k:'property',plate:'/cinematic/plates/property.jpg',nf:24,door:[965,140,1161,462],feet:[668,416],h:190,front:[1063,470,130],plh:38,mode:'side',still:1,w:1.32,cap:'Property'},
  {k:'banking',plate:'/cinematic/plates/banking.jpg',nf:24,door:[965,140,1161,462],feet:[668,416],h:190,front:[1000,470,128],plh:38,mode:'side',cap:'Banking, finance and recovery'},
- {k:'office',plate:'/cinematic/office2.jpg',nf:36,door:[228,68,453,541],feet:[948.7,492.6],h:225.6,front:[340,548,235],plh:26,mode:'side',handoff:'light',cap:'Corporate and MSME'},
+ {k:'office',plate:'/cinematic/office2.jpg',nf:36,door:[228,68,453,541],feet:[948.7,492.6],h:225.6,front:[340,548,235],plh:26,mode:'side',handoff:'light',mobileFocus:.74,cap:'Corporate and MSME'},
  {k:'family',plate:'/cinematic/plates/family.jpg',nf:24,door:[872,12,1110,498],feet:[745,452],h:300,front:[990,508,290],plh:80,mode:'side',handoff:'shelves',cap:'Family law'},
  {k:'firm',plate:'/cinematic/plates/firm.jpg',nf:24,door:[1018,273,1155,558],feet:[1070,592],h:260,front:[1086,566,190],plh:50,mode:'side',handoff:'arch',cap:'The firm'},
  {k:'rotunda',plate:'/cinematic/plates/rotunda.jpg',nf:24,door:[878,508,982,700],feet:[668,658],h:250,front:[930,704,150],plh:70,mode:'side',handoff:'gallery',cap:'Mission and vision'},
@@ -34,7 +34,7 @@ const CP={
 const PT=[
  {img:'/media/shahid.webp',n:'Adv. Shahid Raza',r:'Senior Partner',q:'Every opinion is argued against first.'},
  {img:'/media/shreyash.webp',n:'Adv. Shreyash Kumbhalkar',r:'Founding Partner',q:'Advice built to hold when challenged.'},
- {img:'/media/adesh.webp',n:'Adv. Adesh Thakur',r:'Founding Partner',q:'Prepared for the hearing long before it.'}
+ {img:'/media/adesh.webp',n:'Adv. Adesh Thakur',r:'Founding Partner'}
 ];
 const anchors = { hero: 'brief', court: 'practice-areas', firm: 'firm', rotunda: 'mission-and-vision', corridor: 'partners', insights: 'insights', contact: 'contact' };
 const chapters = SC.filter(scene => anchors[scene.k]);
@@ -48,7 +48,7 @@ const roomCues = {
   light: { angle: 270, shadow: .26 },
   shelves: { angle: 90, shadow: .52 },
   arch: { angle: 0, shadow: .32 },
-  gallery: { angle: 90, shadow: .62 },
+  gallery: { shadowCut: true },
   reception: { angle: 270, shadow: .28 },
 };
 const contactLinks = [
@@ -161,7 +161,9 @@ SC.forEach((s,i)=>{
   if(s.k==='hero'){
     f=document.createElement('video'); f.className='plate'; f.poster=s.plate; f.muted=true; f.loop=true; f.playsInline=true; f.preload='none'; f.setAttribute('muted',''); f.setAttribute('playsinline',''); ['webm','mp4'].forEach(x=>{const so=document.createElement('source'); so.src='/cinematic/hero_loop.'+x; so.type='video/'+x; f.appendChild(so)}); heroVid=f;
   } else { f=document.createElement('img'); f.className='plate'; f.decoding='async'; f.dataset.src=s.plate; f.alt=''; }
-  f.style.opacity=0; f.style.transformOrigin='0 0'; rooms.appendChild(f); fulls.push(f);
+  f.style.opacity=0; f.style.transformOrigin='0 0';
+  if(s.mobileFocus)f.style.setProperty('--plate-focus',s.mobileFocus*100+'%');
+  rooms.appendChild(f); fulls.push(f);
   const w=document.createElement('div'); w.style.cssText='position:absolute;left:0;top:0;width:1344px;height:752px;transform-origin:0 0;display:none';
   const wp=s.exit||s.plate;
   let h='<img data-src="'+wp+'" alt="" style="display:block;width:1344px;height:752px">';
@@ -183,6 +185,10 @@ bankDoors.className='bank-doors';
 const bankLeaves=[...worlds[bankingIndex].querySelectorAll('.lf')];
 bankLeaves.forEach(leaf=>leaf.style.setProperty('--leaf-texture-x',leaf.style.backgroundPositionX));
 bankDoors.append(...bankLeaves);
+const bankLamp=document.createElement('div');
+bankLamp.className='bank-lamp';
+bankLamp.hidden=true;
+bankDoors.append(bankLamp);
 $('stage').appendChild(bankDoors);
 const sq=document.createElement('canvas');sq.width=1424;sq.height=832;sq.style.cssText='position:absolute;left:0;top:0;width:1424px;height:832px;transform-origin:0 0;opacity:0;pointer-events:none';rooms.insertBefore(sq,rooms.firstChild);
 const sqc=sq.getContext('2d'),SQ=[[],[]],NQ=50,MQ=[[[1.029,0.0001,-7.2532,-1.9503],[1.0284,0.0001,-6.9552,-1.6919],[1.0278,0.0003,-6.5106,-1.4421],[1.0271,0.0005,-5.9495,-1.0768],[1.0264,0.0008,-5.2999,-0.7111],[1.0257,0.0007,-4.7556,-0.257],[1.0252,0.0007,-4.1982,0.1445],[1.0244,0.0005,-3.7228,0.7165],[1.0237,0.0005,-3.1939,1.1893],[1.0236,0.0007,-2.6872,1.5447],[1.0228,0.0009,-2.1112,2.031],[1.0221,0.0011,-1.5659,2.5418],[1.0214,0.0011,-1.0107,3.0405],[1.0207,0.0013,-0.4618,3.5233],[1.0193,0.0008,0.0094,4.2862],[1.0185,0.0006,0.5018,4.9327],[1.0178,0.0008,1.085,5.4967],[1.0175,0.0013,1.65,5.9028],[1.017,0.0013,2.1284,6.496],[1.016,0.0013,2.7087,7.1471],[1.0162,0.0017,3.167,7.4541],[1.0157,0.0014,3.5835,8.0095],[1.0155,0.0013,4.0348,8.5847],[1.0149,0.0014,4.5394,9.1109],[1.0144,0.0016,5.0424,9.6441],[1.0132,0.0017,5.6356,10.2974],[1.0129,0.0013,5.975,10.9416],[1.0121,0.0014,6.4634,11.5641],[1.0112,0.0008,6.8654,12.3727],[1.0112,0.0004,7.1624,13.0064],[1.0113,-0.0001,7.4252,13.5887],[1.0107,0.001,8.1801,13.9974],[1.0105,0.0011,8.6069,14.4708],[1.0105,0.0011,9.0133,14.9477],[1.0101,0.0018,9.6245,15.2606],[1.0093,0.002,10.1496,15.8403],[1.0088,0.0013,10.417,16.5469],[1.008,0.0015,10.9113,17.0524],[1.0075,0.0018,11.4322,17.4974],[1.007,0.0019,11.8896,17.9659],[1.0064,0.0025,12.3511,18.2264],[1.0068,0.0032,12.8827,18.3933],[1.0068,0.0035,13.391,18.7584],[1.0062,0.0043,13.8672,18.9655],[1.0056,0.004,14.292,19.6014],[1.0053,0.0035,14.7454,20.3231],[1.0045,0.0032,14.9724,20.885],[1.0033,0.0021,15.194,21.7863],[1.0031,0.001,15.3977,22.578],[1.0029,0.0006,15.5184,22.9861]],[[1.0224,0.0011,5.7056,14.506],[1.0185,0.0018,6.1994,14.925],[1.0155,0.003,6.6974,15.1593],[1.0129,0.0018,6.6946,15.5319],[1.0166,0.002,6.4326,14.5761],[1.0182,0.0025,6.3449,13.8011],[1.018,0.0024,6.4611,13.5484],[1.0168,0.0008,6.3665,13.643],[1.0153,0.0012,6.7235,13.5715],[1.0151,0.0015,6.9081,13.1149],[1.0157,0.0013,6.9945,12.6175],[1.0156,0.0009,6.9915,12.1479],[1.0164,0.0024,7.2255,11.0672],[1.0163,0.0027,7.4031,10.6476],[1.0127,0.0017,7.559,11.099],[1.0128,0.0013,7.5787,10.6821],[1.0154,0.0018,7.541,9.7474],[1.018,0.0007,7.3178,9.0499],[1.0217,0.0012,7.1892,7.6322],[1.0249,0.0021,7.183,6.3556],[1.0256,0.0015,7.1078,5.8184],[1.0265,0.0009,7.0223,5.2419],[1.0261,0.0009,7.1107,4.8891],[1.0259,0.0007,7.1938,4.5609],[1.0236,0.0014,7.6465,4.6098],[1.0209,0.0009,7.9056,4.725],[1.0206,0.0007,7.9903,4.4563],[1.0205,0.0007,8.1699,4.1323],[1.0196,0.0017,8.5382,3.8396],[1.019,0.0006,8.4086,3.7777],[1.0196,0.0018,8.659,3.3078],[1.0165,0.001,8.842,3.8253],[1.0157,0.0015,9.0842,3.6298],[1.0138,0.0013,9.29,3.6955],[1.012,0.0012,9.7027,3.9198],[1.0105,-0.0,9.7263,4.2093],[1.0112,0.002,10.1965,3.5189],[1.0098,0.0023,10.5248,3.5863],[1.0093,0.0012,10.546,3.8032],[1.0102,0.0019,10.6314,3.2546],[1.0108,0.0031,10.8519,2.7534],[1.0101,0.0022,10.8425,2.9676],[1.0098,0.0014,10.7682,3.0697],[1.0101,0.0022,10.9274,2.7534],[1.0103,0.0028,11.0901,2.4179],[1.011,0.0026,11.2033,2.3007],[1.0108,0.0027,11.3745,2.2294],[1.0103,0.0025,11.4815,2.3716],[1.01,0.002,11.526,2.5526],[1.0099,0.0013,11.4791,2.7909]]];let sqLoad=false,sqLast=-1,sqHas=false,sqMode=-1;
@@ -238,12 +244,13 @@ function frames(k,angle){
 }
 const stage0=$('stage');
 const heroFallback=$('statue-poster');
+const imageReady=image=>Boolean(image?.complete&&image.naturalWidth);
+let lastActorFrame=null;
 const copy=$('copy'), incomingCopy=$('door-copy'), hero=$('hero');
 const portrait=$('pm'), heroButton=$('hcta');
 const wipeRows=panel=>[...panel.querySelectorAll('[data-wipe-row]')];
 let mainRows=wipeRows(copy);
 let incomingRows=wipeRows(incomingCopy);
-const heroRows=wipeRows(hero);
 function setChapterCopy(panel,entry){
   panel.querySelector('span').textContent=entry?.k||'';
   panel.querySelector('h2').textContent=entry?.h||'';
@@ -323,9 +330,12 @@ function tick(){
   const E=ENT[i];
   const pn=s.still?ease(clamp((u-.42)/.52)):0;
   const doorway=s.k==='banking';
-  bankDoors.hidden=!doorway||u>=.89;
-  const inWorld=!glide&&(!doorway||u<.89);
-  const cam=doorway?camAt(u):{z:1,F:C};
+  const bankingReady=!doorway||(imageReady(worlds[i].querySelector('.door-opening img'))&&imageReady(fulls[i+1]));
+  const doorU=bankingReady?u:Math.min(u,.49);
+  bankDoors.hidden=!doorway||doorU>=.89;
+  const inWorld=!glide&&(!doorway||doorU<.89);
+  const cam=doorway?camAt(doorU):{z:1,F:C};
+  const sceneOffset=scene=>phone&&scene.mobileFocus?(cv.W-IW*cv.s)*scene.mobileFocus:cv.ox;
   if(!(inWorld&&s.k==='banking'))occ.style.opacity=0;
   worlds.forEach((w,j)=>{w.style.display=(j===i&&inWorld)?'block':'none'});
   fulls.forEach((f,j)=>{f.style.clipPath='none';f.style.maskImage='none';if(glide){if(j!==i&&j!==i+1)f.style.opacity=0}else f.style.opacity=(!last&&j===i+1&&!inWorld)?1:0});
@@ -350,7 +360,15 @@ function tick(){
     outgoing.style.filter=arrival.style.filter='none';
     fulls[i].style.opacity=galleryExit?0:1;
     arrival.style.opacity=cue.dissolve?roomBlend:(galleryExit||roomBlend>0?1:0);
-    if(!cue.dissolve){
+    if(cue.shadowCut){
+      // At the gallery edges, exchange photos in shadow instead of
+      // compositing portraits and trees over the previous room.
+      const arrived=roomBlend>=.5;
+      outgoing.style.opacity=arrived?0:1;
+      arrival.style.opacity=arrived?1:0;
+      const shade=.94*(1-ease(Math.abs(roomBlend-.5)*2));
+      galleryShade.style.background='rgba(17,11,8,'+shade+')';
+    } else if(!cue.dissolve){
       // The crossing edge is full height (or full width at the tabletop).
       // No room is rendered inside a floating rectangle.
       const edge=-14+128*roomBlend, angle=cue.angle;
@@ -380,21 +398,21 @@ function tick(){
     fulls[i].style.opacity=sqHas?0:1; fulls[i+1].style.opacity=bank;
   }
   if(doorway){
-    const arrival=fulls[i+1], frame=ease(clamp((u-.64)/.24));
+    const arrival=fulls[i+1], frame=ease(clamp((doorU-.64)/.24));
     const zoom=lerp(cam.z*DH/IH*E.q, 1, frame);
     const left=C.x+(cv.ox+dx0*cv.s-cam.F.x)*cam.z;
     const top=C.y+(cv.oy+dy0*cv.s-cam.F.y)*cam.z;
     const right=left+DW*cv.s*cam.z, bottom=top+DH*cv.s*cam.z;
     const doorScale=cv.s*cam.z;
     const hingeTravel=DW*.6*doorScale;
-    const swing=ease(clamp((u-.49)/.28))*74;
-    bankDoors.style.setProperty('--clean-leaf',ease(clamp((u-.49)/.085)));
+    const swing=ease(clamp((doorU-.49)/.28))*74;
+    bankDoors.style.setProperty('--clean-leaf',swing>0?1:0);
     bankDoors.style.transform=worlds[i].style.transform;
     bankLeaves[0].style.transform='translateX('+((lerp(left,-hingeTravel,frame)-left)/doorScale)+'px) perspective('+DW*2+'px) rotateY('+(-swing)+'deg)';
     bankLeaves[1].style.transform='translateX('+((lerp(right,cv.W+hingeTravel,frame)-right)/doorScale)+'px) perspective('+DW*2+'px) rotateY('+swing+'deg)';
     const centerX=lerp((left+right)/2,C.x,frame);
     const centerY=lerp((top+bottom)/2,C.y,frame);
-    const sourceX=lerp(cv.ox+E.ex*cv.s,C.x,frame);
+    const sourceX=lerp(sceneOffset(nx)+E.ex*cv.s,C.x,frame);
     const sourceY=lerp(cv.oy+E.ey*cv.s,C.y,frame);
     const x=centerX-sourceX*zoom, y=centerY-sourceY*zoom;
     const inset=(value,max)=>clamp(value,0,max);
@@ -406,22 +424,24 @@ function tick(){
     ];
     arrival.style.transform='translate('+x+'px,'+y+'px) scale('+zoom+')';
     arrival.style.clipPath=frame<1?'inset('+edges.map(n=>n+'px').join(' ')+')':'none';
-    arrival.style.opacity=ease(clamp((u-.62)/.08));
+    arrival.style.opacity=ease(clamp((doorU-.62)/.08));
     arrival.style.filter='none';
+    bankLamp.hidden=swing===0;
+    bankLamp.style.transform='translateX('+(frame*cv.W/doorScale)+'px)';
     // The chair belongs to the outgoing room and clears as the portal fills.
     occ.style.opacity=inWorld?1-frame:0;
   }
   let sa=1;
   if(cor){
-    const o=galleryExit?[0,0,roomBlend<1?1:0]:[1-ease(clamp((ur-.28)/.05)),ease(clamp((ur-.28)/.05))*(1-ease(clamp((ur-.52)/.05))),ease(clamp((ur-.52)/.05))];
+    const o=galleryExit?[0,0,roomBlend<.5?1:0]:[1-ease(clamp((ur-.28)/.05)),ease(clamp((ur-.28)/.05))*(1-ease(clamp((ur-.52)/.05))),ease(clamp((ur-.52)/.05))];
     ovs.forEach((v,j)=>{v.style.opacity=o[j];if(!galleryExit)v.style.transform='none';});
   } else if(ovs.some(v=>v.style.opacity!=='0')){ovs.forEach(v=>{v.style.opacity=0})}
-  bloom.style.opacity=doorway?.5*Math.sin(clamp((u-.50)/.26)*Math.PI):0;
+  bloom.style.opacity=doorway?.5*Math.sin(clamp((doorU-.50)/.26)*Math.PI):0;
   // ---- statue
-  const scr=(uu)=>{const c=camAt(uu),a=ease(clamp((uu-.08)/.38));const fe=s.dfeet||s.feet,fh=s.dh||s.h;const p={x:lerp(fe[0],s.front[0],a),y:lerp(fe[1],s.front[1],a),h:lerp(fh,s.front[2],a)};return {x:C.x+(cv.ox+p.x*cv.s-c.F.x)*c.z,y:C.y+(cv.oy+p.y*cv.s-c.F.y)*c.z,h:p.h*cv.s*c.z}};
+  const scr=(uu)=>{const c=camAt(uu),a=ease(clamp((uu-.25)/.21));const p={x:lerp(s.feet[0],s.front[0],a),y:lerp(s.feet[1],s.front[1],a),h:lerp(s.h,s.front[2],a)};return {x:C.x+(cv.ox+p.x*cv.s-c.F.x)*c.z,y:C.y+(cv.oy+p.y*cv.s-c.F.y)*c.z,h:p.h*cv.s*c.z}};
   let P, ang=0;
-  const platePoint=(point,h,view={scale:1,x:0,y:0})=>({
-    x:C.x+(cv.ox+point[0]*cv.s-C.x)*view.scale+view.x,
+  const platePoint=(point,h,view={scale:1,x:0,y:0},scene=s)=>({
+    x:C.x+(sceneOffset(scene)+point[0]*cv.s-C.x)*view.scale+view.x,
     y:C.y+(cv.oy+point[1]*cv.s-C.y)*view.scale+view.y,
     h:h*cv.s*view.scale,
   });
@@ -430,7 +450,7 @@ function tick(){
   } else if(cue){
     P=mix(
       platePoint(galleryExit?s.front:s.feet,galleryExit?s.front[2]:s.h,roomMove(false,roomTravel)),
-      platePoint(nx.feet,nx.h,roomMove(true,1-roomTravel)),
+      platePoint(nx.feet,nx.h,roomMove(true,1-roomTravel),nx),
       roomBlend,
     );
     if(cue.dissolve)ang=32*Math.sin(roomBlend*Math.PI);
@@ -438,10 +458,10 @@ function tick(){
     P=mix(platePoint(s.feet,s.h),platePoint(s.front,s.front[2]),ease(clamp((ur-.06)/.66)));
   } else if(doorway){
     const threshold={x:C.x,y:cv.H*.80,h:cv.H*.30};
-    if(u<=.50)P=scr(u);
-    else if(u<=.72)P=mix(scr(.50),threshold,ease(clamp((u-.50)/.22)));
-    else P=mix(threshold,platePoint(nx.feet,nx.h),ease(clamp((u-.72)/.24)));
-    ang=90*ease(clamp((u-.02)/.08))+90*ease(clamp((u-.44)/.10))+180*ease(clamp((u-.88)/.09));
+    if(doorU<=.50)P=scr(doorU);
+    else if(doorU<=.72)P=mix(scr(.50),threshold,ease(clamp((doorU-.50)/.22)));
+    else P=mix(threshold,platePoint(nx.feet,nx.h,undefined,nx),ease(clamp((doorU-.72)/.24)));
+    ang=90*ease(clamp((doorU-.25)/.18))+90*ease(clamp((doorU-.44)/.10))+180*ease(clamp((doorU-.88)/.09));
   } else {
     P=mix(platePoint(s.feet,s.h),platePoint(nx.feet,nx.h),pn);
     ang=360*pn;
@@ -465,28 +485,33 @@ function tick(){
     P={x:clamp(P.x,safety,cv.W-safety),y:clamp(P.y,adjustedHeight+cv.H*.08,cv.H*.91),h:adjustedHeight};
   }
   g2.clearRect(0,0,innerWidth,innerHeight);
-  const drawSetA=(k,al)=>{
+  let paintedActor=false;
+  const drawSetA=(k,al,fallback)=>{
+    if(al<=0)return;
     const {arr,nf,fi}=frames(k,ang); let im=arr[fi];
-    if(!(im&&im.complete&&im.naturalWidth)){im=null;for(let d=1;d<=nf/2&&!im;d++){for(const j of [(fi+d)%nf,(fi-d+nf)%nf]){const c=arr[j];if(c&&c.complete&&c.naturalWidth){im=c;break}}}}
-    if(im&&im.complete&&im.naturalWidth){
+    if(!imageReady(im)){im=null;for(let d=1;d<=nf/2&&!im;d++){for(const j of [(fi+d)%nf,(fi-d+nf)%nf]){if(imageReady(arr[j])){im=arr[j];break}}}}
+    if(im)lastActorFrame=im;
+    if(!im&&fallback)im=imageReady(heroFallback)?heroFallback:lastActorFrame;
+    if(imageReady(im)){
       const sc=im.naturalWidth/FW0, kk=P.h/((FEETY-TOPY)*sc);
       g2.globalAlpha=al; g2.drawImage(im,P.x-FEETX*sc*kk,P.y-FEETY*sc*kk,im.naturalWidth*kk,im.naturalHeight*kk); g2.globalAlpha=1;
+      paintedActor=true;
     }
   };
-  heroFallback.hidden=i!==0||Boolean(FRL.hero?.arr[0]?.naturalWidth);
   g2.globalAlpha=1;
   const actorBlend=cue?roomBlend:pn;
-  const nextReady=nx&&Boolean(FRL[nx.fr||nx.k]?.arr[0]?.naturalWidth);
+  const nextReady=nx&&imageReady(FRL[nx.fr||nx.k]?.arr[0]);
   const dissolve=nextReady?actorBlend:0;
-  drawSetA(s.k,(1-dissolve)*sa);
+  drawSetA(s.k,(1-dissolve)*sa,true);
   if(doorway){
-    const arrival=ease(clamp((u-.62)/.10));
+    const arrival=ease(clamp((doorU-.62)/.10));
     if(arrival>0)drawSetA(nx.k,arrival);
   } else if(dissolve>0){
     g2.globalCompositeOperation='lighter';
     drawSetA(nx.k,dissolve);
     g2.globalCompositeOperation='source-over';
   }
+  heroFallback.hidden=paintedActor||i!==0;
   const sw=P.h*.62, shh=P.h*.10;
   sh.style.width=sw+'px'; sh.style.height=shh+'px'; sh.style.left=(P.x-sw/2)+'px'; sh.style.top=(P.y-shh*.55)+'px'; sh.style.opacity=(P.x<-.05*cv.W||P.x>cv.W*1.05)?0:.8*sa;
   // ---- content layer
@@ -505,13 +530,13 @@ function tick(){
   const contentKey=partner>=0?'partner-'+partner:ck_;
   if(copy.dataset.k!==contentKey){
     copy.dataset.k=contentKey;
-    const entry=partner>=0?{k:PT[partner].r,h:PT[partner].n,l:[PT[partner].q]}:C1;
+    const entry=partner>=0?{k:PT[partner].r,h:PT[partner].n,l:PT[partner].q?[PT[partner].q]:[]}:C1;
     mainRows=setChapterCopy(copy,last?null:entry);
     if(partner>=0){$('pimg').src=PT[partner].img;$('pimg').alt=PT[partner].n;}
   }
   copy.classList.toggle('r',partner>=0);
   copy.classList.toggle('is-door-text',doorway);
-  let cursor=doorway?clamp((u-.50)/.27):0;
+  let cursor=doorway?clamp((doorU-.50)/.27):0;
   if(doorway && cursor>=1)co=0;
   copy.style.setProperty('--shade',1-ease(cursor));
   wipe(mainRows,cursor,false);
@@ -523,14 +548,15 @@ function tick(){
     incomingCopy.dataset.k=nx?.k||'';
     incomingRows=setChapterCopy(incomingCopy,incoming);
   }
-  cursor=doorway?clamp((u-.72)/.24):clamp((roomBlend-.44)/.56);
+  cursor=doorway?clamp((doorU-.72)/.24):clamp((roomBlend-.56)/.44);
   incomingCopy.style.setProperty('--shade',ease(cursor));
-  wipe(incomingRows,cursor,true);
-  showCopy(incomingCopy,incoming&&cursor>.02?1:0);
+  wipe(incomingRows,doorway?cursor:1,true);
+  const incomingOpacity=doorway?(cursor>.02?1:0):nx?.k==='rotunda'?ease(clamp((roomBlend-.68)/.12)):ease(cursor);
+  showCopy(incomingCopy,incoming?incomingOpacity:0);
   cursor=i===0?clamp((u-.50)/.30):1;
   hero.style.setProperty('--shade',1-ease(cursor));
-  wipe(heroRows,cursor,false);
-  showCopy(hero,i===0&&cursor<1?1:0);
+  showCopy(hero,i===0?1-ease(cursor):0);
+  hero.style.transform='translateY('+(-10*ease(cursor))+'px)';
   heroButton.tabIndex=i===0&&cursor<.65?0:-1;
   heroButton.style.pointerEvents=i===0&&cursor<.65?'auto':'none';
   // Keep the hero atmosphere moving until the courtroom takes over.
@@ -561,6 +587,7 @@ return ()=>{
   return (
     <div className={'cine '+(motion?'has-motion':'static-view')+(intro&&motion?' is-intro':'')}>
       <link rel="stylesheet" href="/cinematic/cinematic.css" />
+      <link rel="preload" as="image" href="/cinematic/fr_hero/f00.webp" />
       {chk && !ok && (
         <div id="gate" ref={gate} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Disclaimer and user acknowledgement">
           <div className="gbox">
@@ -595,7 +622,7 @@ return ()=>{
                 <img className="flow-plate" src={scene.plate} alt="" loading={index===0?'eager':'lazy'} decoding="async" />
                 <div className="flow-copy">
                   {scene.k==='hero'?<><span>{entry.k}</span><h1>{entry.h}</h1><a href="#contact">{entry.cta}</a></>:
-                    scene.k==='corridor'?<><h2>Meet the partners.</h2>{PT.map(partner=><article key={partner.n}><img src={partner.img} alt="" loading="lazy"/><div><h3>{partner.n}</h3><p>{partner.r}</p><p>{partner.q}</p></div></article>)}</>:
+                    scene.k==='corridor'?<><h2>Meet the partners.</h2>{PT.map(partner=><article key={partner.n}><img src={partner.img} alt="" loading="lazy"/><div><h3>{partner.n}</h3><p>{partner.r}</p>{partner.q&&<p>{partner.q}</p>}</div></article>)}</>:
                     scene.k==='contact'?<><h2>{entry.h}</h2><ContactForm/><ContactLinks/></>:
                     <><span>{entry?.k}</span><h2>{entry?.h||scene.cap}</h2><ul>{entry?.l.map(line=><li key={line}>{line}</li>)}</ul></>}
                 </div>
@@ -613,9 +640,9 @@ return ()=>{
           <div id="bloom" aria-hidden="true" />
           <div id="vig" /><div id="grain" />
           <div id="hero" className="in">
-            <span className="hk" data-wipe-row>{CP.hero.k}</span>
-            <h1 className="hh" data-wipe-row>{CP.hero.h}</h1>
-            <div className="hero-action" data-wipe-row><a id="hcta" href="#contact" onClick={jump}>{CP.hero.cta}</a></div>
+            <span className="hk">{CP.hero.k}</span>
+            <h1 className="hh">{CP.hero.h}</h1>
+            <div className="hero-action"><a id="hcta" href="#contact" onClick={jump}>{CP.hero.cta}</a></div>
           </div>
           <div id="pm" aria-hidden="true"><img id="pimg" alt="" /></div>
           <div id="copy" className="chapter-copy" aria-hidden="true"><span id="ck" data-wipe-row/><h2 id="ch" data-wipe-row/><ul id="cl"/></div>

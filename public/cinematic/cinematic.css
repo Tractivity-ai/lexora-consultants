@@ -41,6 +41,11 @@
 .cine .bank-doors{position:absolute;z-index:4;left:0;top:0;width:1344px;height:832px;transform-origin:0 0;pointer-events:none}
 /* The lamp is in the foreground of the still. Use clean wood below the handles on the moving leaves. */
 .cine .bank-doors .lf::after{content:'';position:absolute;inset:56% 0 0;background-image:inherit;background-size:inherit;background-repeat:no-repeat;background-position:var(--leaf-texture-x) -150px;mask-image:linear-gradient(transparent,#000 12px);opacity:var(--clean-leaf,0)}
+.cine .bank-lamp{
+  position:absolute;left:1028px;top:331px;width:210px;height:230px;
+  background:url('/cinematic/plates/banking.jpg') -1028px -331px/1344px 752px no-repeat;
+  clip-path:path(evenodd,"M4 52 Q12 16 47 2 L122 2 Q155 0 176 44 L187 44 Q195 38 202 44 L210 45 L210 53 L201 54 L198 59 L194 54 L175 56 L175 67 Q172 82 159 84 L112 84 L108 91 L107 104 L110 107 L107 112 L108 144 Q118 153 110 165 L108 170 Q112 178 123 189 Q138 191 150 203 Q159 206 159 221 L160 230 L38 230 L38 219 Q42 204 55 200 Q64 192 79 189 Q87 180 90 166 Q81 160 87 151 L93 143 L93 112 L90 108 L93 103 L93 90 L89 84 L67 83 Q58 80 57 71 L54 57 Z M59 58 L169 59 L169 68 Q167 75 157 75 L111 75 Q101 66 90 74 L69 74 Q62 75 61 69 Z");
+}
 .cine #gl{position:absolute;z-index:3;inset:0;width:100%;height:100%;pointer-events:none}
 .cine #statue-poster{position:absolute;z-index:3;bottom:22%;left:50%;height:min(45vh,55vw);width:auto;transform:translateX(-55%);pointer-events:none}
 .cine #shadow{position:absolute;z-index:2;border-radius:50%;background:radial-gradient(ellipse,#0009,transparent 70%);filter:blur(4px)}
@@ -56,6 +61,7 @@
 .cine #hero{width:min(90vw,max(360px,37vw))}
 .cine #hero::before,.cine .chapter-copy::before{content:'';position:absolute;z-index:-1;inset:-12vh -5vw -11vh -7vw;pointer-events:none;background:radial-gradient(ellipse at 38% 58%,#100900e0,transparent 71%)}
 .cine #hero::before,.cine .chapter-copy::before{opacity:var(--shade,1)}
+.cine .chapter-copy[data-k="property"]::before,.cine .chapter-copy[data-k="rotunda"]::before{inset:-20px -65px -24px -7vw;background:linear-gradient(90deg,#100a06ee,#100a06cd 75%,transparent)}
 .cine #hero .hk,.cine .chapter-copy>span{display:block;margin-bottom:14px;font:400 clamp(10px,.95vw,12px)/1.5 LxMono,monospace;text-transform:uppercase;letter-spacing:.15em}
 .cine #hero .hh,.cine .chapter-copy h2{font-size:clamp(26px,2.9vw,44px);line-height:1.1;letter-spacing:-.035em;margin:0;font-weight:600}
 .cine #hero .hh{font-size:clamp(28px,3.4vw,51px)}
@@ -107,6 +113,7 @@
 .cine #gate .gno{margin:0;font-size:14px}
 
 @media (max-aspect-ratio:1/1){
+  .cine .plate{object-position:var(--plate-focus,50%) center}
   .cine #hero{top:clamp(82px,13dvh,116px);bottom:auto;width:calc(100% - var(--gutter) * 2)}
   .cine #hero::before{inset:-15vh -5vw -11vh;background:linear-gradient(#0b0805d9,#0b0805b8 64%,transparent)}
   .cine #hero .hh{font-size:clamp(26px,7.4vw,40px)}
@@ -115,6 +122,7 @@
   .cine #pm{display:block;position:absolute;z-index:4;top:13dvh;left:45%;transform:translateX(-50%);height:min(62dvh,116vw);width:86%;pointer-events:none}
   .cine #pimg{display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 14px 30px #1008);mask-image:linear-gradient(#000 76%,transparent 99%)}
   .cine .chapter-copy{width:calc(100% - var(--gutter) * 2);bottom:clamp(28px,8dvh,72px)}
+  .cine .chapter-copy[data-k="property"]::before,.cine .chapter-copy[data-k="rotunda"]::before{inset:-20px calc(-1 * var(--gutter)) -24px;background:linear-gradient(90deg,#100a06f2,#100a06e0 76%,#100a06ba)}
   .cine #copy.r{left:var(--gutter);right:auto}
   .cine #copy.r::before{background:linear-gradient(0deg,#100a06eb 20%,#100a06ba 65%,transparent)}
   .cine.has-motion #contact{padding-top:62svh}
