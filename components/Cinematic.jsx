@@ -439,8 +439,9 @@ function tick(){
     const swing=ease(clamp((doorU-.44)/.24))*88;
     doorsEl[i].style.setProperty('--clean-leaf',swing>0?1:0);
     doorsEl[i].style.transform=worlds[i].style.transform;
-    doorLeaves[i][0].style.transform='translateX('+((lerp(left,-hingeTravel,frame)-left)/doorScale)+'px) perspective('+DW*5+'px) rotateY('+(-swing)+'deg)';
-    doorLeaves[i][1].style.transform='translateX('+((lerp(right,cv.W+hingeTravel,frame)-right)/doorScale)+'px) perspective('+DW*5+'px) rotateY('+swing+'deg)';
+    const slide=s.k==='office'?swing/88*DW*.5:0;
+    doorLeaves[i][0].style.transform='translateX('+((lerp(left,-hingeTravel,frame)-left)/doorScale-slide)+'px)'+(slide?'':' perspective('+DW*5+'px) rotateY('+(-swing)+'deg)');
+    doorLeaves[i][1].style.transform='translateX('+((lerp(right,cv.W+hingeTravel,frame)-right)/doorScale+slide)+'px)'+(slide?'':' perspective('+DW*5+'px) rotateY('+swing+'deg)');
     const centerX=lerp((left+right)/2,C.x,frame);
     const centerY=lerp((top+bottom)/2,C.y,frame);
     const sourceX=lerp(sceneOffset(nx)+E.ex*cv.s,C.x,frame);
