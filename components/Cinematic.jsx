@@ -323,7 +323,7 @@ function frames(k,angle){
 const stage0=$('stage');
 const heroFallback=$('statue-poster');
 const imageReady=image=>Boolean(image?.complete&&image.naturalWidth);
-let lastActorFrame=null;
+let lastActorFrame=null,lastPB=null,walkPhase=0,walkAmt=0,idleTimer=0;
 const copy=$('copy'), incomingCopy=$('door-copy'), hero=$('hero');
 const portrait=$('pm'), heroButton=$('hcta');
 const wipeRows=panel=>[...panel.querySelectorAll('[data-wipe-row]')];
@@ -572,6 +572,12 @@ function tick(){
     P={x:clamp(P.x,safety,cv.W-safety),y:clamp(P.y,adjustedHeight+cv.H*.08,cv.H*.91),h:adjustedHeight};
   }
   g2.clearRect(0,0,innerWidth,innerHeight);
+  // Life in the statue: a footstep bob while she travels, a slow breath and sway when she stands.
+  const PB={x:P.x,y:P.y,h:P.h};
+  const moved=lastPB?Math.hypot(P.x-lastPB.x,P.y-lastPB.y):0; lastPB={x:P.x,y:P.y};
+  walkPhase+=moved/Math.max(8,P.h*.10); walkAmt+=(clamp(moved/3)-walkAmt)*.2;
+  const nowS=now/1000, idleK=1-walkAmt;
+  P={x:P.x+Math.sin(nowS*.8)*P.h*.0018*idleK,y:P.y-Math.abs(Math.sin(walkPhase))*P.h*.014*walkAmt+Math.sin(nowS*1.4)*P.h*.0032*idleK,h:P.h*(1+.0035*Math.sin(nowS*1.4)*idleK)};
   let paintedActor=false;
   const drawSetA=(k,al,fallback)=>{
     if(al<=0)return;
@@ -598,9 +604,16 @@ function tick(){
     drawSetA(nx.k,dissolve);
     g2.globalCompositeOperation='source-over';
   }
+  if(paintedActor&&dissolve<.5){
+    // A soft band of light passes over the bronze, driven by scroll with a slow drift of its own.
+    const ph=((nowS/7+scrollY/2600)%1.7)-.35, bx0=PB.x-PB.h*.34, bw=PB.h*.68, by0=PB.y-PB.h*1.02;
+    const sg=g2.createLinearGradient(bx0+bw*ph,by0,bx0+bw*(ph+.28),by0+PB.h*.4);
+    sg.addColorStop(0,'rgba(255,236,196,0)');sg.addColorStop(.5,'rgba(255,238,205,'+(.30*sa).toFixed(3)+')');sg.addColorStop(1,'rgba(255,236,196,0)');
+    g2.globalCompositeOperation='source-atop';g2.fillStyle=sg;g2.fillRect(bx0,by0,bw,PB.h*1.05);g2.globalCompositeOperation='source-over';
+  }
   heroFallback.hidden=paintedActor||i!==0;
-  const sw=P.h*.62, shh=P.h*.10;
-  sh.style.width=sw+'px'; sh.style.height=shh+'px'; sh.style.left=(P.x-sw/2)+'px'; sh.style.top=(P.y-shh*.55)+'px'; sh.style.opacity=(P.x<-.05*cv.W||P.x>cv.W*1.05)?0:.8*sa;
+  const sw=PB.h*.62, shh=PB.h*.10;
+  sh.style.width=sw+'px'; sh.style.height=shh+'px'; sh.style.left=(PB.x-sw/2)+'px'; sh.style.top=(PB.y-shh*.55)+'px'; sh.style.opacity=(PB.x<-.05*cv.W||PB.x>cv.W*1.05)?0:.8*sa;
   // ---- content layer
   const ck_=(s.still&&pn>.5)?nx.k:s.k, C1=CP[ck_];
   let co=0, partner=-1;
@@ -651,6 +664,8 @@ function tick(){
   if(wantVideo&&!vidOn){vidOn=true;heroVid.play().catch(()=>{});}
   if(!wantVideo&&vidOn){vidOn=false;heroVid.pause();}
   $('hint').style.opacity=i===0&&u<.25?.7:0;
+  // Keep the statue breathing between scrolls, at a gentle 30 frames a second.
+  if(!document.hidden&&!idleTimer)idleTimer=setTimeout(()=>{idleTimer=0;queue()},34);
 }
 size();
 const hashTarget=document.getElementById(location.hash.slice(1));
@@ -659,6 +674,7 @@ return ()=>{
   stopped=true;
   cancelAnimationFrame(raf);
   cancelAnimationFrame(dustRaf);
+  clearTimeout(idleTimer);
   cancelAnimationFrame(anchorFrame);
   removeEventListener('scroll',queue);
   removeEventListener('resize',size);
