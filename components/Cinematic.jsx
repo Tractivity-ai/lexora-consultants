@@ -170,7 +170,7 @@ SC.forEach((s,i)=>{
     const [x0,y0,x1,y1]=s.door, DW=x1-x0, DH=y1-y0, iw=DH*IW/IH;
     const ne=nx.ent||[IW/2,IH/2,1], q=ne[2], kk=DH*q/IH, pl=Math.min(0,Math.max(DW-IW*kk,DW/2-ne[0]*kk)), pt=Math.min(0,Math.max(DH-DH*q,DH/2-ne[1]*kk));
     ENT[i]={q,ex:(DW/2-pl)/kk,ey:(DH/2-pt)/kk};
-    h+='<div class="door-opening" style="position:absolute;left:'+x0+'px;top:'+y0+'px;width:'+DW+'px;height:'+DH+'px;overflow:hidden;background:#1a0f06"><img data-src="'+nx.plate+'" alt="" style="position:absolute;height:'+(DH*q)+'px;width:'+(iw*q)+'px;left:'+pl+'px;top:'+pt+'px"></div>';
+    h+='<div class="door-opening" style="position:absolute;left:'+x0+'px;top:'+y0+'px;width:'+DW+'px;height:'+DH+'px;overflow:hidden;background:#1a0f06"><img data-src="'+nx.plate+'" alt="" style="position:absolute;height:'+(DH*q)+'px;width:'+(iw*q)+'px;left:'+pl+'px;top:'+pt+'px;filter:brightness(1.1)"><div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(255,225,170,.25),rgba(0,0,0,0) 70%)"></div></div>';
     h+='<div class="lf" style="position:absolute;left:'+x0+'px;top:'+y0+'px;width:'+(DW/2)+'px;height:'+DH+'px;transform-origin:0 50%;background-position:-'+x0+'px -'+y0+'px"></div>';
     h+='<div class="lf" style="position:absolute;left:'+(x0+DW/2)+'px;top:'+y0+'px;width:'+(DW/2)+'px;height:'+DH+'px;transform-origin:100% 50%;background-position:-'+(x0+DW/2)+'px -'+y0+'px"></div>';
   }
@@ -323,10 +323,8 @@ function tick(){
   const E=ENT[i];
   const pn=s.still?ease(clamp((u-.42)/.52)):0;
   const doorway=s.k==='banking';
-  const doorProgress=doorway?clamp((u-.50)/.44):0;
-  const doorTravel=ease(clamp((doorProgress-.22)/.64));
-  bankDoors.hidden=!doorway||doorTravel===1;
-  const inWorld=!glide;
+  bankDoors.hidden=!doorway||u>=.89;
+  const inWorld=!glide&&(!doorway||u<.89);
   const cam=doorway?camAt(u):{z:1,F:C};
   if(!(inWorld&&s.k==='banking'))occ.style.opacity=0;
   worlds.forEach((w,j)=>{w.style.display=(j===i&&inWorld)?'block':'none'});
@@ -381,17 +379,16 @@ function tick(){
     sq.style.transform='translate('+cv.ox+'px,'+cv.oy+'px) scale('+cv.s+') '+sqCss(paint.W); sq.style.opacity=1; sqPlace(0);
     fulls[i].style.opacity=sqHas?0:1; fulls[i+1].style.opacity=bank;
   }
-  let doorLanding=null, doorThreshold=null;
   if(doorway){
-    const arrival=fulls[i+1], frame=doorTravel;
+    const arrival=fulls[i+1], frame=ease(clamp((u-.64)/.24));
     const zoom=lerp(cam.z*DH/IH*E.q, 1, frame);
     const left=C.x+(cv.ox+dx0*cv.s-cam.F.x)*cam.z;
     const top=C.y+(cv.oy+dy0*cv.s-cam.F.y)*cam.z;
     const right=left+DW*cv.s*cam.z, bottom=top+DH*cv.s*cam.z;
     const doorScale=cv.s*cam.z;
     const hingeTravel=DW*.6*doorScale;
-    const swing=ease(clamp(doorProgress/.63))*74;
-    bankDoors.style.setProperty('--clean-leaf',ease(clamp(doorProgress/.22)));
+    const swing=ease(clamp((u-.49)/.28))*74;
+    bankDoors.style.setProperty('--clean-leaf',ease(clamp((u-.49)/.085)));
     bankDoors.style.transform=worlds[i].style.transform;
     bankLeaves[0].style.transform='translateX('+((lerp(left,-hingeTravel,frame)-left)/doorScale)+'px) perspective('+DW*2+'px) rotateY('+(-swing)+'deg)';
     bankLeaves[1].style.transform='translateX('+((lerp(right,cv.W+hingeTravel,frame)-right)/doorScale)+'px) perspective('+DW*2+'px) rotateY('+swing+'deg)';
@@ -409,19 +406,17 @@ function tick(){
     ];
     arrival.style.transform='translate('+x+'px,'+y+'px) scale('+zoom+')';
     arrival.style.clipPath=frame<1?'inset('+edges.map(n=>n+'px').join(' ')+')':'none';
-    arrival.style.opacity=ease(clamp((doorProgress-.12)/.22));
+    arrival.style.opacity=ease(clamp((u-.62)/.08));
     arrival.style.filter='none';
     // The chair belongs to the outgoing room and clears as the portal fills.
-    occ.style.opacity=(1-ease(clamp((u-.24)/.33)))*.85;
-    doorThreshold={x:(left+right)/2,y:clamp(bottom-cv.H*.04,cv.H*.65,cv.H*.87),h:cv.H*.29};
-    doorLanding={x:x+(cv.ox+nx.feet[0]*cv.s)*zoom,y:y+(cv.oy+nx.feet[1]*cv.s)*zoom,h:nx.h*cv.s*zoom};
+    occ.style.opacity=inWorld?1-frame:0;
   }
   let sa=1;
   if(cor){
     const o=galleryExit?[0,0,roomBlend<1?1:0]:[1-ease(clamp((ur-.28)/.05)),ease(clamp((ur-.28)/.05))*(1-ease(clamp((ur-.52)/.05))),ease(clamp((ur-.52)/.05))];
     ovs.forEach((v,j)=>{v.style.opacity=o[j];if(!galleryExit)v.style.transform='none';});
   } else if(ovs.some(v=>v.style.opacity!=='0')){ovs.forEach(v=>{v.style.opacity=0})}
-  bloom.style.opacity=doorway?.09*Math.sin(doorProgress*Math.PI):0;
+  bloom.style.opacity=doorway?.5*Math.sin(clamp((u-.50)/.26)*Math.PI):0;
   // ---- statue
   const scr=(uu)=>{const c=camAt(uu),a=ease(clamp((uu-.08)/.38));const fe=s.dfeet||s.feet,fh=s.dh||s.h;const p={x:lerp(fe[0],s.front[0],a),y:lerp(fe[1],s.front[1],a),h:lerp(fh,s.front[2],a)};return {x:C.x+(cv.ox+p.x*cv.s-c.F.x)*c.z,y:C.y+(cv.oy+p.y*cv.s-c.F.y)*c.z,h:p.h*cv.s*c.z}};
   let P, ang=0;
@@ -442,10 +437,11 @@ function tick(){
   } else if(cor){
     P=mix(platePoint(s.feet,s.h),platePoint(s.front,s.front[2]),ease(clamp((ur-.06)/.66)));
   } else if(doorway){
-    const approach=mix(platePoint(s.feet,s.h),scr(.34),ease(clamp((u-.10)/.34)));
-    const person=mix(approach,doorThreshold,ease(clamp((u-.38)/.24)));
-    P=mix(person,doorLanding,doorTravel);
-    ang=-36*Math.sin(clamp((u-.25)/.64)*Math.PI);
+    const threshold={x:C.x,y:cv.H*.80,h:cv.H*.30};
+    if(u<=.50)P=scr(u);
+    else if(u<=.72)P=mix(scr(.50),threshold,ease(clamp((u-.50)/.22)));
+    else P=mix(threshold,platePoint(nx.feet,nx.h),ease(clamp((u-.72)/.24)));
+    ang=90*ease(clamp((u-.02)/.08))+90*ease(clamp((u-.44)/.10))+180*ease(clamp((u-.88)/.09));
   } else {
     P=mix(platePoint(s.feet,s.h),platePoint(nx.feet,nx.h),pn);
     ang=360*pn;
@@ -468,10 +464,6 @@ function tick(){
     const safety=adjustedHeight*.43;
     P={x:clamp(P.x,safety,cv.W-safety),y:clamp(P.y,adjustedHeight+cv.H*.08,cv.H*.91),h:adjustedHeight};
   }
-  if(doorway){
-    const safety=Math.min(P.h*.38,cv.W*.20);
-    P.x=clamp(P.x,safety,cv.W-safety);
-  }
   g2.clearRect(0,0,innerWidth,innerHeight);
   const drawSetA=(k,al)=>{
     const {arr,nf,fi}=frames(k,ang); let im=arr[fi];
@@ -483,11 +475,14 @@ function tick(){
   };
   heroFallback.hidden=i!==0||Boolean(FRL.hero?.arr[0]?.naturalWidth);
   g2.globalAlpha=1;
-  const actorBlend=cue?roomBlend:doorway?doorTravel:pn;
+  const actorBlend=cue?roomBlend:pn;
   const nextReady=nx&&Boolean(FRL[nx.fr||nx.k]?.arr[0]?.naturalWidth);
   const dissolve=nextReady?actorBlend:0;
   drawSetA(s.k,(1-dissolve)*sa);
-  if(dissolve>0){
+  if(doorway){
+    const arrival=ease(clamp((u-.62)/.10));
+    if(arrival>0)drawSetA(nx.k,arrival);
+  } else if(dissolve>0){
     g2.globalCompositeOperation='lighter';
     drawSetA(nx.k,dissolve);
     g2.globalCompositeOperation='source-over';
@@ -516,7 +511,7 @@ function tick(){
   }
   copy.classList.toggle('r',partner>=0);
   copy.classList.toggle('is-door-text',doorway);
-  let cursor=doorway?clamp((doorProgress-.05)/.52):0;
+  let cursor=doorway?clamp((u-.50)/.27):0;
   if(doorway && cursor>=1)co=0;
   copy.style.setProperty('--shade',1-ease(cursor));
   wipe(mainRows,cursor,false);
@@ -528,7 +523,7 @@ function tick(){
     incomingCopy.dataset.k=nx?.k||'';
     incomingRows=setChapterCopy(incomingCopy,incoming);
   }
-  cursor=doorway?clamp((doorProgress-.50)/.46):clamp((roomBlend-.44)/.56);
+  cursor=doorway?clamp((u-.72)/.24):clamp((roomBlend-.44)/.56);
   incomingCopy.style.setProperty('--shade',ease(cursor));
   wipe(incomingRows,cursor,true);
   showCopy(incomingCopy,incoming&&cursor>.02?1:0);
