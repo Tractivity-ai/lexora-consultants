@@ -156,7 +156,7 @@ SC.forEach((s,i)=>{
   const wp=s.exit||s.plate;
   let h='<img data-src="'+wp+'" alt="" style="display:block;width:1344px;height:752px">';
   const nx=SC[i+1];
-  if(nx){
+  if(nx&&s.k!=='rotunda'&&s.k!=='corridor'){
     const [x0,y0,x1,y1]=s.door, DW=x1-x0, DH=y1-y0, iw=DH*IW/IH;
     const ne=nx.ent||[IW/2,IH/2,1], q=ne[2], kk=DH*q/IH, pl=Math.min(0,Math.max(DW-IW*kk,DW/2-ne[0]*kk)), pt=Math.min(0,Math.max(DH-DH*q,DH/2-ne[1]*kk));
     ENT[i]={q,ex:(DW/2-pl)/kk,ey:(DH/2-pt)/kk};
@@ -198,7 +198,7 @@ function sqDraw(k,t,cam){
   return {M,W};
 }
 function sqCss(W){return 'matrix('+W[0]+','+W[1]+','+(-W[1])+','+W[0]+','+W[2]+','+W[3]+') translate(-40px,-40px)'}
-const bloom=$('bloom'),gl=$('gl'),sh=$('shadow');
+const bloom=$('bloom'),galleryShade=$('gallery-shade'),gl=$('gl'),sh=$('shadow');
 const g2=gl.getContext('2d');
 const occ=document.createElement('img');occ.src='/cinematic/plates/chair_occ.png';occ.alt='';occ.style.cssText='position:absolute;left:0;top:0;width:136px;height:116px;transform-origin:0 0;pointer-events:none;opacity:0';gl.parentNode.insertBefore(occ,gl.nextSibling);
 const FRL={};
@@ -267,6 +267,7 @@ const onMove=e=>{mx=e.clientX/innerWidth;my=e.clientY/innerHeight}; addEventList
 addEventListener('scroll',queue,{passive:true});
 addEventListener('resize',size);
 document.addEventListener('visibilitychange',queue);
+stage0.addEventListener('load',queue,true);
 function tick(){
   raf=0;
   let sqCorr=null;
@@ -275,6 +276,9 @@ function tick(){
   const tt=t*TW; let sg=0; while(sg<N-1&&tt>B[sg+1]-1e-9) sg++; const ur=clamp((tt-B[sg])/Wt[sg]);
   const i=Math.max(0,sg), s=SC[i], nx=SC[i+1], last=!nx;
   const cor=s.k==='corridor', u=cor?clamp((ur-.78)/.22):ur;
+  const galleryEntry=s.k==='rotunda';
+  const galleryExit=cor&&ur>=.78;
+  const galleryHandoff=galleryEntry||galleryExit;
   if(i!==lastSeg){lastSeg=i;loadScene(i);loadScene(i+1);loadScene(i-1);}
   const now=performance.now();
   const ha=(i===0)?1-clamp(u/.06):0;
@@ -291,7 +295,7 @@ function tick(){
     fx=hw*2>=IW?IW/2:clamp(fx,hw,IW-hw); fy=hh*2>=IH?IH/2:clamp(fy,hh,IH-hh);
     return {z:zz,F:{x:cv.ox+fx*cv.s,y:cv.oy+fy*cv.s}}};
   const open=ease(clamp((u-.48)/.16)), eC=ease(clamp((u-.72)/.24));
-  const glide=!last&&s.go==='glide';
+  const glide=!last&&(s.go==='glide'||galleryHandoff);
   const E=ENT[i]||{q:1,ex:IW/2,ey:IH/2}, zq=Zo*E.q;
   const ug=u;
   const pn=glide?(s.still?ease(clamp((ug-.42)/.52)):ease(clamp((ug-.30)/.42))):0;
@@ -304,9 +308,35 @@ function tick(){
   const cam=last?{z:1+.04*u,F:C}:camAt(u);
   if(!(inWorld&&s.k==='banking'))occ.style.opacity=0;
   worlds.forEach((w,j)=>{w.style.display=(j===i&&inWorld)?'block':'none'});
-  fulls.forEach((f,j)=>{f.style.clipPath='none';if(glide){if(j!==i&&j!==i+1)f.style.opacity=0}else f.style.opacity=(!last&&j===i+1&&!inWorld)?1:0});
+  fulls.forEach((f,j)=>{f.style.clipPath='none';f.style.maskImage='none';if(glide){if(j!==i&&j!==i+1)f.style.opacity=0}else f.style.opacity=(!last&&j===i+1&&!inWorld)?1:0});
+  ovs[2].style.maskImage='none';
+  galleryShade.style.background='none';
   if(!(glide&&s.still)){sq.style.opacity=0}
-  if(inWorld){
+  // Around the gallery, use the full room images. The rotunda has a stone arch,
+  // and the arched gallery doors don't match the geometry of the next room.
+  const galleryTravel=galleryEntry?ease(clamp((u-.20)/.78)):ease(u);
+  const galleryBlend=galleryHandoff&&fulls[i+1].naturalWidth?ease(clamp(galleryEntry?(u-.64)/.32:(u-.16)/.70)):0;
+  const roomMove=(incoming, amount)=>{
+    const scale=1+amount*(incoming ? .07 : .13);
+    const x=amount*cv.W*(incoming ? .015 : -.022);
+    return {scale,x,css:'translate('+(x-(scale-1)*C.x)+'px,'+(-(scale-1)*C.y)+'px) scale('+scale+')'};
+  };
+  if(galleryHandoff){
+    const outgoing=galleryEntry?fulls[i]:ovs[2], arrival=fulls[i+1];
+    outgoing.style.transform=roomMove(false,galleryTravel).css;
+    arrival.style.transform=roomMove(true,1-galleryTravel).css;
+    outgoing.style.filter=arrival.style.filter='none';
+    fulls[i].style.opacity=galleryEntry?1:0;
+    arrival.style.opacity=galleryEntry&&galleryBlend===0?0:1;
+    // Sweep a feathered shadow across the seam so both architectures don't
+    // double-expose when somebody pauses in the middle of the transition.
+    const edge=-14+128*galleryBlend;
+    if(galleryEntry&&galleryBlend<1)arrival.style.maskImage='linear-gradient(90deg,#000 '+(edge-7)+'%,transparent '+(edge+7)+'%)';
+    if(galleryExit&&galleryBlend>0)outgoing.style.maskImage='linear-gradient(90deg,transparent '+(edge-7)+'%,#000 '+(edge+7)+'%)';
+    if(galleryBlend>0&&galleryBlend<1){
+      galleryShade.style.background='linear-gradient(90deg,transparent '+(edge-14)+'%,rgba(19,12,7,.7) '+edge+'%,transparent '+(edge+14)+'%)';
+    }
+  } else if(inWorld){
     const w=worlds[i];
     w.style.transform='translate('+(C.x+(cv.ox-cam.F.x)*cam.z)+'px,'+(C.y+(cv.oy-cam.F.y)*cam.z-(last?contactOffset:0))+'px) scale('+(cv.s*cam.z)+')';
     if(s.k==='banking'){occ.style.transform=w.style.transform+' translate(930px,404px)';occ.style.opacity=1}
@@ -367,9 +397,8 @@ function tick(){
   }
   let sa=1;
   if(cor){
-    const live=ur<.78;
-    const o=[live?1-ease(clamp((ur-.28)/.05)):0, live?ease(clamp((ur-.28)/.05))*(1-ease(clamp((ur-.52)/.05))):0, live?ease(clamp((ur-.52)/.05)):0];
-    ovs.forEach((v,j)=>{v.style.opacity=o[j]});
+    const o=galleryExit?[0,0,galleryBlend<1?1:0]:[1-ease(clamp((ur-.28)/.05)),ease(clamp((ur-.28)/.05))*(1-ease(clamp((ur-.52)/.05))),ease(clamp((ur-.52)/.05))];
+    ovs.forEach((v,j)=>{v.style.opacity=o[j];if(!galleryExit)v.style.transform='none';});
   } else if(ovs.some(v=>v.style.opacity!=='0')){ovs.forEach(v=>{v.style.opacity=0})}
   bloom.style.opacity=(last||glide)?0:.5*Math.sin(clamp((u-.50)/.26)*Math.PI);
   // ---- statue
@@ -383,7 +412,18 @@ function tick(){
     const zo=lerp(zq,1.0,eC), osx=cv.ox+nx.feet[0]*cv.s, osy=cv.oy+nx.feet[1]*cv.s, ofx=lerp(cv.ox+E.ex*cv.s,C.x,eC), ofy=lerp(cv.oy+E.ey*cv.s,C.y,eC);
     const oW={x:C.x+(osx-ofx)*zo,y:C.y+(osy-ofy)*zo,h:nx.h*cv.s*zo};
     const oF={x:oW.x,y:oW.y+nx.plh*cv.s*zo,h:oW.h};
-    if(cor&&ur<.78){
+    if(galleryHandoff){
+      const position=(point,h,view)=>({
+        x:C.x+(cv.ox+point[0]*cv.s-C.x)*view.scale+view.x,
+        y:C.y+(cv.oy+point[1]*cv.s-C.y)*view.scale,
+        h:h*cv.s*view.scale,
+      });
+      P=mix(
+        position(galleryExit?s.front:s.feet,galleryExit?s.front[2]:s.h,roomMove(false,galleryTravel)),
+        position(nx.feet,nx.h,roomMove(true,1-galleryTravel)),
+        galleryBlend,
+      );
+    } else if(cor){
       const m=(x,y,h)=>({x:cv.ox+x*cv.s,y:cv.oy+y*cv.s,h:h*cv.s});
       P=mix(m(s.feet[0],s.feet[1],s.h),m(...s.front),ease(clamp((ur-.06)/.66)));
     } else
@@ -394,7 +434,7 @@ function tick(){
     if(u<=.50) P=scr(u);
     else if(u<=.72) P=mix(scr(.50),R,ease(clamp((u-.50)/.22)));
     else {P=mix(R,{x:cv.ox+nx.feet[0]*cv.s,y:cv.oy+nx.feet[1]*cv.s,h:nx.h*cv.s},eC)}
-    if(cor) ang=0; else
+    if(cor||galleryEntry) ang=0; else
     if(glide) ang=M?0:s.still?360*pn:(nx.feet[0]*1>s.feet[0]?1:-1)*90*ease(clamp((ug-.36)/.08))*(1-ease(clamp((ug-.82)/.12))); else
     if(side) ang=side*(90*ease(clamp((u-.02)/.08))+90*ease(clamp((u-.44)/.10))+180*ease(clamp((u-.88)/.09)));
     else ang=180*ease(clamp((u-.02)/.12))+180*ease(clamp((u-.88)/.09));
@@ -428,8 +468,19 @@ function tick(){
     }
   };
   heroFallback.hidden=i!==0||Boolean(FRL.hero?.arr[0]?.naturalWidth);
-  g2.globalAlpha=1; drawSetA(s.k,glide?1-gx:sa);
-  if(!last){const lb=glide?gx:ease(clamp((u-.62)/.10)); if(lb>0) drawSetA(nx.k,lb)}
+  g2.globalAlpha=1;
+  if(galleryHandoff){
+    frames(nx.k,0);
+    const ready=Boolean(FRL[nx.fr||nx.k]?.arr[0]?.naturalWidth);
+    const mix=ready?galleryBlend:0;
+    drawSetA(s.k,1-mix);
+    g2.globalCompositeOperation='lighter';
+    if(mix>0)drawSetA(nx.k,mix);
+    g2.globalCompositeOperation='source-over';
+  } else {
+    drawSetA(s.k,glide?1-gx:sa);
+    if(!last){const lb=glide?gx:ease(clamp((u-.62)/.10)); if(lb>0) drawSetA(nx.k,lb)}
+  }
   const sw=P.h*.62, shh=P.h*.10;
   sh.style.width=sw+'px'; sh.style.height=shh+'px'; sh.style.left=(P.x-sw/2)+'px'; sh.style.top=(P.y-shh*.55)+'px'; sh.style.opacity=(P.x<-.05*cv.W||P.x>cv.W*1.05)?0:.8*sa;
   // ---- content layer
@@ -496,6 +547,7 @@ return ()=>{
   removeEventListener('resize',size);
   removeEventListener('pointermove',onMove);
   document.removeEventListener('visibilitychange',queue);
+  stage0.removeEventListener('load',queue,true);
   heroVid?.pause();
   rooms.replaceChildren();
   bankDoors.remove();
@@ -551,6 +603,7 @@ return ()=>{
         <div id="stage" tabIndex={-1} hidden={!motion}>
           <img className="stage-poster" src={SC[0].plate} alt="" />
           <div id="rooms" aria-hidden="true" />
+          <div id="gallery-shade" aria-hidden="true" />
           <div id="shadow" aria-hidden="true" />
           <img id="statue-poster" src="/cinematic/fr_hero/f00.webp" alt="" />
           <canvas id="gl" aria-hidden="true" />
