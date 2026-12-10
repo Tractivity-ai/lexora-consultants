@@ -323,7 +323,7 @@ function frames(k,angle){
 const stage0=$('stage');
 const heroFallback=$('statue-poster');
 const imageReady=image=>Boolean(image?.complete&&image.naturalWidth);
-let lastActorFrame=null,lastPB=null,walkPhase=0,walkAmt=0,idleTimer=0;
+let sY=scrollY,lastActorFrame=null,lastPB=null,walkPhase=0,walkAmt=0,idleTimer=0;
 const copy=$('copy'), incomingCopy=$('door-copy'), hero=$('hero');
 const portrait=$('pm'), heroButton=$('hcta');
 const wipeRows=panel=>[...panel.querySelectorAll('[data-wipe-row]')];
@@ -379,7 +379,9 @@ function tick(){
   raf=0;
   let sqCorr=null;
   const max=$('contact').offsetTop;
-  const t=max>0?clamp(scrollY/max):0;
+  // Ease the film toward the scroll position so every move glides instead of stepping.
+  sY+=(scrollY-sY)*.14; if(Math.abs(scrollY-sY)<.5)sY=scrollY;
+  const t=max>0?clamp(sY/max):0;
   const tt=t*TW; let sg=0; while(sg<N-1&&tt>B[sg+1]-1e-9) sg++; const ur=clamp((tt-B[sg])/Wt[sg]);
   const i=Math.max(0,sg), s=SC[i], nx=SC[i+1], last=!nx;
   dustLevel=DUST_LEVEL[s.k]??.5;
@@ -606,7 +608,7 @@ function tick(){
   }
   if(paintedActor&&dissolve<.5){
     // A soft band of light passes over the bronze, driven by scroll with a slow drift of its own.
-    const ph=((nowS/7+scrollY/2600)%1.7)-.35, bx0=PB.x-PB.h*.34, bw=PB.h*.68, by0=PB.y-PB.h*1.02;
+    const ph=((nowS/7+sY/2600)%1.7)-.35, bx0=PB.x-PB.h*.34, bw=PB.h*.68, by0=PB.y-PB.h*1.02;
     const sg=g2.createLinearGradient(bx0+bw*ph,by0,bx0+bw*(ph+.28),by0+PB.h*.4);
     sg.addColorStop(0,'rgba(255,236,196,0)');sg.addColorStop(.5,'rgba(255,238,205,'+(.30*sa).toFixed(3)+')');sg.addColorStop(1,'rgba(255,236,196,0)');
     g2.globalCompositeOperation='source-atop';g2.fillStyle=sg;g2.fillRect(bx0,by0,bw,PB.h*1.05);g2.globalCompositeOperation='source-over';
@@ -670,6 +672,7 @@ function tick(){
   if(tagEl.dataset.n!==tagName){tagEl.dataset.n=tagName;tagEl.textContent=tagName}
   $('ct-bar').style.width=(clamp(doorway&&doorU>.66?(doorU-.66)*.5:ur*.8)*100).toFixed(1)+'%';
   $('chapter-tag').style.opacity=(i===0||last)?0:1;
+  if(sY!==scrollY)queue();
   // Keep the statue breathing between scrolls, at a gentle 30 frames a second.
   if(!document.hidden&&!idleTimer)idleTimer=setTimeout(()=>{idleTimer=0;queue()},34);
 }
