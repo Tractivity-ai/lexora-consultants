@@ -8,7 +8,7 @@ const SC=[
  {k:'hero',plate:'/cinematic/plates/hero.jpg',nf:36,door:[1003,207,1150,560],feet:[644,574],h:326,front:[1078,578,215],plh:70,mode:'side',handoff:'timber',w:.95,cap:'Morning'},
  {k:'court',plate:'/cinematic/court2.jpg',nf:36,door:[977,331,1105,492],feet:[665,625.6],h:252,front:[1041,508,118],plh:26,mode:'side',handoff:'scales',cap:'Litigation'},
  {k:'arbitration',plate:'/cinematic/plates/arbitration.jpg',nf:24,door:[975,38,1128,398],feet:[665,430],h:170,front:[1050,405,120],plh:27,mode:'side',handoff:'table',cap:'Arbitration'},
- {k:'property',plate:'/cinematic/plates/property.jpg',nf:24,door:[965,140,1161,462],feet:[668,416],h:190,front:[1063,470,130],plh:38,mode:'side',still:1,w:1.32,cap:'Property'},
+ {k:'property',plate:'/cinematic/plates/property_empty.jpg',nf:24,door:[965,140,1161,462],feet:[668,416],h:190,front:[1063,470,130],plh:38,mode:'side',still:1,w:1.32,cap:'Property'},
  {k:'banking',plate:'/cinematic/plates/banking.jpg',nf:24,door:[965,140,1161,462],feet:[668,416],h:190,front:[1000,470,128],plh:38,mode:'side',cap:'Banking, finance and recovery'},
  {k:'office',plate:'/cinematic/office2.jpg',nf:36,door:[228,68,453,541],feet:[948.7,492.6],h:225.6,front:[340,548,235],plh:26,mode:'side',handoff:'light',mobileFocus:.74,cap:'Corporate and MSME'},
  {k:'family',plate:'/cinematic/plates/family.jpg',nf:24,door:[872,12,1110,498],feet:[745,452],h:300,front:[990,508,290],plh:80,mode:'side',handoff:'shelves',cap:'Family law'},
@@ -18,6 +18,7 @@ const SC=[
  {k:'insights',plate:'/cinematic/plates/insights.jpg',nf:24,door:[820,38,1032,506],feet:[372,478],h:230,front:[925,515,240],plh:65,mode:'side',handoff:'reception',cap:'Insights'},
  {k:'contact',plate:'/cinematic/plates/contact.jpg',fr:'hero',nf:36,door:[0,0,10,10],feet:[792,548],h:235,front:[792,548,235],plh:96,mode:'side',ent:[792,430,1.35],cap:'Contact'}
 ];
+const WALK=new Set(['court','arbitration','banking','office','family','firm','rotunda','insights']);
 const CP={
  hero:{k:'Lexora Advocates & Consultants, Nagpur',h:'Committed to protecting your rights with precision and dedication.',l:[],cta:'Speak with us'},
  property:{k:'Property and real estate',h:'Ownership, checked before it matters.',l:['Title verification and legal search reports','Conveyancing and documentation','RERA compliance and representation']},
@@ -168,7 +169,7 @@ SC.forEach((s,i)=>{
   const wp=s.exit||s.plate;
   let h='<img data-src="'+wp+'" alt="" style="display:block;width:1344px;height:752px">';
   const nx=SC[i+1];
-  if(nx&&s.k==='banking'){
+  if(nx&&WALK.has(s.k)){
     const [x0,y0,x1,y1]=s.door, DW=x1-x0, DH=y1-y0, iw=DH*IW/IH;
     const ne=nx.ent||[IW/2,IH/2,1], q=ne[2], kk=DH*q/IH, pl=Math.min(0,Math.max(DW-IW*kk,DW/2-ne[0]*kk)), pt=Math.min(0,Math.max(DH-DH*q,DH/2-ne[1]*kk));
     ENT[i]={q,ex:(DW/2-pl)/kk,ey:(DH/2-pt)/kk};
@@ -179,17 +180,17 @@ SC.forEach((s,i)=>{
   w.innerHTML=h; rooms.appendChild(w); worlds.push(w);
 });
 const ovs=['s1','s2','s3'].map(n=>{const f=document.createElement('img');f.className='plate';f.dataset.src='/cinematic/plates/'+n+'.jpg';f.alt='';f.style.opacity=0;f.style.transformOrigin='0 0';rooms.appendChild(f);return f});
-const bankingIndex=SC.findIndex(scene=>scene.k==='banking');
-const bankDoors=document.createElement('div');
-bankDoors.className='bank-doors';
-const bankLeaves=[...worlds[bankingIndex].querySelectorAll('.lf')];
-bankLeaves.forEach(leaf=>leaf.style.setProperty('--leaf-texture-x',leaf.style.backgroundPositionX));
-bankDoors.append(...bankLeaves);
-const bankLamp=document.createElement('div');
-bankLamp.className='bank-lamp';
-bankLamp.hidden=true;
-bankDoors.append(bankLamp);
-$('stage').appendChild(bankDoors);
+const doorsEl=[],doorLeaves=[]; let bankLamp=null;
+SC.forEach((sc,j)=>{
+  if(!WALK.has(sc.k)||!SC[j+1])return;
+  const d=document.createElement('div');
+  d.className=sc.k==='banking'?'bank-doors':'scene-doors'; d.hidden=true;
+  const lv=[...worlds[j].querySelectorAll('.lf')];
+  lv.forEach(l=>l.style.setProperty('--leaf-texture-x',l.style.backgroundPositionX));
+  d.append(...lv);
+  if(sc.k==='banking'){bankLamp=document.createElement('div');bankLamp.className='bank-lamp';bankLamp.hidden=true;d.append(bankLamp)}
+  $('stage').appendChild(d); doorsEl[j]=d; doorLeaves[j]=lv;
+});
 const sq=document.createElement('canvas');sq.width=1424;sq.height=832;sq.style.cssText='position:absolute;left:0;top:0;width:1424px;height:832px;transform-origin:0 0;opacity:0;pointer-events:none';rooms.insertBefore(sq,rooms.firstChild);
 const sqc=sq.getContext('2d'),SQ=[[],[]],NQ=50,MQ=[[[1.029,0.0001,-7.2532,-1.9503],[1.0284,0.0001,-6.9552,-1.6919],[1.0278,0.0003,-6.5106,-1.4421],[1.0271,0.0005,-5.9495,-1.0768],[1.0264,0.0008,-5.2999,-0.7111],[1.0257,0.0007,-4.7556,-0.257],[1.0252,0.0007,-4.1982,0.1445],[1.0244,0.0005,-3.7228,0.7165],[1.0237,0.0005,-3.1939,1.1893],[1.0236,0.0007,-2.6872,1.5447],[1.0228,0.0009,-2.1112,2.031],[1.0221,0.0011,-1.5659,2.5418],[1.0214,0.0011,-1.0107,3.0405],[1.0207,0.0013,-0.4618,3.5233],[1.0193,0.0008,0.0094,4.2862],[1.0185,0.0006,0.5018,4.9327],[1.0178,0.0008,1.085,5.4967],[1.0175,0.0013,1.65,5.9028],[1.017,0.0013,2.1284,6.496],[1.016,0.0013,2.7087,7.1471],[1.0162,0.0017,3.167,7.4541],[1.0157,0.0014,3.5835,8.0095],[1.0155,0.0013,4.0348,8.5847],[1.0149,0.0014,4.5394,9.1109],[1.0144,0.0016,5.0424,9.6441],[1.0132,0.0017,5.6356,10.2974],[1.0129,0.0013,5.975,10.9416],[1.0121,0.0014,6.4634,11.5641],[1.0112,0.0008,6.8654,12.3727],[1.0112,0.0004,7.1624,13.0064],[1.0113,-0.0001,7.4252,13.5887],[1.0107,0.001,8.1801,13.9974],[1.0105,0.0011,8.6069,14.4708],[1.0105,0.0011,9.0133,14.9477],[1.0101,0.0018,9.6245,15.2606],[1.0093,0.002,10.1496,15.8403],[1.0088,0.0013,10.417,16.5469],[1.008,0.0015,10.9113,17.0524],[1.0075,0.0018,11.4322,17.4974],[1.007,0.0019,11.8896,17.9659],[1.0064,0.0025,12.3511,18.2264],[1.0068,0.0032,12.8827,18.3933],[1.0068,0.0035,13.391,18.7584],[1.0062,0.0043,13.8672,18.9655],[1.0056,0.004,14.292,19.6014],[1.0053,0.0035,14.7454,20.3231],[1.0045,0.0032,14.9724,20.885],[1.0033,0.0021,15.194,21.7863],[1.0031,0.001,15.3977,22.578],[1.0029,0.0006,15.5184,22.9861]],[[1.0224,0.0011,5.7056,14.506],[1.0185,0.0018,6.1994,14.925],[1.0155,0.003,6.6974,15.1593],[1.0129,0.0018,6.6946,15.5319],[1.0166,0.002,6.4326,14.5761],[1.0182,0.0025,6.3449,13.8011],[1.018,0.0024,6.4611,13.5484],[1.0168,0.0008,6.3665,13.643],[1.0153,0.0012,6.7235,13.5715],[1.0151,0.0015,6.9081,13.1149],[1.0157,0.0013,6.9945,12.6175],[1.0156,0.0009,6.9915,12.1479],[1.0164,0.0024,7.2255,11.0672],[1.0163,0.0027,7.4031,10.6476],[1.0127,0.0017,7.559,11.099],[1.0128,0.0013,7.5787,10.6821],[1.0154,0.0018,7.541,9.7474],[1.018,0.0007,7.3178,9.0499],[1.0217,0.0012,7.1892,7.6322],[1.0249,0.0021,7.183,6.3556],[1.0256,0.0015,7.1078,5.8184],[1.0265,0.0009,7.0223,5.2419],[1.0261,0.0009,7.1107,4.8891],[1.0259,0.0007,7.1938,4.5609],[1.0236,0.0014,7.6465,4.6098],[1.0209,0.0009,7.9056,4.725],[1.0206,0.0007,7.9903,4.4563],[1.0205,0.0007,8.1699,4.1323],[1.0196,0.0017,8.5382,3.8396],[1.019,0.0006,8.4086,3.7777],[1.0196,0.0018,8.659,3.3078],[1.0165,0.001,8.842,3.8253],[1.0157,0.0015,9.0842,3.6298],[1.0138,0.0013,9.29,3.6955],[1.012,0.0012,9.7027,3.9198],[1.0105,-0.0,9.7263,4.2093],[1.0112,0.002,10.1965,3.5189],[1.0098,0.0023,10.5248,3.5863],[1.0093,0.0012,10.546,3.8032],[1.0102,0.0019,10.6314,3.2546],[1.0108,0.0031,10.8519,2.7534],[1.0101,0.0022,10.8425,2.9676],[1.0098,0.0014,10.7682,3.0697],[1.0101,0.0022,10.9274,2.7534],[1.0103,0.0028,11.0901,2.4179],[1.011,0.0026,11.2033,2.3007],[1.0108,0.0027,11.3745,2.2294],[1.0103,0.0025,11.4815,2.3716],[1.01,0.002,11.526,2.5526],[1.0099,0.0013,11.4791,2.7909]]];let sqLoad=false,sqLast=-1,sqHas=false,sqMode=-1;
 function sqEnsure(k, center){
@@ -223,7 +224,7 @@ function loadScene(index){
   if(index<0||index>=SC.length)return;
   activate(fulls[index]);
   worlds[index].querySelectorAll('img[data-src]').forEach(activate);
-  const leaves=index===bankingIndex?bankLeaves:worlds[index].querySelectorAll('.lf');
+  const leaves=doorLeaves[index]||worlds[index].querySelectorAll('.lf');
   leaves.forEach(leaf=>{
     if(!leaf.style.backgroundImage)leaf.style.backgroundImage='url('+(SC[index].exit||SC[index].plate)+')';
   });
@@ -306,7 +307,8 @@ function tick(){
   const i=Math.max(0,sg), s=SC[i], nx=SC[i+1], last=!nx;
   const cor=s.k==='corridor', u=cor?clamp((ur-.78)/.22):ur;
   const galleryExit=cor&&ur>=.78;
-  const cue=roomCues[galleryExit?'gallery':s.handoff];
+  const doorway=WALK.has(s.k)&&!galleryExit, isBank=s.k==='banking';
+  const cue=doorway?null:roomCues[galleryExit?'gallery':s.handoff];
   if(i!==lastSeg){
     lastSeg=i;loadScene(i);loadScene(i+1);loadScene(i-1);
     frames(s.k,0);
@@ -321,22 +323,22 @@ function tick(){
   const contactOffset=phone?cv.H*.15:0;
   stage0.classList.toggle('contact-scene',last||(nx?.k==='contact'&&u>.88));
   const [dx0,dy0,dx1,dy1]=s.door, DW=dx1-dx0, DH=dy1-dy0;
-  const Zd=Math.max(1.25,.80*cv.H/(DH*cv.s)), Zh=Math.max(cv.W/(DW*cv.s)*.30,1.06*IH/DH);
+  const sp0=Math.min(dy0,s.front[1]-s.front[2]), sp1=Math.max(dy1,s.front[1]), spanH=Math.max(DH,sp1-sp0), doorFy=(sp0+sp1)/2;
+  const Zd=Math.max(1.25,.80*cv.H/(spanH*cv.s)), Zh=Math.max(cv.W/(DW*cv.s)*.30,1.06*IH/DH);
   const camAt=uu=>{const e=ease(clamp((uu-.26)/.26));let zz=lerp(1+.05*clamp(uu/.26),Zd,e);zz=lerp(zz,Zh,ease(clamp((uu-.52)/.20)));
-    let fx=lerp(IW/2,(dx0+dx1)/2,e), fy=lerp(IH/2,(dy0+dy1)/2,e); const hw=cv.W/(2*cv.s*zz), hh=cv.H/(2*cv.s*zz);
+    let fx=lerp(IW/2,(dx0+dx1)/2,e), fy=lerp(IH/2,doorFy,e); const hw=cv.W/(2*cv.s*zz), hh=cv.H/(2*cv.s*zz);
     fx=hw*2>=IW?IW/2:clamp(fx,hw,IW-hw); fy=hh*2>=IH?IH/2:clamp(fy,hh,IH-hh);
     return {z:zz,F:{x:cv.ox+fx*cv.s,y:cv.oy+fy*cv.s}}};
   const glide=Boolean(cue||s.still);
   const E=ENT[i];
   const pn=s.still?ease(clamp((u-.42)/.52)):0;
-  const doorway=s.k==='banking';
   const bankingReady=!doorway||(imageReady(worlds[i].querySelector('.door-opening img'))&&imageReady(fulls[i+1]));
   const doorU=bankingReady?u:Math.min(u,.49);
-  bankDoors.hidden=!doorway||doorU>=.89;
+  doorsEl.forEach((d,j)=>{d.hidden=!(doorway&&j===i&&doorU<.89)});
   const inWorld=!glide&&(!doorway||doorU<.89);
   const cam=doorway?camAt(doorU):{z:1,F:C};
   const sceneOffset=scene=>phone&&scene.mobileFocus?(cv.W-IW*cv.s)*scene.mobileFocus:cv.ox;
-  if(!(inWorld&&s.k==='banking'))occ.style.opacity=0;
+  if(!(inWorld&&isBank))occ.style.opacity=0;
   worlds.forEach((w,j)=>{w.style.display=(j===i&&inWorld)?'block':'none'});
   fulls.forEach((f,j)=>{f.style.clipPath='none';f.style.maskImage='none';if(glide){if(j!==i&&j!==i+1)f.style.opacity=0}else f.style.opacity=(!last&&j===i+1&&!inWorld)?1:0});
   ovs[2].style.maskImage='none';
@@ -386,7 +388,7 @@ function tick(){
   } else if(inWorld){
     const w=worlds[i];
     w.style.transform='translate('+(C.x+(cv.ox-cam.F.x)*cam.z)+'px,'+(C.y+(cv.oy-cam.F.y)*cam.z-(last?contactOffset:0))+'px) scale('+(cv.s*cam.z)+')';
-    if(doorway)occ.style.transform=w.style.transform+' translate(930px,404px)';
+    if(isBank)occ.style.transform=w.style.transform+' translate(930px,404px)';
   } else {
     fulls[i].style.transform=fulls[i+1].style.transform='none';
     fulls[i].style.filter=fulls[i+1].style.filter='none';
@@ -406,15 +408,15 @@ function tick(){
     const doorScale=cv.s*cam.z;
     const hingeTravel=DW*.6*doorScale;
     const swing=ease(clamp((doorU-.49)/.28))*74;
-    bankDoors.style.setProperty('--clean-leaf',swing>0?1:0);
-    bankDoors.style.transform=worlds[i].style.transform;
-    bankLeaves[0].style.transform='translateX('+((lerp(left,-hingeTravel,frame)-left)/doorScale)+'px) perspective('+DW*2+'px) rotateY('+(-swing)+'deg)';
-    bankLeaves[1].style.transform='translateX('+((lerp(right,cv.W+hingeTravel,frame)-right)/doorScale)+'px) perspective('+DW*2+'px) rotateY('+swing+'deg)';
+    doorsEl[i].style.setProperty('--clean-leaf',swing>0?1:0);
+    doorsEl[i].style.transform=worlds[i].style.transform;
+    doorLeaves[i][0].style.transform='translateX('+((lerp(left,-hingeTravel,frame)-left)/doorScale)+'px) perspective('+DW*2+'px) rotateY('+(-swing)+'deg)';
+    doorLeaves[i][1].style.transform='translateX('+((lerp(right,cv.W+hingeTravel,frame)-right)/doorScale)+'px) perspective('+DW*2+'px) rotateY('+swing+'deg)';
     const centerX=lerp((left+right)/2,C.x,frame);
     const centerY=lerp((top+bottom)/2,C.y,frame);
     const sourceX=lerp(sceneOffset(nx)+E.ex*cv.s,C.x,frame);
     const sourceY=lerp(cv.oy+E.ey*cv.s,C.y,frame);
-    const x=centerX-sourceX*zoom, y=centerY-sourceY*zoom;
+    const x=centerX-sourceX*zoom, y=centerY-sourceY*zoom-(nx.k==='contact'?contactOffset*frame:0);
     const inset=(value,max)=>clamp(value,0,max);
     const edges=[
       inset((lerp(top,0,frame)-y)/zoom,cv.H),
@@ -426,10 +428,9 @@ function tick(){
     arrival.style.clipPath=frame<1?'inset('+edges.map(n=>n+'px').join(' ')+')':'none';
     arrival.style.opacity=ease(clamp((doorU-.62)/.08));
     arrival.style.filter='none';
-    bankLamp.hidden=swing===0;
-    bankLamp.style.transform='translateX('+(frame*cv.W/doorScale)+'px)';
+    if(bankLamp&&isBank){bankLamp.hidden=swing===0;bankLamp.style.transform='translateX('+(frame*cv.W/doorScale)+'px)'}
     // The chair belongs to the outgoing room and clears as the portal fills.
-    occ.style.opacity=inWorld?1-frame:0;
+    occ.style.opacity=isBank&&inWorld?1-frame:0;
   }
   let sa=1;
   if(cor){
@@ -461,6 +462,7 @@ function tick(){
     if(doorU<=.50)P=scr(doorU);
     else if(doorU<=.72)P=mix(scr(.50),threshold,ease(clamp((doorU-.50)/.22)));
     else P=mix(threshold,platePoint(nx.feet,nx.h,undefined,nx),ease(clamp((doorU-.72)/.24)));
+    if(nx.k==='contact'&&phone)P.y-=contactOffset*ease(clamp((doorU-.72)/.24));
     ang=90*ease(clamp((doorU-.25)/.18))+90*ease(clamp((doorU-.44)/.10))+180*ease(clamp((doorU-.88)/.09));
   } else {
     P=mix(platePoint(s.feet,s.h),platePoint(nx.feet,nx.h),pn);
@@ -522,7 +524,7 @@ function tick(){
     const first=[.035,.30,.55][partner], end=[.30,.55,.79][partner];
     co=ease(clamp((ur-first)/.035))*(1-ease(clamp((ur-end+.045)/.045)));
   } else if(C1 && s.k!=='hero' && !last){
-    const arrive=s.k==='office'||s.k==='insights'||SC[i-1]?.still||SC[i-1]?.handoff;
+    const arrive=s.k==='office'||s.k==='insights'||SC[i-1]?.still||SC[i-1]?.handoff||WALK.has(SC[i-1]?.k);
     co=s.still?(arrive?1:ease(clamp((u-.10)/.15)))*ease(clamp(Math.abs(pn-.5)/.17)):
       (arrive?1:ease(clamp((u-.015)/.09)))*(1-ease(clamp((u-.60)/.23)));
   }
@@ -579,7 +581,7 @@ return ()=>{
   stage0.removeEventListener('load',queue,true);
   heroVid?.pause();
   rooms.replaceChildren();
-  bankDoors.remove();
+  doorsEl.forEach(d=>d.remove());
   occ.remove();
 };
 

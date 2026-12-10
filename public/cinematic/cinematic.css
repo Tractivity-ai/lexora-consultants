@@ -38,9 +38,10 @@
 .cine .stage-poster,.cine .plate{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .cine .door-opening>img{max-width:none}
 .cine .lf{background-size:1344px 752px;background-repeat:no-repeat;backface-visibility:hidden}
-.cine .bank-doors{position:absolute;z-index:4;left:0;top:0;width:1344px;height:832px;transform-origin:0 0;pointer-events:none}
+.cine .bank-doors,.cine .scene-doors{position:absolute;z-index:4;left:0;top:0;width:1344px;height:832px;transform-origin:0 0;pointer-events:none}
 /* The lamp is in the foreground of the still. Use clean wood below the handles on the moving leaves. */
 .cine .bank-doors .lf::after{content:'';position:absolute;inset:56% 0 0;background-image:inherit;background-size:inherit;background-repeat:no-repeat;background-position:var(--leaf-texture-x) -150px;mask-image:linear-gradient(transparent,#000 12px);opacity:var(--clean-leaf,0)}
+.cine .scene-doors{z-index:2}
 .cine .bank-lamp{
   position:absolute;left:1028px;top:331px;width:210px;height:230px;
   background:url('/cinematic/plates/banking.jpg') -1028px -331px/1344px 752px no-repeat;
