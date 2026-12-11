@@ -2,105 +2,161 @@
 
 import { useEffect, useRef, useState } from 'react';
 import styles from './Walkthrough.module.css';
+import { DIS_TITLE, DIS_BODY, DIS_ACK } from './disclaimerText';
 
-const ROOT = '/cinematic/walkthrough';
-const LAST = 575;
-const LITIGATION_START = 472 / LAST;
-const POSTER = ROOT + '/checkpoint/a_hero.jpg';
-const LITIGATION = ROOT + '/checkpoint/g_litigation.jpg';
-const ACCEPTANCE = 'lexora-walkthrough-disclaimer-v1';
+const ROOT = '/cinematic/film';
+const LAST = 240;
+const ACCEPT_KEY = 'lx_ok';
+// Scroll progress to film frame. Slow on the step down, quick on the walk,
+// slow again at the doors and the courtroom reveal.
+const PACE = [[0, 0], [.3, 80], [.5, 150], [.68, 176], [1, LAST]];
+const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function frameAt(p) {
+  for (let i = 1; i < PACE.length; i++) {
+    if (p <= PACE[i][0]) {
+      const [p0, f0] = PACE[i - 1], [p1, f1] = PACE[i];
+      return f0 + (f1 - f0) * ((p - p0) / (p1 - p0));
+    }
+  }
+  return LAST;
+}
+const url = (set, index) => ROOT + '/' + set + '/' + String(index + 1).padStart(4, '0') + '.webp';
+
+function Gate({ onAgree }) {
+  const gate = useRef(null);
+  const [no, setNo] = useState(false);
+  useEffect(() => {
+    const dialog = gate.current;
+    dialog.focus();
+    document.documentElement.style.overflow = 'hidden';
+    function trap(event) {
+      if (event.key !== 'Tab') return;
+      const controls = [...dialog.querySelectorAll('button,[tabindex="0"]')];
+      if (!controls.length) return;
+      const first = controls[0], last = controls.at(-1), active = document.activeElement;
+      if (!controls.includes(active) || (event.shiftKey ? active === first : active === last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    }
+    dialog.addEventListener('keydown', trap);
+    return () => {
+      dialog.removeEventListener('keydown', trap);
+      document.documentElement.style.overflow = '';
+    };
+  }, []);
+  return (
+    <div id="gate" ref={gate} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Disclaimer and user acknowledgement">
+      <div className="gbox">
+        <img className="glogo" src="/media/logo.png" alt="Lexora Advocates and Consultants" />
+        <h1>{DIS_TITLE}</h1>
+        <div className="gscroll" tabIndex={0}>
+          {DIS_BODY.map((r, i) => r[0] === 'h' ? <h3 key={i}>{r[1]}</h3> : <p key={i} className={r[0] === 'c' ? undefined : 'gn'}>{r[1]}</p>)}
+        </div>
+        <p className="gack">{DIS_ACK}</p>
+        {no ? <p className="gno" role="status">You have chosen not to proceed. Please close this window to exit the website.</p> : (
+          <div className="gbtn">
+            <button type="button" onClick={onAgree}>I AGREE</button>
+            <button type="button" className="alt" onClick={() => { setNo(true); gate.current.focus(); }}>I DISAGREE / EXIT</button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function HeroCopy() {
+  return <>
+    <span className={styles.kicker}>Lexora Advocates &amp; Consultants, Nagpur</span>
+    <h1 className={styles.title}>Committed to protecting your rights with precision and dedication.</h1>
+    <div className={styles.actions}>
+      <a className={styles.primary} href="/#contact">Speak with us</a>
+      <a className={styles.secondary} href="/cinematic/rooms/walkthrough/viewer.html">Explore the rooms</a>
+    </div>
+  </>;
+}
+
+function CourtCopy() {
+  return <>
+    <p className={styles.caption}>Litigation</p>
+    <h2 className={styles.title}>Prepared for the hearing long before it.</h2>
+    <ul>
+      <li>Civil, commercial and criminal litigation</li>
+      <li>Bombay High Court, Nagpur Bench, district courts and tribunals</li>
+      <li>Government, PSU and statutory advisory</li>
+    </ul>
+  </>;
+}
 
 export default function Walkthrough() {
-  const [decision, setDecision] = useState(null);
+  const [ok, setOk] = useState(false);
+  const [checked, setChecked] = useState(false);
+  const [reduced, setReduced] = useState(false);
   const [ready, setReady] = useState(false);
   const [progress, setProgress] = useState(0);
-  const accept = useRef(null);
   const section = useRef(null);
   const canvas = useRef(null);
-  const content = useRef(null);
+  const screen = useRef(null);
 
   useEffect(() => {
     let stored = null;
-    try { stored = sessionStorage.getItem(ACCEPTANCE); } catch {}
-    setDecision(stored === 'yes' || stored === 'no' ? stored : 'pending');
+    try { stored = sessionStorage.getItem(ACCEPT_KEY); } catch {}
+    setOk(stored === '1');
+    const preference = matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => setReduced(preference.matches);
+    sync();
+    preference.addEventListener('change', sync);
+    setChecked(true);
+    return () => preference.removeEventListener('change', sync);
   }, []);
 
-  useEffect(() => {
-    if (decision !== 'pending' && decision !== 'no') return;
-    const previous = document.activeElement;
-    const savedOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    accept.current?.focus();
-    return () => {
-      document.body.style.overflow = savedOverflow;
-      if (previous instanceof HTMLElement) previous.focus({ preventScroll: true });
-    };
-  }, [decision]);
-
-  function choose(value) {
-    try { sessionStorage.setItem(ACCEPTANCE, value); } catch {}
-    setDecision(value);
+  function agree() {
+    try { sessionStorage.setItem(ACCEPT_KEY, '1'); } catch {}
+    setOk(true);
   }
 
   useEffect(() => {
-    if (decision !== 'yes') return;
+    if (!ok || reduced) return;
     const track = section.current;
     const surface = canvas.current;
-    const overlay = content.current;
+    const stage = screen.current;
     const context = surface.getContext('2d', { alpha: false });
-    if (!context) {
-      setReady(true);
-      return;
-    }
+    if (!context) { setReady(true); return; }
 
     const narrow = matchMedia('(max-width: 767px)');
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const cache = new Map();
     const pending = new Map();
     const unavailable = new Set();
-    const stride = () => narrow.matches ? 2 : 1;
-    let displayed = -1;
-    let work = 0;
-    let target = 0;
-    let current = 0;
-    let disposed = false;
-    let loaded = 0;
-    let motionReady = false;
-    let lastSize = '';
+    const set = () => narrow.matches ? 'mobile' : 'desktop';
+    let displayed = -1, work = 0, target = 0, current = 0, disposed = false, loaded = 0, lastSize = '', started = false;
     setReady(false);
     setProgress(0);
-    track.dataset.reduced = String(reduced.matches);
 
     function draw(image) {
       const scale = Math.max(surface.width / image.naturalWidth, surface.height / image.naturalHeight);
-      const width = image.naturalWidth * scale;
-      const height = image.naturalHeight * scale;
+      const width = image.naturalWidth * scale, height = image.naturalHeight * scale;
       context.drawImage(image, (surface.width - width) / 2, (surface.height - height) / 2, width, height);
     }
-
-    function schedule() {
-      if (!disposed && !work) work = requestAnimationFrame(tick);
-    }
+    const schedule = () => { if (!disposed && !work) work = requestAnimationFrame(tick); };
 
     function request(index) {
-      if (cache.has(index) || pending.has(index) || unavailable.has(index) || pending.size >= 4) return;
+      if (index < 0 || index > LAST || cache.has(index) || pending.has(index) || unavailable.has(index) || pending.size >= 6) return;
       const image = new Image();
       pending.set(index, image);
       image.decoding = 'async';
-      image.src = index === -1 ? POSTER : index === -2 ? LITIGATION :
-        ROOT + '/' + (narrow.matches ? 'mobile' : 'desktop') + '/' + String(index + 1).padStart(4, '0') + '.jpg';
+      image.src = url(set(), index);
       image.decode().then(() => {
         if (disposed || pending.get(index) !== image) return;
         cache.set(index, image);
-        if (index < 0 || index < 6) setProgress(Math.min(100, Math.round(++loaded / 4 * 100)));
-        if (index === 0 || (index === -1 && reduced.matches)) {
-          motionReady = true;
-          setReady(true);
+        if (index < 8) {
+          setProgress(Math.min(100, Math.round(++loaded / 8 * 100)));
+          if (loaded >= 8 && !started) { started = true; setReady(true); }
         }
+        if (index === 0 && displayed < 0) { draw(image); displayed = 0; }
       }).catch(() => {
         if (disposed || pending.get(index) !== image) return;
         unavailable.add(index);
-        if (index === 0 || index === -1) setReady(true);
+        if (index === 0) setReady(true);
       }).finally(() => {
         if (pending.get(index) === image) pending.delete(index);
         schedule();
@@ -108,130 +164,116 @@ export default function Walkthrough() {
     }
 
     function measure() {
-      const pixelRatio = Math.min(devicePixelRatio || 1, narrow.matches ? 1.15 : 1.5);
-      const width = Math.round(surface.clientWidth * pixelRatio);
-      const height = Math.round(surface.clientHeight * pixelRatio);
+      const ratio = Math.min(devicePixelRatio || 1, narrow.matches ? 1.15 : 1.5);
+      const width = Math.round(surface.clientWidth * ratio), height = Math.round(surface.clientHeight * ratio);
       const size = width + 'x' + height;
       if (lastSize !== size) {
-        surface.width = width;
-        surface.height = height;
-        lastSize = size;
+        surface.width = width; surface.height = height; lastSize = size;
         if (cache.has(displayed)) draw(cache.get(displayed));
       }
       const distance = Math.max(1, track.offsetHeight - innerHeight);
-      target = reduced.matches ? 1 : Math.max(0, Math.min(1, -track.getBoundingClientRect().top / distance));
+      target = Math.max(0, Math.min(1, -track.getBoundingClientRect().top / distance));
       schedule();
     }
 
     function tick() {
       work = 0;
       const delta = target - current;
-      current = Math.abs(delta) < .001 || reduced.matches ? target : current + delta * .21;
-      const interval = stride();
-      const wanted = reduced.matches ? -2 : Math.min(LAST, Math.round(current * LAST / interval) * interval);
-      const reveal = Math.max(0, Math.min(1, (current - LITIGATION_START) / .1));
-      overlay.style.setProperty('--reveal', String(reveal * reveal * (3 - 2 * reveal)));
-      overlay.style.setProperty('--drift', reduced.matches ? '0px' : (16 * (1 - reveal)) + 'px');
-      overlay.setAttribute('aria-hidden', String(reveal < .1));
-      if (reduced.matches) {
-        request(-2);
-        if (cache.has(-2) && displayed !== -2) {
-          draw(cache.get(-2));
-          displayed = -2;
-          setReady(true);
-        }
-        return;
-      }
+      current = Math.abs(delta) < .0004 ? target : current + delta * .16;
+      const frame = frameAt(current);
+      const wanted = Math.min(LAST, Math.max(0, Math.round(frame)));
+
+      // Layers tied to scroll: hero copy out, light spill at the doors, court copy in, slow camera push.
+      const hero = 1 - smooth(.1, .24, current);
+      const court = smooth(.8, .92, current);
+      const glow = Math.max(0, 1 - Math.abs(frame - 160) / 20);
+      stage.style.setProperty('--hero', hero.toFixed(3));
+      stage.style.setProperty('--court', court.toFixed(3));
+      stage.style.setProperty('--glow', (glow * glow * (3 - 2 * glow)).toFixed(3));
+      stage.style.setProperty('--push', (1 + .045 * current).toFixed(4));
+      stage.style.setProperty('--lift', (-46 * smooth(0, .3, current)).toFixed(1) + 'px');
+      stage.style.setProperty('--court-drift', (22 * (1 - court)).toFixed(1) + 'px');
+      stage.dataset.hero = hero > .08 ? 'on' : 'off';
+      stage.dataset.court = court > .1 ? 'on' : 'off';
+
       const direction = target < current ? -1 : 1;
-      for (const index of [wanted, wanted + direction * interval, wanted - direction * interval, wanted + 2 * direction * interval]) {
-        if (index >= 0 && index <= LAST) request(index);
+      for (let step = 0; step <= 10; step++) {
+        request(wanted + direction * step);
+        if (step < 4) request(wanted - direction * step);
       }
-      if (!motionReady) request(0);
-      const closest = [...cache.keys()].filter(key => key >= 0)
-        .sort((a, b) => Math.abs(a - wanted) - Math.abs(b - wanted))[0];
-      const best = closest ?? -1;
-      if (cache.has(best) && best !== displayed) {
-        draw(cache.get(best));
-        displayed = best;
+      if (!started) request(0);
+      let best = -1, gap = 1e9;
+      for (const key of cache.keys()) { const d = Math.abs(key - wanted); if (d < gap) { gap = d; best = key; } }
+      if (best >= 0 && best !== displayed && cache.has(best)) { draw(cache.get(best)); displayed = best; }
+      if (cache.size > 70) {
+        for (const key of [...cache.keys()].sort((a, b) => Math.abs(b - wanted) - Math.abs(a - wanted))) {
+          if (cache.size <= 56) break;
+          if (key > 0 && key !== displayed) cache.delete(key);
+        }
       }
-      for (const index of cache.keys()) {
-        if (cache.size <= 14) break;
-        if (index > 0 && index !== displayed && Math.abs(index - wanted) > 12) cache.delete(index);
-      }
-      if (Math.abs(delta) > .001) schedule();
+      if (Math.abs(delta) > .0004) schedule();
     }
 
-    function preferences() {
-      track.dataset.reduced = String(reduced.matches);
-      displayed = -1;
-      cache.clear();
-      unavailable.clear();
+    function switchSet() {
+      displayed = -1; cache.clear(); unavailable.clear(); loaded = 0; started = false;
       for (const image of pending.values()) image.removeAttribute('src');
       pending.clear();
-      request(reduced.matches ? -2 : -1);
+      request(0);
       measure();
     }
 
-    request(reduced.matches ? -2 : -1);
+    request(0);
     measure();
     window.addEventListener('scroll', measure, { passive: true });
     window.addEventListener('resize', measure);
-    narrow.addEventListener('change', preferences);
-    reduced.addEventListener('change', preferences);
+    narrow.addEventListener('change', switchSet);
     return () => {
       disposed = true;
       cancelAnimationFrame(work);
       for (const image of pending.values()) image.removeAttribute('src');
       window.removeEventListener('scroll', measure);
       window.removeEventListener('resize', measure);
-      narrow.removeEventListener('change', preferences);
-      reduced.removeEventListener('change', preferences);
+      narrow.removeEventListener('change', switchSet);
     };
-  }, [decision]);
+  }, [ok, reduced]);
 
-  const allowed = decision === 'yes';
-  return <main className={styles.page}>
-    {allowed ? (
-      <section ref={section} className={styles.timeline} aria-label="Lexora cinematic walkthrough">
-        <div className={styles.screen}>
-          <canvas ref={canvas} className={styles.film} aria-hidden="true" />
-          <header className={styles.header}>
-            <a href="/" aria-label="Lexora home"><img src="/media/logo.png" alt="Lexora Advocates & Consultants" /></a>
-            <a className={styles.viewer} href="/cinematic/rooms/walkthrough/viewer.html">Explore the rooms</a>
-          </header>
-          <article ref={content} className={styles.copy}>
-            <p className={styles.caption}>Litigation</p>
-            <h1>Prepared for the hearing long before it.</h1>
-            <ul>
-              <li>Civil, commercial and criminal litigation</li>
-              <li>Bombay High Court, Nagpur Bench, district courts and tribunals</li>
-              <li>Government, PSU and statutory advisory</li>
-            </ul>
-          </article>
-          <div className={styles.loading} data-ready={ready} aria-hidden={ready}>
-            <img src="/media/logo.png" alt="Lexora Advocates & Consultants" />
-            <progress aria-label="Loading walkthrough" max="100" value={progress} />
-          </div>
-        </div>
-      </section>
-    ) : <section className={styles.gate} aria-label="Website disclaimer">
-      <div className={styles.gateBody}>
-        <img src="/media/logo.png" alt="Lexora Advocates & Consultants" />
-        {decision === 'no' ? <>
-          <h1>Walkthrough closed</h1>
-          <div className={styles.actions}>
-            <button ref={accept} onClick={() => choose('pending')}>Review disclaimer</button>
-          </div>
-        </> : decision === 'pending' ? <>
-          <p className={styles.caption}>PLACEHOLDER · Firm approval required before launch</p>
-          <h1>Website disclaimer</h1>
-          <p>This website is provided for general information. Access is at your own request and does not constitute solicitation, legal advice, or an advocate-client relationship.</p>
-          <div className={styles.actions}>
-            <button ref={accept} onClick={() => choose('yes')}>I Accept &amp; Proceed</button>
-            <button onClick={() => choose('no')}>I Do Not Accept</button>
-          </div>
-        </> : null}
-      </div>
-    </section>}
-  </main>;
+  return (
+    <div className="cine">
+      <link rel="stylesheet" href="/cinematic/cinematic.css" />
+      <link rel="preload" as="image" href={url('desktop', 0)} media="(min-width: 768px)" />
+      <link rel="preload" as="image" href={url('mobile', 0)} media="(max-width: 767px)" />
+      {checked && !ok && <Gate onAgree={agree} />}
+      <main className={styles.page} inert={!ok}>
+        {ok && reduced ? (
+          <>
+            <section className={styles.still} aria-label="Lexora introduction">
+              <img src={url('desktop', 0)} alt="" />
+              <div className={styles.stillCopy}><HeroCopy /></div>
+            </section>
+            <section className={styles.still} aria-label="Litigation">
+              <img src={url('desktop', LAST)} alt="" />
+              <div className={styles.stillCopy}><CourtCopy /></div>
+            </section>
+          </>
+        ) : (
+          <section ref={section} className={styles.timeline} aria-label="Lexora cinematic walkthrough">
+            <div ref={screen} className={styles.screen} data-hero="on" data-court="off">
+              <canvas ref={canvas} className={styles.film} aria-hidden="true" />
+              <div className={styles.glow} aria-hidden="true" />
+              <header className={styles.header}>
+                <a href="/" aria-label="Lexora home"><img src="/media/logo.png" alt="Lexora Advocates & Consultants" /></a>
+                <a className={styles.pill} href="/#contact">Speak with us</a>
+              </header>
+              <article className={styles.hero}><HeroCopy /></article>
+              <article className={styles.court}><CourtCopy /></article>
+              <div className={styles.loading} data-ready={ready} aria-hidden={ready}>
+                <img src="/media/logo.png" alt="Lexora Advocates & Consultants" />
+                <span className={styles.bar}><i style={{ transform: 'scaleX(' + progress / 100 + ')' }} /></span>
+              </div>
+            </div>
+          </section>
+        )}
+      </main>
+    </div>
+  );
 }
