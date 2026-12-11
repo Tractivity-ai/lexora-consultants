@@ -146,12 +146,16 @@ export default function Walkthrough() {
     let warm = false, zoom = 1, fx = .5, fy = .5, drawnKey = '', lastTick = 0;
     function paint(image, alpha) {
       const iw = image.width || image.naturalWidth, ih = image.height || image.naturalHeight;
-      const sa = surface.width / surface.height, ia = iw / ih;
-      let cw = sa > ia ? iw : ih * sa, ch = sa > ia ? iw / sa : ih;
+      const sa = surface.width / surface.height;
+      // Cover fit, but never crop more than 7% of the height, so heads and the courtroom ceiling stay in frame on wide screens.
+      let ch = Math.min(ih, Math.max(iw / sa, .93 * ih)), cw = ch * sa;
+      let dx = 0, dw = surface.width;
+      if (cw > iw) { dw = surface.width * iw / cw; dx = (surface.width - dw) / 2; cw = iw; }
       cw /= zoom; ch /= zoom;
       const x = Math.max(0, Math.min(iw - cw, fx * iw - cw / 2)), y = Math.max(0, Math.min(ih - ch, fy * ih - ch / 2));
+      if (alpha >= 1) { context.fillStyle = '#080706'; context.fillRect(0, 0, surface.width, surface.height); }
       context.globalAlpha = alpha;
-      context.drawImage(image, x, y, cw, ch, 0, 0, surface.width, surface.height);
+      context.drawImage(image, x, y, cw, ch, dx, 0, dw, surface.height);
       context.globalAlpha = 1;
     }
     function draw(image, next, mix) { paint(image, 1); if (next && mix > .02) paint(next, mix); }
@@ -222,9 +226,9 @@ export default function Walkthrough() {
       const open = smooth(0, .17, current);
       // Rest: wide room. On scroll the camera closes in on her, then eases back out as she starts walking.
       const push = smooth(0, .05, current) * (1 - smooth(.08, .17, current));
-      zoom = 1 + .2 * push;
-      fx = .5 - .01 * push;
-      fy = .5 - .04 * push;
+      zoom = 1 + .06 * push;
+      fx = .5;
+      fy = .4;
 
       // Layers tied to scroll: hero copy out, light spill at the doors, court copy in, slow camera push.
       const hero = 1 - smooth(.2, .3, current);
