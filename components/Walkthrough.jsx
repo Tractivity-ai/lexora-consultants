@@ -4,12 +4,12 @@ import { useEffect, useRef, useState } from 'react';
 import styles from './Walkthrough.module.css';
 import { DIS_TITLE, DIS_BODY, DIS_ACK } from './disclaimerText';
 
-const ROOT = '/cinematic/film';
-const LAST = 240;
+const ROOT = '/cinematic/film2';
+const LAST = 287;
 const ACCEPT_KEY = 'lx_ok';
 // Scroll progress to film frame. Slow on the step down, quick on the walk,
 // slow again at the doors and the courtroom reveal.
-const PACE = [[0, 0], [.3, 80], [.5, 150], [.68, 176], [1, LAST]];
+const PACE = [[0, 0], [.28, 66], [.6, 168], [.68, 186], [1, LAST]];
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 function frameAt(p) {
   for (let i = 1; i < PACE.length; i++) {
@@ -77,6 +77,13 @@ function HeroCopy() {
       <a className={styles.primary} href="/#contact">Speak with us</a>
       <a className={styles.secondary} href="/cinematic/rooms/walkthrough/viewer.html">Explore the rooms</a>
     </div>
+  </>;
+}
+
+function MidCopy() {
+  return <>
+    <p className={styles.caption + ' ' + styles.mw} style={{ '--i': 0 }}>Counsel in every room</p>
+    <h2 className={styles.title}><Words text="From the first hearing to the final order." cls={styles.mw} from={1} /></h2>
   </>;
 }
 
@@ -196,22 +203,27 @@ export default function Walkthrough() {
       const wanted = Math.min(LAST, Math.max(0, Math.round(frame)));
       // Opening close-up: starts tight on the envelope and the statue's feet, then pulls back to the full room.
       const open = smooth(0, .17, current);
-      zoom = 1 + .85 * (1 - open);
-      fx = .44 + .06 * open;
-      fy = .8 - .3 * open;
+      // Rest: wide room. On scroll the camera closes in on her, then eases back out as she starts walking.
+      const push = smooth(0, .09, current) * (1 - smooth(.16, .3, current));
+      zoom = 1 + .5 * push;
+      fx = .5 - .02 * push;
+      fy = .5 - .1 * push;
 
       // Layers tied to scroll: hero copy out, light spill at the doors, court copy in, slow camera push.
-      const hero = 1 - smooth(.1, .24, current);
-      const court = smooth(.8, .92, current);
-      const glow = Math.max(0, 1 - Math.abs(frame - 160) / 20);
+      const hero = 1 - smooth(.2, .3, current);
+      const mid = smooth(.25, .36, current) * (1 - smooth(.52, .62, current));
+      const court = smooth(.6, .72, current);
+      const glow = Math.max(0, 1 - Math.abs(frame - 168) / 22);
       stage.style.setProperty('--hero', hero.toFixed(3));
       stage.style.setProperty('--court', court.toFixed(3));
+      stage.style.setProperty('--mid', mid.toFixed(3));
       stage.style.setProperty('--glow', (glow * glow * (3 - 2 * glow)).toFixed(3));
       stage.style.setProperty('--push', (1 + .045 * current).toFixed(4));
-      stage.style.setProperty('--lift', (-46 * smooth(0, .3, current)).toFixed(1) + 'px');
+      stage.style.setProperty('--lift', (-30 * smooth(.2, .3, current)).toFixed(1) + 'px');
       stage.style.setProperty('--court-drift', (22 * (1 - court)).toFixed(1) + 'px');
       stage.dataset.hero = hero > .08 ? 'on' : 'off';
       stage.dataset.court = court > .1 ? 'on' : 'off';
+      stage.dataset.mid = mid > .05 ? 'on' : 'off';
 
       const direction = target < current ? -1 : 1;
       for (let step = 0; step <= 14; step++) {
@@ -281,7 +293,7 @@ export default function Walkthrough() {
           </>
         ) : (
           <section ref={section} className={styles.timeline} aria-label="Lexora cinematic walkthrough">
-            <div ref={screen} className={styles.screen} data-hero="on" data-court="off">
+            <div ref={screen} className={styles.screen} data-hero="on" data-court="off" data-mid="off">
               <canvas ref={canvas} className={styles.film} aria-hidden="true" />
               <div className={styles.glow} aria-hidden="true" />
               <header className={styles.header}>
@@ -289,6 +301,7 @@ export default function Walkthrough() {
                 <a className={styles.pill} href="/#contact">Speak with us</a>
               </header>
               <article className={styles.hero}><HeroCopy /></article>
+              <article className={styles.mid}><MidCopy /></article>
               <article className={styles.court}><CourtCopy /></article>
               <div className={styles.loading} data-ready={ready} aria-hidden={ready}>
                 <img src="/media/logo.png" alt="Lexora Advocates & Consultants" />
