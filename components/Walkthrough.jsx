@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import styles from './Walkthrough.module.css';
 import { DIS_TITLE, DIS_BODY, DIS_ACK } from './disclaimerText';
 
-const ROOT = '/cinematic/film2';
+const ROOT = '/cinematic/film3';
 const LAST = 287;
 const ACCEPT_KEY = 'lx_ok';
 // Scroll progress to film frame. Slow on the step down, quick on the walk,
@@ -143,7 +143,7 @@ export default function Walkthrough() {
     setReady(false);
     setProgress(0);
 
-    let zoom = 1, fx = .5, fy = .5, drawnKey = '';
+    let zoom = 1, fx = .5, fy = .5, drawnKey = '', lastTick = 0;
     function paint(image, alpha) {
       const iw = image.naturalWidth, ih = image.naturalHeight;
       const sa = surface.width / surface.height, ia = iw / ih;
@@ -151,7 +151,6 @@ export default function Walkthrough() {
       cw /= zoom; ch /= zoom;
       const x = Math.max(0, Math.min(iw - cw, fx * iw - cw / 2)), y = Math.max(0, Math.min(ih - ch, fy * ih - ch / 2));
       context.globalAlpha = alpha;
-      context.imageSmoothingQuality = 'high';
       context.drawImage(image, x, y, cw, ch, 0, 0, surface.width, surface.height);
       context.globalAlpha = 1;
     }
@@ -159,7 +158,7 @@ export default function Walkthrough() {
     const schedule = () => { if (!disposed && !work) work = requestAnimationFrame(tick); };
 
     function request(index) {
-      if (index < 0 || index > LAST || cache.has(index) || pending.has(index) || unavailable.has(index) || pending.size >= 8) return;
+      if (index < 0 || index > LAST || cache.has(index) || pending.has(index) || unavailable.has(index) || pending.size >= 10) return;
       const image = new Image();
       pending.set(index, image);
       image.decoding = 'async';
@@ -183,7 +182,7 @@ export default function Walkthrough() {
     }
 
     function measure() {
-      const ratio = Math.min(devicePixelRatio || 1, narrow.matches ? 1.15 : 1.5);
+      const ratio = Math.min(devicePixelRatio || 1, narrow.matches ? 2 : 1.5);
       const width = Math.round(surface.clientWidth * ratio), height = Math.round(surface.clientHeight * ratio);
       const size = width + 'x' + height;
       if (lastSize !== size) {
@@ -197,17 +196,18 @@ export default function Walkthrough() {
 
     function tick() {
       work = 0;
+      const now = performance.now(), dt = Math.min(.05, (now - (lastTick || now - 16)) / 1000); lastTick = now;
       const delta = target - current;
-      current = Math.abs(delta) < .0004 ? target : current + delta * .12;
+      current = Math.abs(delta) < .0003 ? target : current + delta * (1 - Math.exp(-dt * 10));
       const frame = frameAt(current);
       const wanted = Math.min(LAST, Math.max(0, Math.round(frame)));
       // Opening close-up: starts tight on the envelope and the statue's feet, then pulls back to the full room.
       const open = smooth(0, .17, current);
       // Rest: wide room. On scroll the camera closes in on her, then eases back out as she starts walking.
       const push = smooth(0, .09, current) * (1 - smooth(.16, .3, current));
-      zoom = 1 + .5 * push;
+      zoom = 1 + .38 * push;
       fx = .5 - .02 * push;
-      fy = .5 - .1 * push;
+      fy = .5 - .24 * push;
 
       // Layers tied to scroll: hero copy out, light spill at the doors, court copy in, slow camera push.
       const hero = 1 - smooth(.2, .3, current);
@@ -226,14 +226,14 @@ export default function Walkthrough() {
       stage.dataset.mid = mid > .05 ? 'on' : 'off';
 
       const direction = target < current ? -1 : 1;
-      for (let step = 0; step <= 14; step++) {
+      for (let step = 0; step <= 20; step++) {
         request(wanted + direction * step);
         if (step < 4) request(wanted - direction * step);
       }
       if (!started) request(0);
       const fa = Math.min(LAST, Math.floor(frame)), fb = Math.min(LAST, fa + 1), mix = Math.round((frame - fa) * 12) / 12;
       let first = cache.get(fa), second = cache.get(fb), key;
-      if (first && second && fa !== fb) { key = fa + ':' + mix + ':' + zoom.toFixed(3); displayed = fa; }
+      if (false) { key = ''; }
       else {
         let best = -1, gap = 1e9;
         for (const k of cache.keys()) { const d = Math.abs(k - wanted); if (d < gap) { gap = d; best = k; } }
@@ -241,13 +241,13 @@ export default function Walkthrough() {
         key = best + '::' + zoom.toFixed(3); if (best >= 0) displayed = best;
       }
       if (first && key !== drawnKey) { draw(first, second, mix); drawnKey = key; }
-      if (cache.size > 70) {
+      if (cache.size > (narrow.matches ? 60 : 80)) {
         for (const key of [...cache.keys()].sort((a, b) => Math.abs(b - wanted) - Math.abs(a - wanted))) {
-          if (cache.size <= 56) break;
+          if (cache.size <= (narrow.matches ? 48 : 64)) break;
           if (key > 0 && key !== displayed) cache.delete(key);
         }
       }
-      if (Math.abs(delta) > .0004) schedule();
+      if (Math.abs(delta) > .0003) schedule(); else lastTick = 0;
     }
 
     function switchSet() {
