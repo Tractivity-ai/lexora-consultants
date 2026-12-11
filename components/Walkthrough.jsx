@@ -65,10 +65,14 @@ function Gate({ onAgree }) {
   );
 }
 
+function Words({ text, cls, from = 0 }) {
+  return text.split(' ').map((w, i) => <span key={i} className={cls} style={{ '--i': from + i }}>{w}{' '}</span>);
+}
+
 function HeroCopy() {
   return <>
     <span className={styles.kicker}>Lexora Advocates &amp; Consultants, Nagpur</span>
-    <h1 className={styles.title}>Committed to protecting your rights with precision and dedication.</h1>
+    <h1 className={styles.title}><Words text="Committed to protecting your rights with precision and dedication." cls={styles.w} /></h1>
     <div className={styles.actions}>
       <a className={styles.primary} href="/#contact">Speak with us</a>
       <a className={styles.secondary} href="/cinematic/rooms/walkthrough/viewer.html">Explore the rooms</a>
@@ -78,12 +82,12 @@ function HeroCopy() {
 
 function CourtCopy() {
   return <>
-    <p className={styles.caption}>Litigation</p>
-    <h2 className={styles.title}>Prepared for the hearing long before it.</h2>
+    <p className={styles.caption + ' ' + styles.cw} style={{ '--i': 0 }}>Litigation</p>
+    <h2 className={styles.title}><Words text="Prepared for the hearing long before it." cls={styles.cw} from={1} /></h2>
     <ul>
-      <li>Civil, commercial and criminal litigation</li>
-      <li>Bombay High Court, Nagpur Bench, district courts and tribunals</li>
-      <li>Government, PSU and statutory advisory</li>
+      <li className={styles.cw} style={{ '--i': 8 }}>Civil, commercial and criminal litigation</li>
+      <li className={styles.cw} style={{ '--i': 9 }}>Bombay High Court, Nagpur Bench, district courts and tribunals</li>
+      <li className={styles.cw} style={{ '--i': 10 }}>Government, PSU and statutory advisory</li>
     </ul>
   </>;
 }
@@ -132,15 +136,23 @@ export default function Walkthrough() {
     setReady(false);
     setProgress(0);
 
-    function draw(image) {
-      const scale = Math.max(surface.width / image.naturalWidth, surface.height / image.naturalHeight);
-      const width = image.naturalWidth * scale, height = image.naturalHeight * scale;
-      context.drawImage(image, (surface.width - width) / 2, (surface.height - height) / 2, width, height);
+    let zoom = 1, fx = .5, fy = .5, drawnKey = '';
+    function paint(image, alpha) {
+      const iw = image.naturalWidth, ih = image.naturalHeight;
+      const sa = surface.width / surface.height, ia = iw / ih;
+      let cw = sa > ia ? iw : ih * sa, ch = sa > ia ? iw / sa : ih;
+      cw /= zoom; ch /= zoom;
+      const x = Math.max(0, Math.min(iw - cw, fx * iw - cw / 2)), y = Math.max(0, Math.min(ih - ch, fy * ih - ch / 2));
+      context.globalAlpha = alpha;
+      context.imageSmoothingQuality = 'high';
+      context.drawImage(image, x, y, cw, ch, 0, 0, surface.width, surface.height);
+      context.globalAlpha = 1;
     }
+    function draw(image, next, mix) { paint(image, 1); if (next && mix > .02) paint(next, mix); }
     const schedule = () => { if (!disposed && !work) work = requestAnimationFrame(tick); };
 
     function request(index) {
-      if (index < 0 || index > LAST || cache.has(index) || pending.has(index) || unavailable.has(index) || pending.size >= 6) return;
+      if (index < 0 || index > LAST || cache.has(index) || pending.has(index) || unavailable.has(index) || pending.size >= 8) return;
       const image = new Image();
       pending.set(index, image);
       image.decoding = 'async';
@@ -169,7 +181,7 @@ export default function Walkthrough() {
       const size = width + 'x' + height;
       if (lastSize !== size) {
         surface.width = width; surface.height = height; lastSize = size;
-        if (cache.has(displayed)) draw(cache.get(displayed));
+        drawnKey = '';
       }
       const distance = Math.max(1, track.offsetHeight - innerHeight);
       target = Math.max(0, Math.min(1, -track.getBoundingClientRect().top / distance));
@@ -179,9 +191,14 @@ export default function Walkthrough() {
     function tick() {
       work = 0;
       const delta = target - current;
-      current = Math.abs(delta) < .0004 ? target : current + delta * .16;
+      current = Math.abs(delta) < .0004 ? target : current + delta * .12;
       const frame = frameAt(current);
       const wanted = Math.min(LAST, Math.max(0, Math.round(frame)));
+      // Opening close-up: starts tight on the envelope and the statue's feet, then pulls back to the full room.
+      const open = smooth(0, .17, current);
+      zoom = 1 + .85 * (1 - open);
+      fx = .44 + .06 * open;
+      fy = .8 - .3 * open;
 
       // Layers tied to scroll: hero copy out, light spill at the doors, court copy in, slow camera push.
       const hero = 1 - smooth(.1, .24, current);
@@ -197,14 +214,21 @@ export default function Walkthrough() {
       stage.dataset.court = court > .1 ? 'on' : 'off';
 
       const direction = target < current ? -1 : 1;
-      for (let step = 0; step <= 10; step++) {
+      for (let step = 0; step <= 14; step++) {
         request(wanted + direction * step);
         if (step < 4) request(wanted - direction * step);
       }
       if (!started) request(0);
-      let best = -1, gap = 1e9;
-      for (const key of cache.keys()) { const d = Math.abs(key - wanted); if (d < gap) { gap = d; best = key; } }
-      if (best >= 0 && best !== displayed && cache.has(best)) { draw(cache.get(best)); displayed = best; }
+      const fa = Math.min(LAST, Math.floor(frame)), fb = Math.min(LAST, fa + 1), mix = Math.round((frame - fa) * 12) / 12;
+      let first = cache.get(fa), second = cache.get(fb), key;
+      if (first && second && fa !== fb) { key = fa + ':' + mix + ':' + zoom.toFixed(3); displayed = fa; }
+      else {
+        let best = -1, gap = 1e9;
+        for (const k of cache.keys()) { const d = Math.abs(k - wanted); if (d < gap) { gap = d; best = k; } }
+        first = best >= 0 ? cache.get(best) : null; second = null;
+        key = best + '::' + zoom.toFixed(3); if (best >= 0) displayed = best;
+      }
+      if (first && key !== drawnKey) { draw(first, second, mix); drawnKey = key; }
       if (cache.size > 70) {
         for (const key of [...cache.keys()].sort((a, b) => Math.abs(b - wanted) - Math.abs(a - wanted))) {
           if (cache.size <= 56) break;
