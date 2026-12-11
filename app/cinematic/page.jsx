@@ -1,10 +1,10 @@
-import Cinematic from '../../components/Cinematic';
+import Walkthrough from '../../components/Walkthrough';
 
 export const metadata = {
-  title: 'Lexora cinematic scroll preview',
+  title: 'Litigation | Lexora Advocates & Consultants',
   robots: { index: false, follow: false },
 };
 
 export default function Page() {
-  return <Cinematic />;
+  return <Walkthrough />;
 }

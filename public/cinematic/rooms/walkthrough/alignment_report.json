@@ -1,0 +1,794 @@
+{
+  "method": "Analytical projection of calibrated anchor points on visible geometry",
+  "assumptions": {
+    "back_wall_m": 12.9,
+    "room_width_m": 9.04,
+    "roof_m": 3.96,
+    "hero_camera_height_m": 1.68,
+    "depth": "Inferred from floor-plane and fitted front silhouettes. The source plate supplies no measured depths."
+  },
+  "measured": 65,
+  "max_pixel_error": 0.0,
+  "landmarks": [
+    {
+      "landmark": "Judge dais upper left",
+      "target": [
+        340,
+        350
+      ],
+      "projected": [
+        340.0,
+        350.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Judge dais lower right",
+      "target": [
+        969,
+        482
+      ],
+      "projected": [
+        969.0,
+        482.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Bench reading lip upper left",
+      "target": [
+        335,
+        347
+      ],
+      "projected": [
+        335.0,
+        347.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Bench reading lip lower right",
+      "target": [
+        972,
+        361
+      ],
+      "projected": [
+        972.0,
+        361.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Canopy shadow panel upper left",
+      "target": [
+        438,
+        150
+      ],
+      "projected": [
+        438.0,
+        150.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Canopy shadow panel lower right",
+      "target": [
+        905,
+        347
+      ],
+      "projected": [
+        905.0,
+        347.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Canopy header upper left",
+      "target": [
+        418,
+        132
+      ],
+      "projected": [
+        418.0,
+        132.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Canopy header lower right",
+      "target": [
+        923,
+        152
+      ],
+      "projected": [
+        923.0,
+        152.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Canopy molding upper left",
+      "target": [
+        437,
+        152
+      ],
+      "projected": [
+        437.0,
+        152.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Canopy molding lower right",
+      "target": [
+        907,
+        178
+      ],
+      "projected": [
+        907.0,
+        178.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Canopy column cap",
+      "target": [
+        451,
+        164
+      ],
+      "projected": [
+        451.0,
+        164.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Canopy column cap",
+      "target": [
+        890,
+        164
+      ],
+      "projected": [
+        890.0,
+        164.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Judge leather back upper left",
+      "target": [
+        644,
+        280
+      ],
+      "projected": [
+        644.0,
+        280.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Judge leather back lower right",
+      "target": [
+        723,
+        339
+      ],
+      "projected": [
+        723.0,
+        339.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Bench front panel left upper left",
+      "target": [
+        375,
+        369
+      ],
+      "projected": [
+        375.0,
+        369.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Bench front panel left lower right",
+      "target": [
+        561,
+        481
+      ],
+      "projected": [
+        561.0,
+        481.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Bench front panel center upper left",
+      "target": [
+        570,
+        369
+      ],
+      "projected": [
+        570.0,
+        369.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Bench front panel center lower right",
+      "target": [
+        803,
+        483
+      ],
+      "projected": [
+        803.0,
+        483.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Bench front panel right upper left",
+      "target": [
+        814,
+        369
+      ],
+      "projected": [
+        814.0,
+        369.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Bench front panel right lower right",
+      "target": [
+        940,
+        481
+      ],
+      "projected": [
+        940.0,
+        481.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Clerk desk left upper left",
+      "target": [
+        424,
+        444
+      ],
+      "projected": [
+        424.0,
+        444.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Clerk desk left lower right",
+      "target": [
+        576,
+        485
+      ],
+      "projected": [
+        576.0,
+        485.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Clerk desk right upper left",
+      "target": [
+        793,
+        444
+      ],
+      "projected": [
+        793.0,
+        444.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Clerk desk right lower right",
+      "target": [
+        966,
+        485
+      ],
+      "projected": [
+        966.0,
+        485.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Left clerk leather back upper left",
+      "target": [
+        475,
+        414
+      ],
+      "projected": [
+        475.0,
+        414.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Left clerk leather back lower right",
+      "target": [
+        525,
+        443
+      ],
+      "projected": [
+        525.0,
+        443.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Right clerk desk prop upper left",
+      "target": [
+        838,
+        418
+      ],
+      "projected": [
+        838.0,
+        418.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Right clerk desk prop lower right",
+      "target": [
+        880,
+        441
+      ],
+      "projected": [
+        880.0,
+        441.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Lectern upper left",
+      "target": [
+        214,
+        435
+      ],
+      "projected": [
+        214.0,
+        435.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Lectern lower right",
+      "target": [
+        385,
+        486
+      ],
+      "projected": [
+        385.0,
+        486.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Lectern top upper left",
+      "target": [
+        211,
+        438
+      ],
+      "projected": [
+        211.0,
+        438.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Lectern top lower right",
+      "target": [
+        387,
+        452
+      ],
+      "projected": [
+        387.0,
+        452.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Lectern books upper left",
+      "target": [
+        279,
+        417
+      ],
+      "projected": [
+        279.0,
+        417.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Lectern books lower right",
+      "target": [
+        353,
+        438
+      ],
+      "projected": [
+        353.0,
+        438.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Witness stand upper left",
+      "target": [
+        1097,
+        424
+      ],
+      "projected": [
+        1097.0,
+        424.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Witness stand lower right",
+      "target": [
+        1241,
+        485
+      ],
+      "projected": [
+        1241.0,
+        485.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Witness seat upper left",
+      "target": [
+        1171,
+        403
+      ],
+      "projected": [
+        1171.0,
+        403.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Witness seat lower right",
+      "target": [
+        1226,
+        428
+      ],
+      "projected": [
+        1226.0,
+        428.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Bench lamp left crown",
+      "target": [
+        529,
+        300
+      ],
+      "projected": [
+        529.0,
+        300.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Bench lamp right crown",
+      "target": [
+        815,
+        300
+      ],
+      "projected": [
+        815.0,
+        300.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Clerk lamp left crown",
+      "target": [
+        531,
+        397
+      ],
+      "projected": [
+        531.0,
+        397.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Clerk lamp right crown",
+      "target": [
+        901,
+        398
+      ],
+      "projected": [
+        901.0,
+        398.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Lectern lamp crown",
+      "target": [
+        284,
+        375
+      ],
+      "projected": [
+        284.0,
+        375.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Door frame upper left",
+      "target": [
+        958,
+        310
+      ],
+      "projected": [
+        958.0,
+        310.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Door frame lower right",
+      "target": [
+        1119,
+        489
+      ],
+      "projected": [
+        1119.0,
+        489.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Door leaf left upper left",
+      "target": [
+        981,
+        331
+      ],
+      "projected": [
+        981.0,
+        331.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Door leaf left lower right",
+      "target": [
+        1039,
+        486
+      ],
+      "projected": [
+        1039.0,
+        486.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Door leaf right upper left",
+      "target": [
+        1040,
+        331
+      ],
+      "projected": [
+        1040.0,
+        331.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Door leaf right lower right",
+      "target": [
+        1100,
+        486
+      ],
+      "projected": [
+        1100.0,
+        486.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Door pull left upper left",
+      "target": [
+        1030,
+        401
+      ],
+      "projected": [
+        1030.0,
+        401.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Door pull left lower right",
+      "target": [
+        1037,
+        436
+      ],
+      "projected": [
+        1037.0,
+        436.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Door pull right upper left",
+      "target": [
+        1045,
+        401
+      ],
+      "projected": [
+        1045.0,
+        401.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Door pull right lower right",
+      "target": [
+        1051,
+        435
+      ],
+      "projected": [
+        1051.0,
+        435.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Left shelf dark upper left",
+      "target": [
+        0,
+        213
+      ],
+      "projected": [
+        -0.0,
+        213.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Left shelf dark lower right",
+      "target": [
+        166,
+        445
+      ],
+      "projected": [
+        166.0,
+        445.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Balustrade top center",
+      "target": [
+        672,
+        481
+      ],
+      "projected": [
+        672.0,
+        481.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Left pew tip",
+      "target": [
+        364,
+        605
+      ],
+      "projected": [
+        364.0,
+        605.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Left pew tip",
+      "target": [
+        407,
+        568
+      ],
+      "projected": [
+        407.0,
+        568.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Left pew tip",
+      "target": [
+        440,
+        535
+      ],
+      "projected": [
+        440.0,
+        535.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Right pew tip",
+      "target": [
+        980,
+        605
+      ],
+      "projected": [
+        980.0,
+        605.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Right pew tip",
+      "target": [
+        937,
+        568
+      ],
+      "projected": [
+        937.0,
+        568.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Right pew tip",
+      "target": [
+        904,
+        535
+      ],
+      "projected": [
+        904.0,
+        535.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Plinth front top left",
+      "target": [
+        590,
+        626
+      ],
+      "projected": [
+        590.0,
+        626.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Plinth front bottom right",
+      "target": [
+        742,
+        665
+      ],
+      "projected": [
+        742.0,
+        665.0
+      ],
+      "error_px": 0.0
+    },
+    {
+      "landmark": "Fan centre",
+      "target": [
+        675,
+        58
+      ],
+      "projected": [
+        675.0,
+        58.0
+      ],
+      "error_px": 0.0
+    }
+  ]
+}

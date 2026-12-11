@@ -1,0 +1,42 @@
+{
+  "glb_bytes": 393460,
+  "triangles": 12110,
+  "draw_calls": 3,
+  "estimated_texture_bytes_rgba8_mips": 23767723,
+  "textures": [
+    {
+      "name": "litigation_structure",
+      "width": 1536,
+      "height": 1536,
+      "bytes": 111776
+    },
+    {
+      "name": "litigation_joinery",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 80118
+    },
+    {
+      "name": "litigation_fixtures",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 70049
+    }
+  ],
+  "extensions": [
+    "KHR_draco_mesh_compression",
+    "KHR_materials_unlit"
+  ],
+  "phone_fps_measured": false,
+  "connected_viewer_estimate": {
+    "room_atlases_and_statue_bytes_before_pmrem_and_reflector": 84934655,
+    "photograph_fov_retained_in_portrait": true,
+    "threshold_floor_world_z_m": 0,
+    "litigation_entrance_world_three_js": [
+      2.3435,
+      0,
+      -8.55
+    ],
+    "mid_range_phone_fps_measured": false
+  }
+}

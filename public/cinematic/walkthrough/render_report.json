@@ -1,0 +1,43 @@
+{
+  "fps": 24,
+  "duration_seconds": 24,
+  "desktop_frames": 576,
+  "mobile_frames": 576,
+  "desktop_size": [
+    1920,
+    1080
+  ],
+  "mobile_size": [
+    1280,
+    720
+  ],
+  "cycles_samples": 2,
+  "render_elapsed_seconds": 1134.93,
+  "mobile_conversion_seconds": 2.94,
+  "final_reveal_pass_seconds": 266.73,
+  "desktop_jpeg_bytes": 151209977,
+  "mobile_jpeg_bytes": 61026652,
+  "checkpoint_elapsed_seconds": 95.58,
+  "rig": {
+    "bones": 9,
+    "frames": 576,
+    "fps": 24,
+    "max_planted_ankle_drift_m": {
+      "L": 0.0,
+      "R": 0.0
+    },
+    "method": "World position of each foot bone during sampled stance intervals, not an outsole collision test",
+    "eye_motion": "Blindfold retained. Breath and head turn only.",
+    "maximum_ankle_drift_scope": "Sampled planted phases of the first two rooms before the final reveal correction",
+    "reveal_feet": {
+      "L": {
+        "sampled_stance_drift_m": 0.0,
+        "max_fore_aft_offset_m": 0.583
+      },
+      "R": {
+        "sampled_stance_drift_m": 0.0,
+        "max_fore_aft_offset_m": 0.592
+      }
+    }
+  }
+}
