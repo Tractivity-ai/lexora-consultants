@@ -3,12 +3,13 @@
 .page{background:#080706;color:#f5ede2;min-height:100svh;font-family:WalkthroughManrope,system-ui,sans-serif}
 .timeline{position:relative;height:560svh}
 .screen{--hero:1;--court:0;--mid:0;--glow:0;--push:1;--lift:0px;--court-drift:22px;position:sticky;top:0;height:100svh;isolation:isolate;overflow:hidden;background:#080706}
-.film,.loading{position:absolute;inset:0;width:100%;height:100%}
-.film{display:block}
+.film{position:absolute;inset:0;width:100%;height:100%;display:block}
+.screen::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:url('/cinematic/grain.png');opacity:.06;mix-blend-mode:overlay}
 .glow{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:calc(var(--glow) * .5);mix-blend-mode:screen;background:radial-gradient(ellipse 46% 62% at 50% 56%,#ffd9a3cc,#f0a95a55 42%,transparent 72%)}
 .screen::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,transparent 52%,#05030299 100%),linear-gradient(0deg,#090705f0 0%,#090705b0 24%,transparent 58%),linear-gradient(#09070599,transparent 19%)}
 .header{z-index:3;position:absolute;inset-block-start:max(1.2rem,env(safe-area-inset-top));inset-inline:1.15rem;display:flex;align-items:center;justify-content:space-between;gap:.75rem}
-.header img,.loading img,.still img.logo{display:block;width:clamp(8.5rem,37vw,12.5rem);height:auto}
+.header img,.still img.logo{display:block;width:clamp(10rem,42vw,15rem);height:auto;filter:drop-shadow(0 1px 12px #000a)}
+.header::before{content:"";position:absolute;inset:-1.4rem -1.4rem -3rem;z-index:-1;pointer-events:none;background:linear-gradient(#070504d9,#07050499 45%,transparent)}
 .page .pill{border:1px solid #efdbc85a;border-radius:50rem;background:#17110baf;color:inherit;text-decoration:none;padding:.55rem .85rem;font-size:.75rem;white-space:nowrap;backdrop-filter:blur(6px);transition:background .25s ease,border-color .25s ease}
 .pill:hover{background:#2a1f14e0;border-color:#efdbc8aa}
 .hero,.mid,.court{z-index:2;position:absolute;inset-inline:1.25rem;bottom:max(2rem,calc(env(safe-area-inset-bottom) + 1.15rem));max-width:36rem;color:#f5ede2}
@@ -41,12 +42,6 @@
 @keyframes rise{from{opacity:0;transform:translateY(18px);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 .loading{z-index:5;display:grid;place-items:center;align-content:center;gap:1.6rem;background:radial-gradient(ellipse at 23% 20%,#251b11,#0b0907 66%);transition:opacity .8s ease .15s,visibility .8s ease .15s}
-.loading img{animation:wipe 1.25s cubic-bezier(.7,0,.2,1) both}
-.loading[data-ready=true]{opacity:0;visibility:hidden;pointer-events:none}
-.loading[data-ready=true] img{transform:scale(1.06);transition:transform .9s ease}
-.bar{display:block;width:9rem;height:2px;background:#f1e3d02e;overflow:hidden;animation:fade .6s ease .5s both}
-.bar i{display:block;height:100%;background:linear-gradient(90deg,#b99166,#f1e3d0);transform-origin:0 50%;transition:transform .35s ease}
-@keyframes wipe{from{clip-path:inset(0 100% 0 0);opacity:.2}to{clip-path:inset(0 0 0 0);opacity:1}}
 .still{--hero:1;--court:1;--mid:1;position:relative;min-height:100svh;overflow:hidden;display:flex;align-items:flex-end}
 .still>img:not(.logo){position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .still::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#090705f0 0%,#090705b0 28%,transparent 62%)}
@@ -54,4 +49,27 @@
 .stillCopy .kicker,.stillCopy .actions,.stillCopy .w{animation:none}
 .stillCopy li{border-top:1px solid #e2c6a45a}
 @media(min-width:768px){.header{inset-inline:4vw}.hero,.mid,.court{inset-inline:4vw;bottom:9vh;max-width:30rem}.title{font-size:clamp(2.2rem,3.6vw,3.4rem)}.court li,.stillCopy li{font-size:.94rem}.stillCopy{padding:4vw 4vw 7vh}.timeline{height:640svh}}
-@media(prefers-reduced-motion:reduce){.kicker,.w,.actions,.header,.loading img,.bar{animation:none}.loading{transition:none}.film{transform:none}}
+@media(prefers-reduced-motion:reduce){.kicker,.w,.actions,.header{animation:none}.film{transform:none}}
+
+.loading{position:absolute;inset:0;z-index:5;display:grid;place-items:center;overflow:hidden;visibility:visible;transition:visibility 0s linear 1.5s}
+.loading[data-ready=true]{visibility:hidden;pointer-events:none}
+.curtainL,.curtainR{position:absolute;top:0;bottom:0;width:50.2%;background:radial-gradient(ellipse at 50% 40%,#21170e,#090705 70%);transition:transform 1.25s cubic-bezier(.76,0,.18,1) .35s}
+.curtainL{left:0;box-shadow:1px 0 0 #e3c8a933}
+.curtainR{right:0;box-shadow:-1px 0 0 #e3c8a933}
+.loading[data-ready=true] .curtainL{transform:translateX(-101%)}
+.loading[data-ready=true] .curtainR{transform:translateX(101%)}
+.aura{position:absolute;left:50%;top:50%;width:min(70vw,46rem);aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(#f0b86a2e,transparent 65%);animation:breathe 3.4s ease-in-out infinite;transition:opacity .6s ease}
+.loading[data-ready=true] .aura{opacity:0}
+.mark{position:relative;z-index:1;display:grid;justify-items:center;gap:1.35rem;transition:transform 1s cubic-bezier(.6,0,.2,1),opacity .7s ease,filter .8s ease}
+.loading[data-ready=true] .mark{transform:scale(1.14);opacity:0;filter:blur(8px)}
+.logoWrap{position:relative;display:block;width:clamp(11rem,52vw,19rem);animation:logoIn 1.6s cubic-bezier(.2,.7,.2,1) both}
+.logoWrap img{display:block;width:100%;height:auto}
+.logoBase{opacity:.34}
+.logoShine{position:absolute;inset:0;-webkit-mask-image:linear-gradient(105deg,transparent 35%,#000 50%,transparent 65%);mask-image:linear-gradient(105deg,transparent 35%,#000 50%,transparent 65%);-webkit-mask-size:250% 100%;mask-size:250% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;animation:shine 2.4s cubic-bezier(.5,0,.2,1) .5s infinite}
+.rule{display:block;width:min(11rem,48vw);height:1px;background:#f1e3d02e;overflow:hidden;animation:fade .8s ease .7s both}
+.rule i{display:block;height:100%;background:linear-gradient(90deg,#b99166,#f6e6cd);transform-origin:0 50%;transition:transform .45s cubic-bezier(.3,.7,.2,1)}
+.count{font:400 .7rem/1 WalkthroughMono,monospace;letter-spacing:.3em;color:#e3c8a9bb;animation:fade .8s ease .9s both}
+@keyframes logoIn{from{opacity:0;letter-spacing:.2em;transform:scale(.94) translateY(8px);filter:blur(10px)}to{opacity:1;transform:none;filter:none}}
+@keyframes shine{from{-webkit-mask-position:130% 0;mask-position:130% 0}to{-webkit-mask-position:-30% 0;mask-position:-30% 0}}
+@keyframes breathe{0%,100%{opacity:.55;transform:scale(.96)}50%{opacity:1;transform:scale(1.05)}}
+@media(prefers-reduced-motion:reduce){.curtainL,.curtainR,.mark,.logoWrap,.logoShine,.aura,.rule,.count{animation:none;transition:none}.logoBase{opacity:1}.logoShine{display:none}}

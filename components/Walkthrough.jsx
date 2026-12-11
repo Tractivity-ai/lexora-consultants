@@ -143,9 +143,9 @@ export default function Walkthrough() {
     setReady(false);
     setProgress(0);
 
-    let zoom = 1, fx = .5, fy = .5, drawnKey = '', lastTick = 0;
+    let warm = false, zoom = 1, fx = .5, fy = .5, drawnKey = '', lastTick = 0;
     function paint(image, alpha) {
-      const iw = image.naturalWidth, ih = image.naturalHeight;
+      const iw = image.width || image.naturalWidth, ih = image.height || image.naturalHeight;
       const sa = surface.width / surface.height, ia = iw / ih;
       let cw = sa > ia ? iw : ih * sa, ch = sa > ia ? iw / sa : ih;
       cw /= zoom; ch /= zoom;
@@ -159,18 +159,19 @@ export default function Walkthrough() {
 
     function request(index) {
       if (index < 0 || index > LAST || cache.has(index) || pending.has(index) || unavailable.has(index) || pending.size >= 10) return;
-      const image = new Image();
+      let image = new Image();
       pending.set(index, image);
       image.decoding = 'async';
       image.src = url(set(), index);
-      image.decode().then(() => {
-        if (disposed || pending.get(index) !== image) return;
-        cache.set(index, image);
+      image.decode().then(() => (window.createImageBitmap ? createImageBitmap(image) : image)).then((frame) => {
+        if (disposed || pending.get(index) !== image) { if (frame.close) frame.close(); return; }
+        cache.set(index, frame);
         if (index < 8) {
           setProgress(Math.min(100, Math.round(++loaded / 8 * 100)));
           if (loaded >= 8 && !started) { started = true; setReady(true); }
         }
-        if (index === 0 && displayed < 0) { draw(image); displayed = 0; }
+        if (index === 0 && displayed < 0) { draw(frame); displayed = 0; }
+        if (loaded >= 8 && !warm) warmAll();
       }).catch(() => {
         if (disposed || pending.get(index) !== image) return;
         unavailable.add(index);
@@ -181,9 +182,25 @@ export default function Walkthrough() {
       });
     }
 
+    // Quietly pull every frame into the browser cache, a few at a time, so scrubbing never waits on the network.
+    function warmAll() {
+      warm = true;
+      let next = 0;
+      const lane = async () => {
+        while (!disposed && next <= LAST) {
+          const index = next++;
+          try { await fetch(url(set(), index), { priority: 'low' }); } catch {}
+          await new Promise((r) => setTimeout(r, 30));
+        }
+      };
+      setTimeout(() => { for (let i = 0; i < 3; i++) lane(); }, 600);
+    }
+
     function measure() {
       const ratio = Math.min(devicePixelRatio || 1, narrow.matches ? 2 : 1.5);
-      const width = Math.round(surface.clientWidth * ratio), height = Math.round(surface.clientHeight * ratio);
+      let width = Math.round(surface.clientWidth * ratio), height = Math.round(surface.clientHeight * ratio);
+      const cap = narrow.matches ? 1600 : 1920;
+      if (width > cap) { height = Math.round(height * cap / width); width = cap; }
       const size = width + 'x' + height;
       if (lastSize !== size) {
         surface.width = width; surface.height = height; lastSize = size;
@@ -244,7 +261,7 @@ export default function Walkthrough() {
       if (cache.size > (narrow.matches ? 60 : 80)) {
         for (const key of [...cache.keys()].sort((a, b) => Math.abs(b - wanted) - Math.abs(a - wanted))) {
           if (cache.size <= (narrow.matches ? 48 : 64)) break;
-          if (key > 0 && key !== displayed) cache.delete(key);
+          if (key > 0 && key !== displayed) { const old = cache.get(key); if (old && old.close) old.close(); cache.delete(key); }
         }
       }
       if (Math.abs(delta) > .0003) schedule(); else lastTick = 0;
@@ -304,8 +321,17 @@ export default function Walkthrough() {
               <article className={styles.mid}><MidCopy /></article>
               <article className={styles.court}><CourtCopy /></article>
               <div className={styles.loading} data-ready={ready} aria-hidden={ready}>
-                <img src="/media/logo.png" alt="Lexora Advocates & Consultants" />
-                <span className={styles.bar}><i style={{ transform: 'scaleX(' + progress / 100 + ')' }} /></span>
+                <i className={styles.curtainL} />
+                <i className={styles.curtainR} />
+                <i className={styles.aura} />
+                <div className={styles.mark}>
+                  <span className={styles.logoWrap}>
+                    <img className={styles.logoBase} src="/media/logo.png" alt="Lexora Advocates & Consultants" />
+                    <img className={styles.logoShine} src="/media/logo.png" alt="" aria-hidden="true" />
+                  </span>
+                  <span className={styles.rule}><i style={{ transform: 'scaleX(' + Math.max(.04, progress / 100) + ')' }} /></span>
+                  <span className={styles.count}>{String(progress).padStart(3, '0')}</span>
+                </div>
               </div>
             </div>
           </section>
