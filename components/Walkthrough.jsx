@@ -204,10 +204,10 @@ export default function Walkthrough() {
       // Opening close-up: starts tight on the envelope and the statue's feet, then pulls back to the full room.
       const open = smooth(0, .17, current);
       // Rest: wide room. On scroll the camera closes in on her, then eases back out as she starts walking.
-      const push = smooth(0, .09, current) * (1 - smooth(.16, .3, current));
-      zoom = 1 + .38 * push;
-      fx = .5 - .02 * push;
-      fy = .5 - .24 * push;
+      const push = smooth(0, .05, current) * (1 - smooth(.08, .17, current));
+      zoom = 1 + .2 * push;
+      fx = .5 - .01 * push;
+      fy = .5 - .04 * push;
 
       // Layers tied to scroll: hero copy out, light spill at the doors, court copy in, slow camera push.
       const hero = 1 - smooth(.2, .3, current);
