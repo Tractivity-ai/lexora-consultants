@@ -105,9 +105,29 @@ export default function Walkthrough() {
   const [reduced, setReduced] = useState(false);
   const [ready, setReady] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [landed, setLanded] = useState(false);
+  const [held, setHeld] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setHeld(true), 2300); return () => clearTimeout(t); }, []);
+  const go = ready && held;
+  const loadLogo = useRef(null);
+  const headLogo = useRef(null);
   const section = useRef(null);
   const canvas = useRef(null);
   const screen = useRef(null);
+
+  // Once the film is ready the loader logo travels to the header corner, then hands over to the real header logo.
+  useEffect(() => {
+    if (!go || landed) return;
+    const from = loadLogo.current, to = headLogo.current;
+    let timer = 0;
+    if (from && to) {
+      const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
+      from.style.transformOrigin = '0 0';
+      from.style.transform = 'translate(' + (b.left - a.left).toFixed(1) + 'px,' + (b.top - a.top).toFixed(1) + 'px) scale(' + (b.width / a.width).toFixed(4) + ')';
+    }
+    timer = setTimeout(() => setLanded(true), 1900);
+    return () => clearTimeout(timer);
+  }, [go, landed]);
 
   useEffect(() => {
     let stored = null;
@@ -318,24 +338,19 @@ export default function Walkthrough() {
               <canvas ref={canvas} className={styles.film} aria-hidden="true" />
               <div className={styles.glow} aria-hidden="true" />
               <header className={styles.header}>
-                <a href="/" aria-label="Lexora home"><img src="/media/logo.png" alt="Lexora Advocates & Consultants" /></a>
+                <a href="/" aria-label="Lexora home"><img ref={headLogo} className={styles.headLogo} data-landed={landed} src="/media/logo.png" alt="Lexora Advocates & Consultants" /></a>
                 <a className={styles.pill} href="/#contact">Speak with us</a>
               </header>
               <article className={styles.hero}><HeroCopy /></article>
               <article className={styles.mid}><MidCopy /></article>
               <article className={styles.court}><CourtCopy /></article>
-              <div className={styles.loading} data-ready={ready} aria-hidden={ready}>
-                <i className={styles.curtainL} />
-                <i className={styles.curtainR} />
+              <div className={styles.loading} data-ready={go} data-landed={landed} aria-hidden={landed}>
+                <i className={styles.veil} />
                 <i className={styles.aura} />
-                <div className={styles.mark}>
-                  <span className={styles.logoWrap}>
-                    <img className={styles.logoBase} src="/media/logo.png" alt="Lexora Advocates & Consultants" />
-                    <img className={styles.logoShine} src="/media/logo.png" alt="" aria-hidden="true" />
-                  </span>
-                  <span className={styles.rule}><i style={{ transform: 'scaleX(' + Math.max(.04, progress / 100) + ')' }} /></span>
-                  <span className={styles.count}>{String(progress).padStart(3, '0')}</span>
-                </div>
+                <span ref={loadLogo} className={styles.loadLogo}>
+                  <img className={styles.logoBase} src="/media/logo.png" alt="Lexora Advocates & Consultants" />
+                  <img className={styles.logoShine} src="/media/logo.png" alt="" aria-hidden="true" />
+                </span>
               </div>
             </div>
           </section>
