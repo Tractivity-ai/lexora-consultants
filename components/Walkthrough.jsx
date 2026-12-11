@@ -131,8 +131,8 @@ export default function Walkthrough() {
 
   useEffect(() => {
     let stored = null;
-    try { stored = sessionStorage.getItem(ACCEPT_KEY); } catch {}
-    setOk(stored === '1');
+    // Demo mode: the disclaimer shows on every page load, so nothing is read back from storage.
+    setOk(false);
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
     const sync = () => setReduced(preference.matches);
     sync();
@@ -142,7 +142,6 @@ export default function Walkthrough() {
   }, []);
 
   function agree() {
-    try { sessionStorage.setItem(ACCEPT_KEY, '1'); } catch {}
     setOk(true);
   }
 
