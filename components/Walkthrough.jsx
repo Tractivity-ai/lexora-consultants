@@ -5,9 +5,12 @@ import styles from './Walkthrough.module.css';
 import { DIS_TITLE, DIS_BODY, DIS_ACK } from './disclaimerText';
 
 const ROOT = '/cinematic/film3';
+// Phones in portrait use their own set: a 640x1080 centre cut of the desktop frames with a light sharpen,
+// so a phone gets native 1080-line detail at about half the download of the old 1600 px mobile set.
+const PORTRAIT = '/cinematic/film3-portrait';
 const LAST = 287;
 // Source frame sizes of the two sets.
-const SOURCE = { desktop: [1920, 1080], mobile: [1600, 900] };
+const SOURCE = { desktop: [1920, 1080], mobile: [1600, 900], portrait: [640, 1080] };
 // Scroll progress to film frame. Slow on the step down, quick on the walk,
 // slow again at the doors and the courtroom reveal, then a short hold on her final turn.
 const PACE = [[0, 0], [.28, 66], [.58, 168], [.66, 186], [.95, LAST], [1, LAST]];
@@ -28,7 +31,8 @@ function frameAt(p) {
   }
   return LAST;
 }
-const url = (set, index) => ROOT + '/' + set + '/' + String(index + 1).padStart(4, '0') + '.webp';
+const url = (set, index) => (set === 'portrait' ? PORTRAIT : ROOT + '/' + set) + '/' + String(index + 1).padStart(4, '0') + '.webp';
+const setFor = () => innerWidth >= 768 ? 'desktop' : innerWidth / innerHeight < .8 ? 'portrait' : 'mobile';
 
 // Which part of the source frame fills a screen of this shape. Wide screens crop height, keeping the
 // top (the statue's head and the courtroom fan sit in the top 8%), and never crop more than 16%:
@@ -81,14 +85,18 @@ function Gate({ onAgree, leaving }) {
   );
 }
 
+// Each word sits in its own mask and rises from just below its baseline, the way film titles are set.
 function Words({ text, cls, from = 0 }) {
-  return text.split(' ').map((w, i) => <span key={i} className={cls} style={{ '--i': from + i }}>{w}{' '}</span>);
+  return text.split(' ').map((w, i) => <span key={i}><span className={styles.wm} style={{ '--i': from + i }}><span className={cls}>{w}</span></span>{' '}</span>);
+}
+function Line({ children, cls, i, block }) {
+  return <span className={styles.wm + (block ? ' ' + styles.block : '')} style={{ '--i': i }}><span className={cls}>{children}</span></span>;
 }
 
 function HeroCopy() {
   return <>
-    <span className={styles.kicker}>Lexora Advocates &amp; Consultants, Nagpur</span>
-    <h1 className={styles.title}><Words text="Committed to protecting your rights with precision and dedication." cls={styles.w} /></h1>
+    <span className={styles.kicker}><Line cls={styles.w} i={0}>Lexora Advocates &amp; Consultants, Nagpur</Line></span>
+    <h1 className={styles.title}><Words text="Committed to protecting your rights with precision and dedication." cls={styles.w} from={1} /></h1>
     <div className={styles.actions}>
       <a className={styles.primary} href="/#contact">Speak with us</a>
       <a className={styles.secondary} href="/cinematic/rooms/walkthrough/viewer.html">Explore the rooms</a>
@@ -98,19 +106,19 @@ function HeroCopy() {
 
 function MidCopy() {
   return <>
-    <p className={styles.caption + ' ' + styles.mw} style={{ '--i': 0 }}>Counsel in every room</p>
+    <p className={styles.caption}><Line cls={styles.mw} i={0}>Counsel in every room</Line></p>
     <h2 className={styles.title}><Words text="From the first hearing to the final order." cls={styles.mw} from={1} /></h2>
   </>;
 }
 
 function CourtCopy() {
   return <>
-    <p className={styles.caption + ' ' + styles.cw} style={{ '--i': 0 }}>Litigation</p>
+    <p className={styles.caption}><Line cls={styles.cw} i={0}>Litigation</Line></p>
     <h2 className={styles.title}><Words text="Prepared for the hearing long before it." cls={styles.cw} from={1} /></h2>
     <ul>
-      <li className={styles.cw} style={{ '--i': 8 }}>Civil, commercial and criminal litigation</li>
-      <li className={styles.cw} style={{ '--i': 9 }}>Bombay High Court, Nagpur Bench, district courts and tribunals</li>
-      <li className={styles.cw} style={{ '--i': 10 }}>Government, PSU and statutory advisory</li>
+      <li style={{ '--i': 8 }}><Line cls={styles.cw} i={8} block>Civil, commercial and criminal litigation</Line></li>
+      <li style={{ '--i': 9 }}><Line cls={styles.cw} i={9} block>Bombay High Court, Nagpur Bench, district courts and tribunals</Line></li>
+      <li style={{ '--i': 10 }}><Line cls={styles.cw} i={10} block>Government, PSU and statutory advisory</Line></li>
     </ul>
   </>;
 }
@@ -118,6 +126,7 @@ function CourtCopy() {
 function Still({ index }) {
   return (
     <picture>
+      <source media="(max-width: 767px) and (max-aspect-ratio: 4/5)" srcSet={url('portrait', index)} />
       <source media="(max-width: 767px)" srcSet={url('mobile', index)} />
       <img src={url('desktop', index)} alt="" />
     </picture>
@@ -198,7 +207,7 @@ export default function Walkthrough() {
     const stats = { draws: 0, drawMs: 0, misses: 0, gapSum: 0, maxGap: 0 };
     if (debug) { window.__lx = stats; stats.state = () => ({ blobs: blobs.map((b, i) => b ? i : -1).filter((i) => i >= 0), failed: [...failed], fetching: [...fetching], started }); }
 
-    let set = narrow.matches ? 'mobile' : 'desktop';
+    let set = setFor();
     let blobs = [], fetching = new Set(), failed = new Set(), attempts = new Map();
     let bitmaps = new Map(), decoding = new Map();
     let disposed = false, work = 0, lastTick = 0, generation = 0;
@@ -366,18 +375,15 @@ export default function Walkthrough() {
 
       // Content layers, overlapping so one is always on screen: hero out as the walk line comes in,
       // walk line out as the Litigation copy rises with the door light.
-      const hero = 1 - smooth(.16, .26, current);
-      const midIn = smooth(.21, .31, current), midOut = 1 - smooth(.49, .565, current), mid = midIn * midOut;
-      const court = smooth(.525, .63, current);
+      const hero = 1 - smooth(.165, .27, current);
+      const midIn = smooth(.175, .29, current), midOut = 1 - smooth(.485, .545, current), mid = midIn * midOut;
+      const court = smooth(.5, .615, current);
       const glow = Math.max(0, 1 - Math.abs(frame - DOORS) / 24);
       write('--hero', hero.toFixed(3));
       write('--mid', midIn.toFixed(3));
       write('--mid-out', midOut.toFixed(3));
       write('--court', court.toFixed(3));
       write('--glow', (glow * glow * (3 - 2 * glow)).toFixed(3));
-      // Grain moves with the film, one step per frame, so it reads as film stock rather than a dirty screen.
-      write('--gx', (wanted * 53 % 96) + 'px');
-      write('--gy', (wanted * 31 % 96) + 'px');
       flag('hero', hero > .02 ? 'on' : 'off');
       flag('mid', mid > .02 ? 'on' : 'off');
       flag('court', court > .02 ? 'on' : 'off');
@@ -386,9 +392,15 @@ export default function Walkthrough() {
       decodeAround();
 
       // Draw the wanted frame, or the nearest decoded one while it arrives. No blending between frames.
+      // While the wanted frame is still decoding, step to the closest decoded frame between the one on screen
+      // and the wanted one, never past it. Jumping ahead and then back again is what reads as flicker.
       let best = -1;
       if (bitmaps.has(wanted)) best = wanted;
-      else {
+      else if (displayed >= 0 && bitmaps.has(displayed)) {
+        best = displayed;
+        const lo = Math.min(displayed, wanted), hi = Math.max(displayed, wanted);
+        for (const k of bitmaps.keys()) if (k > lo && k < hi && Math.abs(k - wanted) < Math.abs(best - wanted)) best = k;
+      } else {
         let gap = 1e9;
         for (const k of bitmaps.keys()) { const d = Math.abs(k - wanted); if (d < gap) { gap = d; best = k; } }
       }
@@ -410,7 +422,7 @@ export default function Walkthrough() {
 
     function switchSet() {
       generation++;
-      set = narrow.matches ? 'mobile' : 'desktop';
+      set = setFor();
       for (const entry of bitmaps.values()) entry.bitmap.close();
       blobs = []; fetching = new Set(); failed = new Set(); attempts = new Map(); bitmaps = new Map(); decoding = new Map();
       displayed = -1; crop = null;
@@ -419,12 +431,12 @@ export default function Walkthrough() {
     }
 
     let resizeTimer = 0;
-    const onResize = () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(measure, 120); };
+    const onResize = () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => setFor() !== set ? switchSet() : measure(), 120); };
     measure();
     pump();
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize);
-    narrow.addEventListener('change', switchSet);
+    narrow.addEventListener('change', onResize);
     return () => {
       disposed = true;
       generation++;
@@ -433,7 +445,7 @@ export default function Walkthrough() {
       for (const entry of bitmaps.values()) entry.bitmap.close();
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
-      narrow.removeEventListener('change', switchSet);
+      narrow.removeEventListener('change', onResize);
     };
   }, [checked, reduced]);
 
