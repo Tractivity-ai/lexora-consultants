@@ -6,11 +6,19 @@ import { DIS_TITLE, DIS_BODY, DIS_ACK } from './disclaimerText';
 
 const ROOT = '/cinematic/film3';
 const LAST = 287;
-const ACCEPT_KEY = 'lx_ok';
+// Source frame sizes of the two sets.
+const SOURCE = { desktop: [1920, 1080], mobile: [1600, 900] };
 // Scroll progress to film frame. Slow on the step down, quick on the walk,
-// slow again at the doors and the courtroom reveal.
-const PACE = [[0, 0], [.28, 66], [.6, 168], [.68, 186], [1, LAST]];
-const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+// slow again at the doors and the courtroom reveal, then a short hold on her final turn.
+const PACE = [[0, 0], [.28, 66], [.58, 168], [.66, 186], [.95, LAST], [1, LAST]];
+const DOORS = 168;
+// Intro timing, in ms, counted from "I agree".
+const GATE_OUT = 650;
+const LOGO_HOLD = 1700;
+const TRAVEL = 1150;
+
+const clamp01 = (x) => Math.max(0, Math.min(1, x));
+const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 function frameAt(p) {
   for (let i = 1; i < PACE.length; i++) {
     if (p <= PACE[i][0]) {
@@ -22,13 +30,24 @@ function frameAt(p) {
 }
 const url = (set, index) => ROOT + '/' + set + '/' + String(index + 1).padStart(4, '0') + '.webp';
 
-function Gate({ onAgree }) {
+// Which part of the source frame fills a screen of this shape. Wide screens crop height, keeping the
+// top (the statue's head and the courtroom fan sit in the top 8%), and never crop more than 16%:
+// past that the frame is pillarboxed and the vignette hides the edges. Tall screens crop width around the centre.
+function cropFor(iw, ih, sa) {
+  if (sa >= iw / ih) {
+    const ch = Math.max(iw / sa, ih * .84), cw = Math.min(iw, ch * sa);
+    return { x: (iw - cw) / 2, y: Math.min(ih - ch, ih * .02), w: cw, h: ch };
+  }
+  const cw = ih * sa;
+  return { x: (iw - cw) / 2, y: 0, w: cw, h: ih };
+}
+
+function Gate({ onAgree, leaving }) {
   const gate = useRef(null);
   const [no, setNo] = useState(false);
   useEffect(() => {
     const dialog = gate.current;
-    dialog.focus();
-    document.documentElement.style.overflow = 'hidden';
+    dialog.focus({ preventScroll: true });
     function trap(event) {
       if (event.key !== 'Tab') return;
       const controls = [...dialog.querySelectorAll('button,[tabindex="0"]')];
@@ -40,13 +59,10 @@ function Gate({ onAgree }) {
       }
     }
     dialog.addEventListener('keydown', trap);
-    return () => {
-      dialog.removeEventListener('keydown', trap);
-      document.documentElement.style.overflow = '';
-    };
+    return () => dialog.removeEventListener('keydown', trap);
   }, []);
   return (
-    <div id="gate" ref={gate} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Disclaimer and user acknowledgement">
+    <div id="gate" ref={gate} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Disclaimer and user acknowledgement" data-leaving={leaving || undefined}>
       <div className="gbox">
         <img className="glogo" src="/media/logo.png" alt="Lexora Advocates and Consultants" />
         <h1>{DIS_TITLE}</h1>
@@ -56,7 +72,7 @@ function Gate({ onAgree }) {
         <p className="gack">{DIS_ACK}</p>
         {no ? <p className="gno" role="status">You have chosen not to proceed. Please close this window to exit the website.</p> : (
           <div className="gbtn">
-            <button type="button" onClick={onAgree}>I AGREE</button>
+            <button type="button" onClick={onAgree} disabled={leaving}>I AGREE</button>
             <button type="button" className="alt" onClick={() => { setNo(true); gate.current.focus(); }}>I DISAGREE / EXIT</button>
           </div>
         )}
@@ -99,40 +115,32 @@ function CourtCopy() {
   </>;
 }
 
+function Still({ index }) {
+  return (
+    <picture>
+      <source media="(max-width: 767px)" srcSet={url('mobile', index)} />
+      <img src={url('desktop', index)} alt="" />
+    </picture>
+  );
+}
+
 export default function Walkthrough() {
-  const [ok, setOk] = useState(false);
   const [checked, setChecked] = useState(false);
   const [reduced, setReduced] = useState(false);
+  // gate: disclaimer open. leaving: disclaimer fading out. intro: logo reveal. travel: logo flies to the header. film: free to scroll.
+  const [phase, setPhase] = useState('gate');
   const [ready, setReady] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [landed, setLanded] = useState(false);
   const [held, setHeld] = useState(false);
-  useEffect(() => { const t = setTimeout(() => setHeld(true), 2300); return () => clearTimeout(t); }, []);
-  const go = ready && held;
   const loadLogo = useRef(null);
   const headLogo = useRef(null);
   const section = useRef(null);
   const canvas = useRef(null);
   const screen = useRef(null);
-
-  // Once the film is ready the loader logo travels to the header corner, then hands over to the real header logo.
-  useEffect(() => {
-    if (!go || landed) return;
-    const from = loadLogo.current, to = headLogo.current;
-    let timer = 0;
-    if (from && to) {
-      const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
-      from.style.transformOrigin = '0 0';
-      from.style.transform = 'translate(' + (b.left - a.left).toFixed(1) + 'px,' + (b.top - a.top).toFixed(1) + 'px) scale(' + (b.width / a.width).toFixed(4) + ')';
-    }
-    timer = setTimeout(() => setLanded(true), 1900);
-    return () => clearTimeout(timer);
-  }, [go, landed]);
+  const ok = phase !== 'gate' && phase !== 'leaving';
 
   useEffect(() => {
-    let stored = null;
     // Demo mode: the disclaimer shows on every page load, so nothing is read back from storage.
-    setOk(false);
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
     const sync = () => setReduced(preference.matches);
     sync();
@@ -141,12 +149,41 @@ export default function Walkthrough() {
     return () => preference.removeEventListener('change', sync);
   }, []);
 
+  // The page stays still while the disclaimer and the logo intro are on screen.
+  useEffect(() => {
+    if (phase === 'film') return;
+    const root = document.documentElement;
+    root.style.overflow = 'hidden';
+    return () => { root.style.overflow = ''; };
+  }, [phase]);
+
   function agree() {
-    setOk(true);
+    if (phase !== 'gate') return;
+    if (reduced) { setPhase('film'); return; }
+    setPhase('leaving');
+    setTimeout(() => setPhase('intro'), GATE_OUT);
+    setTimeout(() => setHeld(true), GATE_OUT + LOGO_HOLD);
   }
 
+  // Once the logo has held and the opening frames are ready, it travels to the header corner, then hands over to the real header logo.
   useEffect(() => {
-    if (!ok || reduced) return;
+    if (phase !== 'intro' || !held || !ready) return;
+    const from = loadLogo.current, to = headLogo.current;
+    if (from && to) {
+      const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
+      from.style.transform = 'translate(' + (b.left - a.left).toFixed(1) + 'px,' + (b.top - a.top).toFixed(1) + 'px) scale(' + (b.width / a.width).toFixed(4) + ')';
+    }
+    setPhase('travel');
+  }, [phase, held, ready]);
+  useEffect(() => {
+    if (phase !== 'travel') return;
+    const timer = setTimeout(() => setPhase('film'), TRAVEL + 150);
+    return () => clearTimeout(timer);
+  }, [phase]);
+
+  // The film engine. It starts as soon as the page mounts, so the opening frames load while the disclaimer is being read.
+  useEffect(() => {
+    if (!checked || reduced) return;
     const track = section.current;
     const surface = canvas.current;
     const stage = screen.current;
@@ -154,188 +191,282 @@ export default function Walkthrough() {
     if (!context) { setReady(true); return; }
 
     const narrow = matchMedia('(max-width: 767px)');
-    const cache = new Map();
-    const pending = new Map();
-    const unavailable = new Set();
-    const set = () => narrow.matches ? 'mobile' : 'desktop';
-    let displayed = -1, work = 0, target = 0, current = 0, disposed = false, loaded = 0, lastSize = '', started = false;
-    setReady(false);
-    setProgress(0);
+    const connection = navigator.connection || {};
+    // On Save-Data or a 2G link, fetch every other frame. The film still plays, at 12 fps instead of 24.
+    const stride = connection.saveData || /2g/.test(connection.effectiveType || '') ? 2 : 1;
+    const debug = /[?&]debug\b/.test(location.search);
+    const stats = { draws: 0, drawMs: 0, misses: 0, gapSum: 0, maxGap: 0 };
+    if (debug) { window.__lx = stats; stats.state = () => ({ blobs: blobs.map((b, i) => b ? i : -1).filter((i) => i >= 0), failed: [...failed], fetching: [...fetching], started }); }
 
-    let warm = false, zoom = 1, fx = .5, fy = .5, drawnKey = '', lastTick = 0;
-    function paint(image, alpha) {
-      const iw = image.width || image.naturalWidth, ih = image.height || image.naturalHeight;
-      const sa = surface.width / surface.height;
-      // Cover fit, but never crop more than 7% of the height, so heads and the courtroom ceiling stay in frame on wide screens.
-      let ch = Math.min(ih, Math.max(iw / sa, .93 * ih)), cw = ch * sa;
-      let dx = 0, dw = surface.width;
-      if (cw > iw) { dw = surface.width * iw / cw; dx = (surface.width - dw) / 2; cw = iw; }
-      cw /= zoom; ch /= zoom;
-      const x = Math.max(0, Math.min(iw - cw, fx * iw - cw / 2)), y = Math.max(0, Math.min(ih - ch, fy * ih - ch / 2));
-      if (alpha >= 1) { context.fillStyle = '#080706'; context.fillRect(0, 0, surface.width, surface.height); }
-      context.globalAlpha = alpha;
-      context.drawImage(image, x, y, cw, ch, dx, 0, dw, surface.height);
-      context.globalAlpha = 1;
-    }
-    function draw(image, next, mix) { paint(image, 1); if (next && mix > .02) paint(next, mix); }
+    let set = narrow.matches ? 'mobile' : 'desktop';
+    let blobs = [], fetching = new Set(), failed = new Set(), attempts = new Map();
+    let bitmaps = new Map(), decoding = new Map();
+    let disposed = false, work = 0, lastTick = 0, generation = 0;
+    let target = 0, current = 0, wanted = 0, direction = 1, displayed = -1;
+    let crop = null, size = [0, 0], dest = [0, 0, 0, 0], budget = 40;
+    let trackTop = 0, trackSpan = 1, drawnKey = '', started = false;
+    const written = {};
+
+    const pending = () => fetching.size;
+    const wants = (index) => index % stride === 0 || index === LAST;
     const schedule = () => { if (!disposed && !work) work = requestAnimationFrame(tick); };
+    const write = (name, value) => { if (written[name] !== value) { written[name] = value; stage.style.setProperty(name, value); } };
+    const flag = (name, value) => { if (stage.dataset[name] !== value) stage.dataset[name] = value; };
 
-    function request(index) {
-      if (index < 0 || index > LAST || cache.has(index) || pending.has(index) || unavailable.has(index) || pending.size >= 10) return;
-      let image = new Image();
-      pending.set(index, image);
-      image.decoding = 'async';
-      image.src = url(set(), index);
-      image.decode().then(() => (window.createImageBitmap ? createImageBitmap(image) : image)).then((frame) => {
-        if (disposed || pending.get(index) !== image) { if (frame.close) frame.close(); return; }
-        cache.set(index, frame);
-        if (index < 8) {
-          setProgress(Math.min(100, Math.round(++loaded / 8 * 100)));
-          if (loaded >= 8 && !started) { started = true; setReady(true); }
-        }
-        if (index === 0 && displayed < 0) { draw(frame); displayed = 0; }
-        if (loaded >= 8 && !warm) warmAll();
-      }).catch(() => {
-        if (disposed || pending.get(index) !== image) return;
-        unavailable.add(index);
-        if (index === 0) setReady(true);
-      }).finally(() => {
-        if (pending.get(index) === image) pending.delete(index);
-        schedule();
-      });
+    // Network: all frames are kept as compressed blobs (about 41 MB desktop, 28 MB mobile), nearest to the playhead first.
+    // Coarse to fine: every 8th frame near the playhead first, then the gaps, so on a slow link the scrub
+    // still moves through the whole scene (at a lower frame rate) instead of stalling at the last loaded frame.
+    function nextToFetch() {
+      if (!started) for (let i = 0; i < 8; i++) { const k = i * stride; if (k <= LAST && !blobs[k] && !fetching.has(k) && !failed.has(k)) return k; }
+      let best = -1, score = 1e9;
+      for (let k = 0; k <= LAST; k++) {
+        if (!wants(k) || blobs[k] || fetching.has(k) || failed.has(k)) continue;
+        const d = (k - wanted) * direction;
+        const weight = k % 8 === 0 ? .2 : k % 4 === 0 ? .4 : k % 2 === 0 ? .7 : 1;
+        const value = (d < 0 ? -d * 2 : d) * weight;
+        if (value < score) { score = value; best = k; }
+      }
+      return best;
+    }
+    function begin() { started = true; setReady(true); }
+    function pump() {
+      // The first frame travels alone so it lands as early as possible; then several lanes in parallel.
+      const lanes = started ? 6 : blobs[0] || (attempts.get(0) || 0) >= 3 ? 4 : 1;
+      while (!disposed && pending() < lanes) {
+        const index = nextToFetch();
+        if (index < 0) return;
+        const mine = generation;
+        fetching.add(index);
+        fetch(url(set, index), { priority: index < 8 ? 'high' : 'low', credentials: 'same-origin' })
+          .then((response) => { if (!response.ok) throw new Error(response.status); return response.blob(); })
+          .then((blob) => { if (mine === generation) blobs[index] = blob; })
+          .catch((error) => {
+            if (debug) console.warn('frame', index, String(error));
+            if (mine !== generation) return;
+            // Retry a failed frame twice with a short backoff before giving up on it.
+            const tries = (attempts.get(index) || 0) + 1;
+            attempts.set(index, tries);
+            failed.add(index);
+            if (tries < 3) setTimeout(() => { if (mine === generation) { failed.delete(index); pump(); } }, 700 * tries);
+          })
+          .finally(() => {
+            if (mine !== generation) return;
+            fetching.delete(index);
+            if (!started) {
+              let have = 0;
+              for (let i = 0; i < 8; i++) if (blobs[i * stride] || (attempts.get(i * stride) || 0) >= 3) have++;
+              setProgress(Math.round(have / 8 * 100));
+              if (have >= 8) begin();
+              // On a slow link, open on the first frame after a short wait rather than holding the logo indefinitely.
+              else if (index === 0 && blobs[0]) setTimeout(() => { if (!disposed && mine === generation && !started) begin(); }, 2500);
+            }
+            pump();
+            schedule();
+          });
+      }
     }
 
-    // Quietly pull every frame into the browser cache, a few at a time, so scrubbing never waits on the network.
-    function warmAll() {
-      warm = true;
-      let next = 0;
-      const lane = async () => {
-        while (!disposed && next <= LAST) {
-          const index = next++;
-          try { await fetch(url(set(), index), { priority: 'low' }); } catch {}
-          await new Promise((r) => setTimeout(r, 30));
+    // Decoding: only a window of frames around the playhead is held decoded, cropped and scaled to the canvas,
+    // so a draw is a near 1:1 copy and memory stays bounded.
+    function decode(index) {
+      if (bitmaps.has(index) || decoding.has(index) || !blobs[index] || !crop) return;
+      const mine = generation, c = crop, [bw, bh] = size;
+      const job = createImageBitmap(blobs[index], Math.round(c.x), Math.round(c.y), Math.round(c.w), Math.round(c.h), { resizeWidth: bw, resizeHeight: bh, resizeQuality: 'high' })
+        .catch(() => createImageBitmap(blobs[index]).then((full) => ({ full })))
+        .then((result) => {
+          const full = result && result.full;
+          const bitmap = full || result;
+          const rect = full ? { x: 0, y: 0, w: SOURCE[set][0], h: SOURCE[set][1] } : c;
+          if (disposed || mine !== generation || c !== crop) { bitmap.close(); return; }
+          bitmaps.set(index, { bitmap, rect });
+          if (index === 0 && displayed < 0) drawnKey = '';
+        })
+        .catch(() => {})
+        .finally(() => { if (decoding.get(index) === job) decoding.delete(index); schedule(); });
+      decoding.set(index, job);
+    }
+    function decodeAround() {
+      const ahead = Math.round(budget * .65), behind = budget - ahead;
+      let queued = 0;
+      for (let step = 0; step <= ahead && decoding.size < 4; step++) {
+        for (const k of step <= behind ? [wanted + direction * step, wanted - direction * step] : [wanted + direction * step]) {
+          if (k >= 0 && k <= LAST && wants(k) && !bitmaps.has(k)) { decode(k); queued++; }
         }
-      };
-      setTimeout(() => { for (let i = 0; i < 3; i++) lane(); }, 600);
+      }
+      if (bitmaps.size > budget) {
+        const far = [...bitmaps.keys()].sort((a, b) => Math.abs(b - wanted) - Math.abs(a - wanted));
+        for (const k of far) {
+          if (bitmaps.size <= budget) break;
+          if (k === displayed) continue;
+          bitmaps.get(k).bitmap.close();
+          bitmaps.delete(k);
+        }
+      }
+      return queued;
+    }
+
+    function paint(entry, zoom) {
+      const { bitmap, rect } = entry;
+      // The part of the crop we want this frame (the opening push zooms in a little, anchored high so heads stay in).
+      const w = crop.w / zoom, h = crop.h / zoom;
+      const x = crop.x + (crop.w - w) / 2, y = crop.y + (crop.h - h) * .4;
+      const sx = bitmap.width / rect.w, sy = bitmap.height / rect.h;
+      const [dx, dy, dw, dh] = dest;
+      if (dx > 0) { context.fillStyle = '#080706'; context.fillRect(0, 0, surface.width, surface.height); }
+      context.drawImage(bitmap, (x - rect.x) * sx, (y - rect.y) * sy, w * sx, h * sy, dx, dy, dw, dh);
     }
 
     function measure() {
       const ratio = Math.min(devicePixelRatio || 1, narrow.matches ? 2 : 1.5);
-      let width = Math.round(surface.clientWidth * ratio), height = Math.round(surface.clientHeight * ratio);
-      const cap = narrow.matches ? 1600 : 1920;
-      if (width > cap) { height = Math.round(height * cap / width); width = cap; }
-      const size = width + 'x' + height;
-      if (lastSize !== size) {
-        surface.width = width; surface.height = height; lastSize = size;
-        drawnKey = '';
+      const cw = surface.clientWidth, chh = surface.clientHeight;
+      if (!cw || !chh) return;
+      const [iw, ih] = SOURCE[set];
+      const next = cropFor(iw, ih, cw / chh);
+      // Canvas pixels: the screen's pixels, but never more than the source has to offer for this crop.
+      let width = Math.round(cw * ratio), height = Math.round(chh * ratio);
+      const scale = Math.min(1, next.w / width, next.h / height);
+      const pillar = next.w * chh / next.h < cw - 1;
+      width = Math.round(width * scale); height = Math.round(height * scale);
+      const key = width + 'x' + height + '@' + next.x.toFixed(1) + ',' + next.y.toFixed(1);
+      if (!crop || key !== crop.key) {
+        surface.width = width; surface.height = height;
+        context.imageSmoothingEnabled = true;
+        context.imageSmoothingQuality = 'high';
+        const dw = pillar ? Math.round(height * next.w / next.h) : width;
+        dest = [Math.round((width - dw) / 2), 0, dw, height];
+        size = [Math.min(dw, Math.round(next.w)), Math.min(height, Math.round(next.h))];
+        crop = { ...next, key };
+        // A frame budget of about 300 MB decoded on desktop and 140 MB on phones.
+        budget = Math.max(24, Math.min(110, Math.floor((narrow.matches ? 140e6 : 300e6) / (size[0] * size[1] * 4))));
+        for (const entry of bitmaps.values()) entry.bitmap.close();
+        bitmaps.clear(); decoding.clear(); drawnKey = '';
       }
-      const distance = Math.max(1, track.offsetHeight - innerHeight);
-      target = Math.max(0, Math.min(1, -track.getBoundingClientRect().top / distance));
+      const box = track.getBoundingClientRect();
+      trackTop = box.top + scrollY;
+      trackSpan = Math.max(1, track.offsetHeight - innerHeight);
+      onScroll();
+    }
+    function onScroll() {
+      target = clamp01((scrollY - trackTop) / trackSpan);
       schedule();
     }
 
-    function tick() {
+    function tick(now) {
       work = 0;
-      const now = performance.now(), dt = Math.min(.05, (now - (lastTick || now - 16)) / 1000); lastTick = now;
+      const dt = Math.min(.05, (now - (lastTick || now - 16)) / 1000); lastTick = now;
       const delta = target - current;
-      current = Math.abs(delta) < .0003 ? target : current + delta * (1 - Math.exp(-dt * 10));
+      // Critically damped follow: quick to start, no overshoot, settles in about a quarter of a second.
+      current = Math.abs(delta) < .00015 ? target : current + delta * (1 - Math.exp(-dt * 11));
+      if (Math.abs(delta) > .00015) direction = delta < 0 ? -1 : 1;
       const frame = frameAt(current);
-      const wanted = Math.min(LAST, Math.max(0, Math.round(frame)));
-      // Opening close-up: starts tight on the envelope and the statue's feet, then pulls back to the full room.
-      const open = smooth(0, .17, current);
-      // Rest: wide room. On scroll the camera closes in on her, then eases back out as she starts walking.
+      wanted = Math.min(LAST, Math.max(0, Math.round(frame)));
+
       const push = smooth(0, .05, current) * (1 - smooth(.08, .17, current));
-      zoom = 1 + .06 * push;
-      fx = .5;
-      fy = .4;
+      const zoom = 1 + .06 * push;
 
-      // Layers tied to scroll: hero copy out, light spill at the doors, court copy in, slow camera push.
-      const hero = 1 - smooth(.2, .3, current);
-      const mid = smooth(.25, .36, current) * (1 - smooth(.52, .62, current));
-      const court = smooth(.6, .72, current);
-      const glow = Math.max(0, 1 - Math.abs(frame - 168) / 22);
-      stage.style.setProperty('--hero', hero.toFixed(3));
-      stage.style.setProperty('--court', court.toFixed(3));
-      stage.style.setProperty('--mid', mid.toFixed(3));
-      stage.style.setProperty('--glow', (glow * glow * (3 - 2 * glow)).toFixed(3));
-      stage.style.setProperty('--push', (1 + .045 * current).toFixed(4));
-      stage.style.setProperty('--lift', (-30 * smooth(.2, .3, current)).toFixed(1) + 'px');
-      stage.style.setProperty('--court-drift', (22 * (1 - court)).toFixed(1) + 'px');
-      stage.dataset.hero = hero > .08 ? 'on' : 'off';
-      stage.dataset.court = court > .1 ? 'on' : 'off';
-      stage.dataset.mid = mid > .05 ? 'on' : 'off';
+      // Content layers, overlapping so one is always on screen: hero out as the walk line comes in,
+      // walk line out as the Litigation copy rises with the door light.
+      const hero = 1 - smooth(.16, .26, current);
+      const midIn = smooth(.21, .31, current), midOut = 1 - smooth(.49, .565, current), mid = midIn * midOut;
+      const court = smooth(.525, .63, current);
+      const glow = Math.max(0, 1 - Math.abs(frame - DOORS) / 24);
+      write('--hero', hero.toFixed(3));
+      write('--mid', midIn.toFixed(3));
+      write('--mid-out', midOut.toFixed(3));
+      write('--court', court.toFixed(3));
+      write('--glow', (glow * glow * (3 - 2 * glow)).toFixed(3));
+      // Grain moves with the film, one step per frame, so it reads as film stock rather than a dirty screen.
+      write('--gx', (wanted * 53 % 96) + 'px');
+      write('--gy', (wanted * 31 % 96) + 'px');
+      flag('hero', hero > .02 ? 'on' : 'off');
+      flag('mid', mid > .02 ? 'on' : 'off');
+      flag('court', court > .02 ? 'on' : 'off');
 
-      const direction = target < current ? -1 : 1;
-      for (let step = 0; step <= 20; step++) {
-        request(wanted + direction * step);
-        if (step < 4) request(wanted - direction * step);
-      }
-      if (!started) request(0);
-      const fa = Math.min(LAST, Math.floor(frame)), fb = Math.min(LAST, fa + 1), mix = Math.round((frame - fa) * 12) / 12;
-      let first = cache.get(fa), second = cache.get(fb), key;
-      if (false) { key = ''; }
+      pump();
+      decodeAround();
+
+      // Draw the wanted frame, or the nearest decoded one while it arrives. No blending between frames.
+      let best = -1;
+      if (bitmaps.has(wanted)) best = wanted;
       else {
-        let best = -1, gap = 1e9;
-        for (const k of cache.keys()) { const d = Math.abs(k - wanted); if (d < gap) { gap = d; best = k; } }
-        first = best >= 0 ? cache.get(best) : null; second = null;
-        key = best + '::' + zoom.toFixed(3); if (best >= 0) displayed = best;
+        let gap = 1e9;
+        for (const k of bitmaps.keys()) { const d = Math.abs(k - wanted); if (d < gap) { gap = d; best = k; } }
       }
-      if (first && key !== drawnKey) { draw(first, second, mix); drawnKey = key; }
-      if (cache.size > (narrow.matches ? 60 : 80)) {
-        for (const key of [...cache.keys()].sort((a, b) => Math.abs(b - wanted) - Math.abs(a - wanted))) {
-          if (cache.size <= (narrow.matches ? 48 : 64)) break;
-          if (key > 0 && key !== displayed) { const old = cache.get(key); if (old && old.close) old.close(); cache.delete(key); }
+      if (best >= 0 && crop) {
+        const key = best + ':' + zoom.toFixed(4) + ':' + crop.key;
+        if (key !== drawnKey) {
+          const t = debug ? performance.now() : 0;
+          paint(bitmaps.get(best), zoom);
+          drawnKey = key; displayed = best;
+          if (debug) {
+            const gap = Math.abs(best - wanted);
+            if (stats.log) stats.log.push([Math.round(now), wanted, best, bitmaps.size, decoding.size, blobs.filter(Boolean).length]);
+            stats.draws++; stats.drawMs += performance.now() - t; stats.gapSum += gap; stats.maxGap = Math.max(stats.maxGap, gap); if (gap > stride) stats.misses++;
+          }
         }
       }
-      if (Math.abs(delta) > .0003) schedule(); else lastTick = 0;
+      if (Math.abs(target - current) > .00015) schedule(); else lastTick = 0;
     }
 
     function switchSet() {
-      displayed = -1; cache.clear(); unavailable.clear(); loaded = 0; started = false;
-      for (const image of pending.values()) image.removeAttribute('src');
-      pending.clear();
-      request(0);
+      generation++;
+      set = narrow.matches ? 'mobile' : 'desktop';
+      for (const entry of bitmaps.values()) entry.bitmap.close();
+      blobs = []; fetching = new Set(); failed = new Set(); attempts = new Map(); bitmaps = new Map(); decoding = new Map();
+      displayed = -1; crop = null;
       measure();
+      pump();
     }
 
-    request(0);
+    let resizeTimer = 0;
+    const onResize = () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(measure, 120); };
     measure();
-    window.addEventListener('scroll', measure, { passive: true });
-    window.addEventListener('resize', measure);
+    pump();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onResize);
     narrow.addEventListener('change', switchSet);
     return () => {
       disposed = true;
+      generation++;
       cancelAnimationFrame(work);
-      for (const image of pending.values()) image.removeAttribute('src');
-      window.removeEventListener('scroll', measure);
-      window.removeEventListener('resize', measure);
+      clearTimeout(resizeTimer);
+      for (const entry of bitmaps.values()) entry.bitmap.close();
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onResize);
       narrow.removeEventListener('change', switchSet);
     };
-  }, [ok, reduced]);
+  }, [checked, reduced]);
+
+  const showGate = checked && (phase === 'gate' || phase === 'leaving');
+  const landed = phase === 'film';
 
   return (
     <div className="cine">
       <link rel="stylesheet" href="/cinematic/cinematic.css" />
-      <link rel="preload" as="image" href={url('desktop', 0)} media="(min-width: 768px)" />
-      <link rel="preload" as="image" href={url('mobile', 0)} media="(max-width: 767px)" />
-      {checked && !ok && <Gate onAgree={agree} />}
+      {/* No preload tag: the engine starts fetching on mount, behind the disclaimer, which is earlier than the film is ever shown. */}
+      {showGate && <Gate onAgree={agree} leaving={phase === 'leaving'} />}
       <main className={styles.page} inert={!ok}>
-        {ok && reduced ? (
+        {reduced ? (
           <>
             <section className={styles.still} aria-label="Lexora introduction">
-              <img src={url('desktop', 0)} alt="" />
+              <Still index={0} />
+              <header className={styles.header}>
+                <a href="/" aria-label="Lexora home"><img className={styles.headLogo} src="/media/logo.png" alt="Lexora Advocates & Consultants" /></a>
+                <a className={styles.pill} href="/#contact">Speak with us</a>
+              </header>
               <div className={styles.stillCopy}><HeroCopy /></div>
             </section>
             <section className={styles.still} aria-label="Litigation">
-              <img src={url('desktop', LAST)} alt="" />
+              <Still index={LAST} />
               <div className={styles.stillCopy}><CourtCopy /></div>
             </section>
           </>
         ) : (
           <section ref={section} className={styles.timeline} aria-label="Lexora cinematic walkthrough">
-            <div ref={screen} className={styles.screen} data-hero="on" data-court="off" data-mid="off">
+            <div ref={screen} className={styles.screen} data-phase={phase} data-hero="on" data-court="off" data-mid="off">
               <canvas ref={canvas} className={styles.film} aria-hidden="true" />
               <div className={styles.glow} aria-hidden="true" />
+              <div className={styles.grain} aria-hidden="true" />
               <header className={styles.header}>
                 <a href="/" aria-label="Lexora home"><img ref={headLogo} className={styles.headLogo} data-landed={landed} src="/media/logo.png" alt="Lexora Advocates & Consultants" /></a>
                 <a className={styles.pill} href="/#contact">Speak with us</a>
@@ -343,13 +474,14 @@ export default function Walkthrough() {
               <article className={styles.hero}><HeroCopy /></article>
               <article className={styles.mid}><MidCopy /></article>
               <article className={styles.court}><CourtCopy /></article>
-              <div className={styles.loading} data-ready={go} data-landed={landed} aria-hidden={landed}>
+              <div className={styles.loading} data-ready={ready && held} data-loaded={ready} data-landed={landed} aria-hidden="true">
                 <i className={styles.veil} />
                 <i className={styles.aura} />
                 <span ref={loadLogo} className={styles.loadLogo}>
-                  <img className={styles.logoBase} src="/media/logo.png" alt="Lexora Advocates & Consultants" />
-                  <img className={styles.logoShine} src="/media/logo.png" alt="" aria-hidden="true" />
+                  <img className={styles.logoBase} src="/media/logo.png" alt="" />
+                  <img className={styles.logoShine} src="/media/logo.png" alt="" />
                 </span>
+                <i className={styles.bar} style={{ '--p': progress / 100 }} />
               </div>
             </div>
           </section>
