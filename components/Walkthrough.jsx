@@ -15,6 +15,9 @@ const SOURCE = { desktop: [1920, 1080], mobile: [1600, 900], portrait: [640, 108
 // slow again at the doors and the courtroom reveal, then a short hold on her final turn.
 const PACE = [[0, 0], [.28, 66], [.58, 168], [.66, 186], [.95, LAST], [1, LAST]];
 const DOORS = 168;
+// Client asked for darker rooms: every frame is multiplied by this before it reaches the screen (1 = as filmed).
+const SHADE = .8;
+const SHADE_FILL = `rgb(${Math.round(255 * SHADE)} ${Math.round(255 * SHADE)} ${Math.round(255 * SHADE * 1.02)})`;
 // Intro timing, in ms, counted from "I agree".
 const GATE_OUT = 650;
 const LOGO_HOLD = 1700;
@@ -128,7 +131,7 @@ function Still({ index }) {
     <picture>
       <source media="(max-width: 767px) and (max-aspect-ratio: 4/5)" srcSet={url('portrait', index)} />
       <source media="(max-width: 767px)" srcSet={url('mobile', index)} />
-      <img src={url('desktop', index)} alt="" />
+      <img src={url('desktop', index)} alt="" style={{ filter: `brightness(${SHADE})` }} />
     </picture>
   );
 }
@@ -323,6 +326,12 @@ export default function Walkthrough() {
       const [dx, dy, dw, dh] = dest;
       if (dx > 0) { context.fillStyle = '#080706'; context.fillRect(0, 0, surface.width, surface.height); }
       context.drawImage(bitmap, (x - rect.x) * sx, (y - rect.y) * sy, w * sx, h * sy, dx, dy, dw, dh);
+      if (SHADE < 1) {
+        context.globalCompositeOperation = 'multiply';
+        context.fillStyle = SHADE_FILL;
+        context.fillRect(dx, dy, dw, dh);
+        context.globalCompositeOperation = 'source-over';
+      }
     }
 
     function measure() {
