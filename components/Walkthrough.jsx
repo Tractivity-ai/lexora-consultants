@@ -34,9 +34,12 @@ const SHADE_FILL = `rgb(${Math.round(255 * SHADE)} ${Math.round(255 * SHADE)} ${
 const easeStep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const shadeFill = (index) => {
   if (index < 515) return SHADE_FILL;
-  const f = 1 - .3 * easeStep(515, 548, index) + .08 * easeStep(570, 600, index);
-  const v = Math.round(255 * SHADE * f);
-  return `rgb(${v} ${v} ${Math.round(v * 1.02)})`;
+  const dip = easeStep(515, 545, index), back = easeStep(585, 620, index);
+  const f = 1 - .5 * dip + .22 * back;
+  const warm = dip * (1 - back);
+  const v = 255 * SHADE * f;
+  // Through the bloom the multiply is also tinted amber, so the white haze reads as warm light and not grey.
+  return `rgb(${Math.round(v)} ${Math.round(v * (1 - .1 * warm))} ${Math.round(v * (1 - .26 * warm))})`;
 };
 // Intro timing, in ms, counted from "I agree".
 const GATE_OUT = 650;
