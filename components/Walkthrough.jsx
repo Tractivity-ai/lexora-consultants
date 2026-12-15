@@ -4,10 +4,10 @@ import { useEffect, useRef, useState } from 'react';
 import styles from './Walkthrough.module.css';
 import { DIS_TITLE, DIS_BODY, DIS_ACK } from './disclaimerText';
 
-const ROOT = '/cinematic/film3';
+const ROOT = '/cinematic/film4';
 // Phones in portrait use their own set: a 640x1080 centre cut of the desktop frames with a light sharpen,
 // so a phone gets native 1080-line detail at about half the download of the old 1600 px mobile set.
-const PORTRAIT = '/cinematic/film3-portrait';
+const PORTRAIT = '/cinematic/film4-portrait';
 const LAST = 287;
 // Source frame sizes of the two sets.
 const SOURCE = { desktop: [1920, 1080], mobile: [1600, 900], portrait: [640, 1080] };
