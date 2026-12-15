@@ -12,8 +12,8 @@ const LAST = 287;
 // Source frame sizes of the two sets.
 const SOURCE = { desktop: [1920, 1080], mobile: [1600, 900], portrait: [640, 1080] };
 // Scroll progress to film frame. Slow on the step down, quick on the walk,
-// slow again at the doors and the courtroom reveal, then a short hold on her final turn.
-const PACE = [[0, 0], [.28, 66], [.58, 168], [.66, 186], [.95, LAST], [1, LAST]];
+// slow again at the doors and the courtroom reveal, then a short hold on her final turn. The walk after the doors gets the longest scroll so each step reads.
+const PACE = [[0, 0], [.28, 66], [.58, 168], [.66, 186], [.88, 241], [.95, LAST], [1, LAST]];
 const DOORS = 168;
 // Client asked for darker rooms: every frame is multiplied by this before it reaches the screen (1 = as filmed).
 const SHADE = .8;
