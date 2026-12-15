@@ -29,6 +29,15 @@ const DOORS = [168, 387, 553];
 // Client asked for darker rooms: every frame is multiplied by this before it reaches the screen (1 = as filmed).
 const SHADE = .8;
 const SHADE_FILL = `rgb(${Math.round(255 * SHADE)} ${Math.round(255 * SHADE)} ${Math.round(255 * SHADE * 1.02)})`;
+// The doorway bloom into Property and the daylit library are far brighter than the rooms before them,
+// so they are held down to sit with the rest of the film.
+const easeStep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const shadeFill = (index) => {
+  if (index < 515) return SHADE_FILL;
+  const f = 1 - .3 * easeStep(515, 548, index) + .08 * easeStep(570, 600, index);
+  const v = Math.round(255 * SHADE * f);
+  return `rgb(${v} ${v} ${Math.round(v * 1.02)})`;
+};
 // Intro timing, in ms, counted from "I agree".
 const GATE_OUT = 650;
 const LOGO_HOLD = 1700;
@@ -355,7 +364,7 @@ export default function Walkthrough() {
       return queued;
     }
 
-    function paint(entry, zoom) {
+    function paint(entry, zoom, index) {
       const { bitmap, rect } = entry;
       // The part of the crop we want this frame (the opening push zooms in a little, anchored high so heads stay in).
       const w = crop.w / zoom, h = crop.h / zoom;
@@ -366,7 +375,7 @@ export default function Walkthrough() {
       context.drawImage(bitmap, (x - rect.x) * sx, (y - rect.y) * sy, w * sx, h * sy, dx, dy, dw, dh);
       if (SHADE < 1) {
         context.globalCompositeOperation = 'multiply';
-        context.fillStyle = SHADE_FILL;
+        context.fillStyle = shadeFill(index);
         context.fillRect(dx, dy, dw, dh);
         context.globalCompositeOperation = 'source-over';
       }
@@ -470,7 +479,7 @@ export default function Walkthrough() {
         const key = best + ':' + zoom.toFixed(4) + ':' + crop.key;
         if (key !== drawnKey) {
           const t = debug ? performance.now() : 0;
-          paint(bitmaps.get(best), zoom);
+          paint(bitmaps.get(best), zoom, best);
           drawnKey = key; displayed = best;
           if (debug) {
             const gap = Math.abs(best - wanted);
