@@ -5,8 +5,8 @@
 .page{--arrive:cubic-bezier(.16,1,.3,1);--fly:cubic-bezier(.76,0,.24,1);--cream:#f5ede2;--sand:#e3c8a9;background:#080706;color:var(--cream);min-height:100svh;font-family:WalkthroughManrope,system-ui,sans-serif}
 
 /* Phone first. */
-.timeline{position:relative;height:560svh}
-.screen{--hero:1;--court:0;--mid:0;--mid-out:1;--glow:0;position:sticky;top:0;height:100svh;isolation:isolate;overflow:hidden;background:#080706}
+.timeline{position:relative;height:1180svh}
+.screen{--hero:1;--court:0;--court-out:1;--arb:0;--arb-out:1;--prop:0;--mid:0;--mid-out:1;--glow:0;position:sticky;top:0;height:100svh;isolation:isolate;overflow:hidden;background:#080706}
 .film{position:absolute;inset:0;width:100%;height:100%;display:block;transform:scale(1.035);transition:transform 2.8s var(--arrive)}
 .screen[data-phase=travel] .film,.screen[data-phase=film] .film{transform:none}
 /* A fine, still dither, just enough to break up banding in the dark gradients. It no longer moves with the film:
@@ -39,14 +39,16 @@
 .page a:focus-visible{outline:2px solid #fffaf2;outline-offset:3px;box-shadow:0 0 0 6px #080706b3}
 
 /* Copy layers */
-.hero,.mid,.court{z-index:2;position:absolute;inset-inline:1.25rem;bottom:max(2rem,calc(env(safe-area-inset-bottom) + 1.15rem));max-width:36rem;color:var(--cream)}
+.hero,.mid,.court,.arb,.prop{z-index:2;position:absolute;inset-inline:1.25rem;bottom:max(2rem,calc(env(safe-area-inset-bottom) + 1.15rem));max-width:36rem;color:var(--cream)}
 /* Each layer feeds its own in and out progress to the masked words inside it. */
 .hero{--in:1;--out:var(--hero);transform:translate3d(0,calc((1 - var(--hero)) * -1.2rem),0)}
 .mid{--in:var(--mid);--out:var(--mid-out);transform:translate3d(0,calc((1 - var(--mid-out)) * -1rem),0)}
-.court{--in:var(--court);--out:1;transform:translate3d(0,calc((1 - var(--court)) * .8rem),0)}
+.court{--in:var(--court);--out:var(--court-out);transform:translate3d(0,calc((1 - var(--court)) * .8rem - (1 - var(--court-out)) * 1rem),0)}
+.arb{--in:var(--arb);--out:var(--arb-out);transform:translate3d(0,calc((1 - var(--arb)) * .8rem - (1 - var(--arb-out)) * 1rem),0)}
+.prop{--in:var(--prop);--out:1;transform:translate3d(0,calc((1 - var(--prop)) * .8rem),0)}
 .hero .actions{opacity:clamp(0, calc(var(--hero) * 2.2 - 1.2), 1);transform:translate3d(0,calc((1 - var(--hero)) * -.8rem),0)}
-.screen[data-hero=on] .hero,.screen[data-mid=on] .mid,.screen[data-court=on] .court{will-change:transform}
-.screen[data-hero=off] .hero,.screen[data-court=off] .court,.screen[data-mid=off] .mid{visibility:hidden;pointer-events:none}
+.screen[data-hero=on] .hero,.screen[data-mid=on] .mid,.screen[data-court=on] .court,.screen[data-arb=on] .arb,.screen[data-prop=on] .prop{will-change:transform}
+.screen[data-hero=off] .hero,.screen[data-court=off] .court,.screen[data-mid=off] .mid,.screen[data-arb=off] .arb,.screen[data-prop=off] .prop{visibility:hidden;pointer-events:none}
 
 /* Masked word reveal, scrubbed by scroll. Words rise into view from below their baseline in reading order,
    and leave upward in reading order, so the copy reads like a film title being set and struck.
@@ -56,16 +58,16 @@
 .w,.mw,.cw{--tin:clamp(0, calc(var(--in) * 1.96 - var(--i) * .08), 1);--tout:clamp(0, calc(var(--out) * 1.96 - (12 - var(--i)) * .08), 1);display:inline-block;transform:translate3d(0,calc((1 - var(--tin)) * 115% - (1 - var(--tout)) * 115%),0);opacity:calc(.25 + .75 * min(var(--tin), var(--tout)))}
 .block>.cw{display:block}
 /* The Litigation copy catches the light spilling from the courtroom doors. */
-.court .title{text-shadow:0 0 calc(var(--glow) * 30px) rgb(255 214 160 / calc(var(--glow) * .4))}
-.court li{position:relative}
-.court li::before{--tin:clamp(0, calc(var(--in) * 1.96 - (var(--i) - 1.5) * .08), 1);content:"";position:absolute;inset:0 0 auto 0;height:1px;background:#e2c6a499;transform:scaleX(var(--tin));transform-origin:0 50%}
+.court .title,.arb .title,.prop .title{text-shadow:0 0 calc(var(--glow) * 30px) rgb(255 214 160 / calc(var(--glow) * .4))}
+.court li,.arb li,.prop li{position:relative}
+.court li::before,.arb li::before,.prop li::before{--tin:clamp(0, calc(var(--in) * 1.96 - (var(--i) - 1.5) * .08), 1);content:"";position:absolute;inset:0 0 auto 0;height:1px;background:#e2c6a499;transform:scaleX(var(--tin));transform-origin:0 50%}
 
 /* Type */
 .kicker{display:block;text-transform:uppercase;letter-spacing:.13em;font:400 .72rem/1.5 WalkthroughMono,monospace;color:var(--sand)}
 .title{font:600 clamp(2rem,8.4vw,3.6rem)/1.04 WalkthroughManrope,system-ui,sans-serif;margin:.6rem 0 1.1rem;letter-spacing:-.045em;color:inherit;text-wrap:balance}
 .caption{margin:0;text-transform:uppercase;letter-spacing:.13em;font:400 .73rem/1.5 WalkthroughMono,monospace;color:var(--sand)}
-.court ul,.stillCopy ul{margin:0;padding:0;list-style:none;max-width:32rem}
-.court li,.stillCopy li{padding:.55rem 0;color:#f2e6d6;font-size:.88rem;line-height:1.4}
+.court ul,.arb ul,.prop ul,.stillCopy ul{margin:0;padding:0;list-style:none;max-width:32rem}
+.court li,.arb li,.prop li,.stillCopy li{padding:.55rem 0;color:#f2e6d6;font-size:.88rem;line-height:1.4}
 .actions{display:flex;flex-wrap:wrap;gap:.6rem}
 
 /* Hero entrance plays once, when the logo starts its flight, not behind the disclaimer.
@@ -111,14 +113,14 @@
   .header{inset-inline:4vw}
   .headLogo{width:clamp(10rem,13vw,15rem)}
   .page .pill{font-size:.8rem;padding:0 1.15rem}
-  .hero,.mid,.court{inset-inline:4vw;bottom:9vh;max-width:31rem}
+  .hero,.mid,.court,.arb,.prop{inset-inline:4vw;bottom:9vh;max-width:31rem}
   .title{font-size:clamp(2.2rem,3.5vw,3.4rem)}
-  .court li,.stillCopy li{font-size:.95rem}
+  .court li,.arb li,.prop li,.stillCopy li{font-size:.95rem}
   .stillCopy{padding:4vw 4vw 7vh}
-  .timeline{height:640svh}
+  .timeline{height:1349svh}
 }
 /* Short landscape screens (ultra-wide monitors, laptops with toolbars): keep the copy compact. */
-@media(min-width:768px) and (max-height:960px){.title{font-size:clamp(2.1rem,5.4vh,3.1rem)}.hero,.mid,.court{bottom:8vh}}
+@media(min-width:768px) and (max-height:960px){.title{font-size:clamp(2.1rem,5.4vh,3.1rem)}.hero,.mid,.court,.arb,.prop{bottom:8vh}}
 @media(prefers-reduced-motion:reduce){.film{transform:none;transition:none}}
 .stillCopy .w,.stillCopy .mw,.stillCopy .cw{transform:none;translate:none;opacity:1}
 .stillCopy .court li::before,.stillCopy li::before{display:none}

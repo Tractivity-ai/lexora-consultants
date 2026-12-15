@@ -8,13 +8,24 @@ const ROOT = '/cinematic/film4';
 // Phones in portrait use their own set: a 640x1080 centre cut of the desktop frames with a light sharpen,
 // so a phone gets native 1080-line detail at about half the download of the old 1600 px mobile set.
 const PORTRAIT = '/cinematic/film4-portrait';
-const LAST = 287;
+// The first 288 frames live in film4 and are untouched. Everything after the courtroom reveal is in film5:
+// the walk to the side door, the Arbitration room and the walk on into Property, all one continuous take.
+const NEW_ROOT = '/cinematic/film5';
+const FIRST_NEW = 288;
+const LAST = 628;
+const COURT_STILL = 287;
 // Source frame sizes of the two sets.
 const SOURCE = { desktop: [1920, 1080], mobile: [1600, 900], portrait: [640, 1080] };
 // Scroll progress to film frame. Slow on the step down, quick on the walk,
 // slow again at the doors and the courtroom reveal, then a short hold on her final turn. The walk after the doors gets the longest scroll so each step reads.
-const PACE = [[0, 0], [.28, 66], [.58, 168], [.66, 186], [.88, 241], [.95, LAST], [1, LAST]];
-const DOORS = 168;
+// Up to frame 287 this is the old map with its scroll positions scaled by OLD_H / NEW_H, so the opening feels exactly as before.
+// After it, each new scene gets its own run of scroll: the walk to the side door, Arbitration, Property.
+const OLD_H = 560, NEW_H = 1180;
+const K = NEW_H / OLD_H;
+const PACE = [[0, 0], [.28 / K, 66], [.58 / K, 168], [.66 / K, 186], [.88 / K, 241], [.95 / K, 287],
+  [.6246, 395], [.7873, 508], [.9602, LAST], [1, LAST]];
+// Door-light moments: the courtroom doors, the side door out of the courtroom, the bloom between Arbitration and Property.
+const DOORS = [168, 387, 553];
 // Client asked for darker rooms: every frame is multiplied by this before it reaches the screen (1 = as filmed).
 const SHADE = .8;
 const SHADE_FILL = `rgb(${Math.round(255 * SHADE)} ${Math.round(255 * SHADE)} ${Math.round(255 * SHADE * 1.02)})`;
@@ -34,7 +45,11 @@ function frameAt(p) {
   }
   return LAST;
 }
-const url = (set, index) => (set === 'portrait' ? PORTRAIT : ROOT + '/' + set) + '/' + String(index + 1).padStart(4, '0') + '.webp';
+const url = (set, index) => {
+  const name = String(index + 1).padStart(4, '0') + '.webp';
+  if (index >= FIRST_NEW) return NEW_ROOT + '/' + set + '/' + name;
+  return (set === 'portrait' ? PORTRAIT : ROOT + '/' + set) + '/' + name;
+};
 const setFor = () => innerWidth >= 768 ? 'desktop' : innerWidth / innerHeight < .8 ? 'portrait' : 'mobile';
 
 // Which part of the source frame fills a screen of this shape. Wide screens crop height, keeping the
@@ -122,6 +137,29 @@ function CourtCopy() {
       <li style={{ '--i': 8 }}><Line cls={styles.cw} i={8} block>Civil, commercial and criminal litigation</Line></li>
       <li style={{ '--i': 9 }}><Line cls={styles.cw} i={9} block>Bombay High Court, Nagpur Bench, district courts and tribunals</Line></li>
       <li style={{ '--i': 10 }}><Line cls={styles.cw} i={10} block>Government, PSU and statutory advisory</Line></li>
+    </ul>
+  </>;
+}
+
+function ArbCopy() {
+  return <>
+    <p className={styles.caption}><Line cls={styles.cw} i={0}>Arbitration</Line></p>
+    <h2 className={styles.title}><Words text="Not every matter needs a courtroom." cls={styles.cw} from={1} /></h2>
+    <ul>
+      <li style={{ '--i': 8 }}><Line cls={styles.cw} i={8} block>Settlement and conciliation</Line></li>
+      <li style={{ '--i': 9 }}><Line cls={styles.cw} i={9} block>Enforcement and challenge of awards</Line></li>
+    </ul>
+  </>;
+}
+
+function PropCopy() {
+  return <>
+    <p className={styles.caption}><Line cls={styles.cw} i={0}>Property</Line></p>
+    <h2 className={styles.title}><Words text="Ownership, checked before it matters." cls={styles.cw} from={1} /></h2>
+    <ul>
+      <li style={{ '--i': 8 }}><Line cls={styles.cw} i={8} block>Title verification and legal search reports</Line></li>
+      <li style={{ '--i': 9 }}><Line cls={styles.cw} i={9} block>Conveyancing and documentation</Line></li>
+      <li style={{ '--i': 10 }}><Line cls={styles.cw} i={10} block>RERA compliance and representation</Line></li>
     </ul>
   </>;
 }
@@ -379,23 +417,38 @@ export default function Walkthrough() {
       const frame = frameAt(current);
       wanted = Math.min(LAST, Math.max(0, Math.round(frame)));
 
-      const push = smooth(0, .05, current) * (1 - smooth(.08, .17, current));
+      // The opening layers keep their original timings: q is scroll progress on the old 560svh scale.
+      const q = Math.min(1, current * K);
+      const push = smooth(0, .05, q) * (1 - smooth(.08, .17, q));
       const zoom = 1 + .06 * push;
 
       // Content layers, overlapping so one is always on screen: hero out as the walk line comes in,
       // walk line out as the Litigation copy rises with the door light.
-      const hero = 1 - smooth(.165, .27, current);
-      const midIn = smooth(.175, .29, current), midOut = 1 - smooth(.485, .545, current), mid = midIn * midOut;
-      const court = smooth(.5, .615, current);
-      const glow = Math.max(0, 1 - Math.abs(frame - DOORS) / 24);
+      const hero = 1 - smooth(.165, .27, q);
+      const midIn = smooth(.175, .29, q), midOut = 1 - smooth(.485, .545, q), mid = midIn * midOut;
+      const court = smooth(.5, .615, q);
+      // After the courtroom reveal the copy follows the film by frame: Litigation leaves as she walks to the side door,
+      // Arbitration rises as the room opens and leaves as the far door lights, Property arrives out of the bloom and stays.
+      const courtOut = 1 - smooth(340, 372, frame);
+      const arb = smooth(416, 451, frame), arbOut = 1 - smooth(480, 505, frame);
+      const prop = smooth(572, 604, frame);
+      let glow = 0;
+      for (const d of DOORS) glow = Math.max(glow, 1 - Math.abs(frame - d) / 24);
+      glow = Math.max(0, glow);
       write('--hero', hero.toFixed(3));
       write('--mid', midIn.toFixed(3));
       write('--mid-out', midOut.toFixed(3));
       write('--court', court.toFixed(3));
+      write('--court-out', courtOut.toFixed(3));
+      write('--arb', arb.toFixed(3));
+      write('--arb-out', arbOut.toFixed(3));
+      write('--prop', prop.toFixed(3));
       write('--glow', (glow * glow * (3 - 2 * glow)).toFixed(3));
       flag('hero', hero > .02 ? 'on' : 'off');
       flag('mid', mid > .02 ? 'on' : 'off');
-      flag('court', court > .02 ? 'on' : 'off');
+      flag('court', court * courtOut > .02 ? 'on' : 'off');
+      flag('arb', arb * arbOut > .02 ? 'on' : 'off');
+      flag('prop', prop > .02 ? 'on' : 'off');
 
       pump();
       decodeAround();
@@ -478,13 +531,21 @@ export default function Walkthrough() {
               <div className={styles.stillCopy}><HeroCopy /></div>
             </section>
             <section className={styles.still} aria-label="Litigation">
-              <Still index={LAST} />
+              <Still index={COURT_STILL} />
               <div className={styles.stillCopy}><CourtCopy /></div>
+            </section>
+            <section className={styles.still} aria-label="Arbitration">
+              <Still index={452} />
+              <div className={styles.stillCopy}><ArbCopy /></div>
+            </section>
+            <section className={styles.still} aria-label="Property">
+              <Still index={LAST} />
+              <div className={styles.stillCopy}><PropCopy /></div>
             </section>
           </>
         ) : (
           <section ref={section} className={styles.timeline} aria-label="Lexora cinematic walkthrough">
-            <div ref={screen} className={styles.screen} data-phase={phase} data-hero="on" data-court="off" data-mid="off">
+            <div ref={screen} className={styles.screen} data-phase={phase} data-hero="on" data-court="off" data-mid="off" data-arb="off" data-prop="off">
               <canvas ref={canvas} className={styles.film} aria-hidden="true" />
               <div className={styles.glow} aria-hidden="true" />
               <div className={styles.grain} aria-hidden="true" />
@@ -495,6 +556,8 @@ export default function Walkthrough() {
               <article className={styles.hero}><HeroCopy /></article>
               <article className={styles.mid}><MidCopy /></article>
               <article className={styles.court}><CourtCopy /></article>
+              <article className={styles.arb}><ArbCopy /></article>
+              <article className={styles.prop}><PropCopy /></article>
               <div className={styles.loading} data-ready={ready && held} data-loaded={ready} data-landed={landed} aria-hidden="true">
                 <i className={styles.veil} />
                 <i className={styles.aura} />
