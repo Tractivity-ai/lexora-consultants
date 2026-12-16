@@ -12,7 +12,10 @@ const PORTRAIT = '/cinematic/film4-portrait';
 // the walk to the side door, the Arbitration room and the walk on into Property, all one continuous take.
 const NEW_ROOT = '/cinematic/film5';
 const FIRST_NEW = 288;
-const LAST = 628;
+// film6 carries the walk from Property through the doors into the Banking hall, then down the hall and through its doors into the Corporate and MSME office.
+const NEW_ROOT2 = '/cinematic/film6';
+const FIRST_NEW2 = 629;
+const LAST = 868;
 const COURT_STILL = 287;
 // Source frame sizes of the two sets.
 const SOURCE = { desktop: [1920, 1080], mobile: [1600, 900], portrait: [640, 1080] };
@@ -20,10 +23,19 @@ const SOURCE = { desktop: [1920, 1080], mobile: [1600, 900], portrait: [640, 108
 // slow again at the doors and the courtroom reveal, then a short hold on her final turn. The walk after the doors gets the longest scroll so each step reads.
 // Up to frame 287 this is the old map with its scroll positions scaled by OLD_H / NEW_H, so the opening feels exactly as before.
 // After it, each new scene gets its own run of scroll: the walk to the side door, Arbitration, Property.
-const OLD_H = 560, NEW_H = 1180;
+const OLD_H = 560, NEW_H = 1588;
 const K = NEW_H / OLD_H;
 const PACE = [[0, 0], [.28 / K, 66], [.58 / K, 168], [.66 / K, 186], [.88 / K, 241], [.95 / K, 287],
-  [.6246, 395], [.7873, 508], [.9602, LAST], [1, LAST]];
+  [737 / NEW_H, 395], [929 / NEW_H, 508], [1133 / NEW_H, 628],
+  // Banking and Corporate: the scroll spent on each frame follows how fast the camera is actually moving, so the walk reads at an even pace
+  // instead of easing in and out at the start and end of each clip.
+  [1139.8 / NEW_H, 634], [1146.5 / NEW_H, 640], [1153.4 / NEW_H, 646], [1161.9 / NEW_H, 652], [1173.2 / NEW_H, 658], [1186.7 / NEW_H, 664],
+  [1201.5 / NEW_H, 670], [1216.4 / NEW_H, 676], [1231.0 / NEW_H, 682], [1247.1 / NEW_H, 688], [1264.0 / NEW_H, 694], [1275.1 / NEW_H, 700],
+  [1281.9 / NEW_H, 706], [1289.8 / NEW_H, 712], [1302.0 / NEW_H, 718], [1309.3 / NEW_H, 724], [1316.1 / NEW_H, 730], [1322.9 / NEW_H, 736],
+  [1329.6 / NEW_H, 742], [1336.4 / NEW_H, 748], [1343.2 / NEW_H, 754], [1350.0 / NEW_H, 760], [1356.7 / NEW_H, 766], [1363.6 / NEW_H, 772],
+  [1371.2 / NEW_H, 778], [1379.7 / NEW_H, 784], [1389.6 / NEW_H, 790], [1402.2 / NEW_H, 796], [1417.2 / NEW_H, 802], [1434.1 / NEW_H, 808],
+  [1451.0 / NEW_H, 814], [1467.9 / NEW_H, 820], [1484.9 / NEW_H, 826], [1499.6 / NEW_H, 832], [1507.1 / NEW_H, 838], [1513.9 / NEW_H, 844],
+  [1520.7 / NEW_H, 850], [1527.5 / NEW_H, 856], [1534.2 / NEW_H, 862], [1541.0 / NEW_H, 868], [1, LAST]];
 // Door-light moments: the courtroom doors, the side door out of the courtroom, the bloom between Arbitration and Property.
 const DOORS = [168, 387, 553];
 // Client asked for darker rooms: every frame is multiplied by this before it reaches the screen (1 = as filmed).
@@ -35,7 +47,9 @@ const easeStep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b -
 const shadeFill = (index) => {
   if (index < 515) return SHADE_FILL;
   const dip = easeStep(515, 545, index), back = easeStep(585, 620, index);
-  const f = 1 - .5 * dip + .22 * back;
+  // The Banking hall is a little darker than the Property room and the sunlit office brighter again, so the multiply is eased up through the hall doors
+  // and back down in the office to keep what reaches the screen at about the same level.
+  const f = 1 - .5 * dip + .22 * back + .1 * easeStep(676, 712, index) - .12 * easeStep(810, 850, index);
   const warm = dip * (1 - back);
   const v = 255 * SHADE * f;
   // Through the bloom the multiply is also tinted amber, so the white haze reads as warm light and not grey.
@@ -59,6 +73,7 @@ function frameAt(p) {
 }
 const url = (set, index) => {
   const name = String(index + 1).padStart(4, '0') + '.webp';
+  if (index >= FIRST_NEW2) return NEW_ROOT2 + '/' + set + '/' + name;
   if (index >= FIRST_NEW) return NEW_ROOT + '/' + set + '/' + name;
   return (set === 'portrait' ? PORTRAIT : ROOT + '/' + set) + '/' + name;
 };
@@ -160,6 +175,30 @@ function ArbCopy() {
     <ul>
       <li style={{ '--i': 8 }}><Line cls={styles.cw} i={8} block>Settlement and conciliation</Line></li>
       <li style={{ '--i': 9 }}><Line cls={styles.cw} i={9} block>Enforcement and challenge of awards</Line></li>
+    </ul>
+  </>;
+}
+
+function BankCopy() {
+  return <>
+    <p className={styles.caption}><Line cls={styles.cw} i={0}>Banking, finance and recovery</Line></p>
+    <h2 className={styles.title}><Words text="From sanction to recovery, in good order." cls={styles.cw} from={1} /></h2>
+    <ul>
+      <li style={{ '--i': 8 }}><Line cls={styles.cw} i={8} block>Security and loan documents</Line></li>
+      <li style={{ '--i': 9 }}><Line cls={styles.cw} i={9} block>SARFAESI, DRT and DRAT proceedings</Line></li>
+      <li style={{ '--i': 10 }}><Line cls={styles.cw} i={10} block>Section 138 cheque matters</Line></li>
+    </ul>
+  </>;
+}
+
+function CorpCopy() {
+  return <>
+    <p className={styles.caption}><Line cls={styles.cw} i={0}>Corporate and MSME advisory</Line></p>
+    <h2 className={styles.title}><Words text="Contracts that hold." cls={styles.cw} from={1} /></h2>
+    <ul>
+      <li style={{ '--i': 8 }}><Line cls={styles.cw} i={8} block>Drafting and vetting</Line></li>
+      <li style={{ '--i': 9 }}><Line cls={styles.cw} i={9} block>Labour advisory, compliance and risk assessment</Line></li>
+      <li style={{ '--i': 10 }}><Line cls={styles.cw} i={10} block>Retainer advisory</Line></li>
     </ul>
   </>;
 }
@@ -443,7 +482,10 @@ export default function Walkthrough() {
       // Arbitration rises as the room opens and leaves as the far door lights, Property arrives out of the bloom and stays.
       const courtOut = 1 - smooth(340, 372, frame);
       const arb = smooth(416, 451, frame), arbOut = 1 - smooth(480, 505, frame);
-      const prop = smooth(572, 604, frame);
+      // Property leaves as she reaches the doors out of its room; Banking rises once she is in the hall and leaves at the hall doors; Corporate arrives in the office and stays.
+      const prop = smooth(572, 604, frame), propOut = 1 - smooth(660, 684, frame);
+      const bank = smooth(706, 730, frame), bankOut = 1 - smooth(782, 806, frame);
+      const corp = smooth(826, 852, frame);
       let glow = 0;
       for (const d of DOORS) glow = Math.max(glow, 1 - Math.abs(frame - d) / 24);
       glow = Math.max(0, glow);
@@ -455,12 +497,18 @@ export default function Walkthrough() {
       write('--arb', arb.toFixed(3));
       write('--arb-out', arbOut.toFixed(3));
       write('--prop', prop.toFixed(3));
+      write('--prop-out', propOut.toFixed(3));
+      write('--bank', bank.toFixed(3));
+      write('--bank-out', bankOut.toFixed(3));
+      write('--corp', corp.toFixed(3));
       write('--glow', (glow * glow * (3 - 2 * glow)).toFixed(3));
       flag('hero', hero > .02 ? 'on' : 'off');
       flag('mid', mid > .02 ? 'on' : 'off');
       flag('court', court * courtOut > .02 ? 'on' : 'off');
       flag('arb', arb * arbOut > .02 ? 'on' : 'off');
-      flag('prop', prop > .02 ? 'on' : 'off');
+      flag('prop', prop * propOut > .02 ? 'on' : 'off');
+      flag('bank', bank * bankOut > .02 ? 'on' : 'off');
+      flag('corp', corp > .02 ? 'on' : 'off');
 
       pump();
       decodeAround();
@@ -551,13 +599,21 @@ export default function Walkthrough() {
               <div className={styles.stillCopy}><ArbCopy /></div>
             </section>
             <section className={styles.still} aria-label="Property">
-              <Still index={LAST} />
+              <Still index={628} />
               <div className={styles.stillCopy}><PropCopy /></div>
+            </section>
+            <section className={styles.still} aria-label="Banking, finance and recovery">
+              <Still index={748} />
+              <div className={styles.stillCopy}><BankCopy /></div>
+            </section>
+            <section className={styles.still} aria-label="Corporate and MSME advisory">
+              <Still index={LAST} />
+              <div className={styles.stillCopy}><CorpCopy /></div>
             </section>
           </>
         ) : (
           <section ref={section} className={styles.timeline} aria-label="Lexora cinematic walkthrough">
-            <div ref={screen} className={styles.screen} data-phase={phase} data-hero="on" data-court="off" data-mid="off" data-arb="off" data-prop="off">
+            <div ref={screen} className={styles.screen} data-phase={phase} data-hero="on" data-court="off" data-mid="off" data-arb="off" data-prop="off" data-bank="off" data-corp="off">
               <canvas ref={canvas} className={styles.film} aria-hidden="true" />
               <div className={styles.glow} aria-hidden="true" />
               <div className={styles.grain} aria-hidden="true" />
@@ -570,6 +626,8 @@ export default function Walkthrough() {
               <article className={styles.court}><CourtCopy /></article>
               <article className={styles.arb}><ArbCopy /></article>
               <article className={styles.prop}><PropCopy /></article>
+              <article className={styles.bank}><BankCopy /></article>
+              <article className={styles.corp}><CorpCopy /></article>
               <div className={styles.loading} data-ready={ready && held} data-loaded={ready} data-landed={landed} aria-hidden="true">
                 <i className={styles.veil} />
                 <i className={styles.aura} />
