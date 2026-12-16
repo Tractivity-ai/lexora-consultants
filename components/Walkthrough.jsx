@@ -62,11 +62,29 @@ const TRAVEL = 1150;
 
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+// The opening keeps its straight segments exactly as before. From the courtroom reveal on, the map is a monotone cubic through the same points,
+// so the film's speed changes gradually where one stretch of scroll meets the next instead of in steps, and it settles to a stop at the end.
+const SMOOTH_FROM = PACE.findIndex((k) => k[1] === COURT_STILL);
+const TANGENT = PACE.map((k, i) => {
+  if (i < SMOOTH_FROM) return 0;
+  const n = PACE.length;
+  const sec = (a, b) => (PACE[b][1] - PACE[a][1]) / (PACE[b][0] - PACE[a][0]);
+  if (i === n - 1) return 0;
+  const sR = sec(i, i + 1);
+  if (i === SMOOTH_FROM) return Math.min(sec(i - 1, i), 3 * sR);
+  const sL = sec(i - 1, i);
+  if (sL * sR <= 0) return 0;
+  const h0 = PACE[i][0] - PACE[i - 1][0], h1 = PACE[i + 1][0] - PACE[i][0];
+  return 3 * (h0 + h1) / ((2 * h1 + h0) / sL + (h1 + 2 * h0) / sR);
+});
 function frameAt(p) {
   for (let i = 1; i < PACE.length; i++) {
     if (p <= PACE[i][0]) {
       const [p0, f0] = PACE[i - 1], [p1, f1] = PACE[i];
-      return f0 + (f1 - f0) * ((p - p0) / (p1 - p0));
+      const t = (p - p0) / (p1 - p0);
+      if (i - 1 < SMOOTH_FROM) return f0 + (f1 - f0) * t;
+      const h = p1 - p0, t2 = t * t, t3 = t2 * t;
+      return (2 * t3 - 3 * t2 + 1) * f0 + (t3 - 2 * t2 + t) * h * TANGENT[i - 1] + (-2 * t3 + 3 * t2) * f1 + (t3 - t2) * h * TANGENT[i];
     }
   }
   return LAST;
