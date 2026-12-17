@@ -27,7 +27,7 @@ const SOURCE = { desktop: [1920, 1080], mobile: [1600, 900], portrait: [640, 108
 // After it, each new scene gets its own run of scroll: the walk to the side door, Arbitration, Property.
 const OLD_H = 560, NEW_H = 2173;
 const K = NEW_H / OLD_H;
-const PACE = [[0, 0], [.28 / K, 66], [.58 / K, 168], [.66 / K, 186], [.88 / K, 241], [.95 / K, 287],
+const PACE = [[0, 0], [.28 / K, 66], [.58 / K, 168], [(.66 * OLD_H + 35) / NEW_H, 186], [.88 / K, 241], [.95 / K, 287],
   [737 / NEW_H, 395], [929 / NEW_H, 508], [1133 / NEW_H, 628],
   // Banking and Corporate: the scroll spent on each frame follows how fast the camera is actually moving, so the walk reads at an even pace
   // instead of easing in and out at the start and end of each clip.
@@ -99,7 +99,7 @@ function frameAt(p) {
 }
 const url = (set, index) => {
   const name = String(index + 1).padStart(4, '0') + '.webp';
-  if ((index >= 626 && index <= 631) || (index >= 746 && index <= 751)) return '/cinematic/film13/' + set + '/' + name;
+  if ((index >= 626 && index <= 631) || (index >= 746 && index <= 751) || (index >= 238 && index <= 243)) return '/cinematic/film13/' + set + '/' + name;
   if (index >= 869) return '/cinematic/film12/' + set + '/' + name;
   if (index <= 595) return '/cinematic/film11/' + set + '/' + name;
   if (index >= 596 && index <= LAST) return '/cinematic/film10/' + set + '/' + name;
