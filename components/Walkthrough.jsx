@@ -46,14 +46,15 @@ const SHADE_FILL = `rgb(${Math.round(255 * SHADE)} ${Math.round(255 * SHADE)} ${
 // The doorway bloom into Property and the daylit library are far brighter than the rooms before them,
 // so they are held down to sit with the rest of the film.
 const easeStep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+// Multiply level from frame 500 on, one value per 4 frames, measured so that what reaches the screen holds one steady brightness
+// from the end of Arbitration through the doorway, Property, the Banking hall and the office. Interpolated, so there is no step.
+const MUL = [0.800,0.800,0.801,0.798,0.786,0.762,0.730,0.700,0.674,0.645,0.612,0.575,0.535,0.493,0.455,0.424,0.406,0.403,0.417,0.450,0.502,0.572,0.652,0.733,0.802,0.854,0.887,0.906,0.916,0.921,0.924,0.926,0.929,0.933,0.938,0.944,0.952,0.961,0.970,0.979,0.987,0.992,0.996,0.998,0.998,0.997,0.991,0.980,0.960,0.931,0.893,0.850,0.809,0.774,0.750,0.735,0.728,0.726,0.726,0.727,0.730,0.735,0.741,0.749,0.755,0.760,0.763,0.764,0.765,0.766,0.765,0.761,0.750,0.732,0.705,0.675,0.644,0.618,0.600,0.589,0.582,0.576,0.570,0.563,0.558,0.553,0.549,0.546,0.543,0.539,0.536,0.533,0.531];
 const shadeFill = (index) => {
-  if (index < 515) return SHADE_FILL;
+  if (index < 500) return SHADE_FILL;
+  const t = Math.min(MUL.length - 1, (index - 500) / 4), i0 = Math.floor(t), i1 = Math.min(MUL.length - 1, i0 + 1);
+  const v = 255 * (MUL[i0] + (MUL[i1] - MUL[i0]) * (t - i0));
   const dip = easeStep(515, 545, index), back = easeStep(585, 620, index);
-  // The Banking hall is a little darker than the Property room and the sunlit office brighter again, so the multiply is eased up through the hall doors
-  // and back down in the office to keep what reaches the screen at about the same level.
-  const f = 1 - .5 * dip + .22 * back + .1 * easeStep(676, 712, index) - .12 * easeStep(810, 850, index);
   const warm = dip * (1 - back);
-  const v = 255 * SHADE * f;
   // Through the bloom the multiply is also tinted amber, so the white haze reads as warm light and not grey.
   return `rgb(${Math.round(v)} ${Math.round(v * (1 - .1 * warm))} ${Math.round(v * (1 - .26 * warm))})`;
 };
