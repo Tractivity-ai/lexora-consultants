@@ -66,6 +66,8 @@ const GATE_OUT = 650;
 const LOGO_HOLD = 1700;
 const TRAVEL = 1150;
 
+// Film frames where one clip ends and the next begins (pair lo, lo+1): never blended.
+const NO_BLEND = new Set([287, 508, 595, 868, 1026]);
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 // The opening keeps its straight segments exactly as before. From the courtroom reveal on, the map is a monotone cubic through the same points,
@@ -344,6 +346,7 @@ export default function Walkthrough() {
 
     const narrow = matchMedia('(max-width: 767px)');
     const still = matchMedia('(prefers-reduced-motion: reduce)');
+    const preference_reduced = still.matches;
     const connection = navigator.connection || {};
     // On Save-Data or a 2G link, fetch every other frame. The film still plays, at 12 fps instead of 24.
     const stride = connection.saveData || /2g/.test(connection.effectiveType || '') ? 2 : 1;
@@ -458,7 +461,7 @@ export default function Walkthrough() {
       return queued;
     }
 
-    function paint(entry, zoom, index) {
+    function paint(entry, zoom, index, mix, mixAlpha) {
       const { bitmap, rect } = entry;
       // The part of the crop we want this frame (the opening push zooms in a little, anchored high so heads stay in).
       const w = crop.w / zoom, h = crop.h / zoom;
@@ -467,6 +470,12 @@ export default function Walkthrough() {
       const [dx, dy, dw, dh] = dest;
       if (dx > 0) { context.fillStyle = '#080706'; context.fillRect(0, 0, surface.width, surface.height); }
       context.drawImage(bitmap, (x - rect.x) * sx, (y - rect.y) * sy, w * sx, h * sy, dx, dy, dw, dh);
+      if (mix && mixAlpha > 0) {
+        const sx2 = mix.bitmap.width / mix.rect.w, sy2 = mix.bitmap.height / mix.rect.h;
+        context.globalAlpha = mixAlpha;
+        context.drawImage(mix.bitmap, (x - mix.rect.x) * sx2, (y - mix.rect.y) * sy2, w * sx2, h * sy2, dx, dy, dw, dh);
+        context.globalAlpha = 1;
+      }
       // Camera whip over the office to Family law join: a fast horizontal smear hides the jump in her position.
       const whip = Math.max(0, 1 - Math.abs(index - 868.5) / 4.5);
       if (whip > 0 && !still.matches) {
@@ -598,10 +607,18 @@ export default function Walkthrough() {
         for (const k of bitmaps.keys()) { const d = Math.abs(k - wanted); if (d < gap) { gap = d; best = k; } }
       }
       if (best >= 0 && crop) {
-        const key = best + ':' + zoom.toFixed(4) + ':' + crop.key;
+        // Between two film frames the neighbour is laid over at the fractional distance, so slow scrolling glides instead of stepping.
+        // Clip joins and the whip are left alone: blending across a jump would ghost her.
+        let mixEntry = null, mixAlpha = 0;
+        if (best === wanted && !preference_reduced) {
+          const off = frame - wanted, nb = off > 0 ? wanted + 1 : wanted - 1, lo = Math.min(wanted, nb);
+          const q8 = Math.round(Math.abs(off) * 8) / 8;
+          if (q8 > 0 && nb >= 0 && nb <= LAST && bitmaps.has(nb) && !NO_BLEND.has(lo) && !(lo >= 861 && lo <= 875)) { mixEntry = bitmaps.get(nb); mixAlpha = q8; }
+        }
+        const key = best + ':' + zoom.toFixed(4) + ':' + crop.key + ':' + mixAlpha + (mixAlpha ? (frame > wanted ? '+' : '-') : '');
         if (key !== drawnKey) {
           const t = debug ? performance.now() : 0;
-          paint(bitmaps.get(best), zoom, best);
+          paint(bitmaps.get(best), zoom, best, mixEntry, mixAlpha);
           drawnKey = key; displayed = best;
           if (debug) {
             const gap = Math.abs(best - wanted);
