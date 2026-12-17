@@ -343,6 +343,7 @@ export default function Walkthrough() {
     if (!context) { setReady(true); return; }
 
     const narrow = matchMedia('(max-width: 767px)');
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
     const connection = navigator.connection || {};
     // On Save-Data or a 2G link, fetch every other frame. The film still plays, at 12 fps instead of 24.
     const stride = connection.saveData || /2g/.test(connection.effectiveType || '') ? 2 : 1;
@@ -466,6 +467,16 @@ export default function Walkthrough() {
       const [dx, dy, dw, dh] = dest;
       if (dx > 0) { context.fillStyle = '#080706'; context.fillRect(0, 0, surface.width, surface.height); }
       context.drawImage(bitmap, (x - rect.x) * sx, (y - rect.y) * sy, w * sx, h * sy, dx, dy, dw, dh);
+      // Camera whip over the office to Family law join: a fast horizontal smear hides the jump in her position.
+      const whip = Math.max(0, 1 - Math.abs(index - 868.5) / 4.5);
+      if (whip > 0 && !still.matches) {
+        const reach = whip * dw * .028;
+        for (const k of [-2, -1, 1, 2]) {
+          context.globalAlpha = .3 * whip;
+          context.drawImage(bitmap, (x - rect.x) * sx, (y - rect.y) * sy, w * sx, h * sy, dx + k * reach, dy, dw, dh);
+        }
+        context.globalAlpha = 1;
+      }
       if (SHADE < 1) {
         context.globalCompositeOperation = 'multiply';
         context.fillStyle = shadeFill(index);
