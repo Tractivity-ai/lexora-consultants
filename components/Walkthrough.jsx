@@ -15,6 +15,8 @@ const FIRST_NEW = 288;
 // film6 carries the walk from Property through the doors into the Banking hall, then down the hall and through its doors into the Corporate and MSME office.
 const NEW_ROOT2 = '/cinematic/film6';
 const FIRST_NEW2 = 629;
+const SHARP_ROOT = '/cinematic/film8';
+const SHARP_LAST = 508;
 const LAST = 868;
 const COURT_STILL = 287;
 // Source frame sizes of the two sets.
@@ -92,6 +94,7 @@ function frameAt(p) {
 const url = (set, index) => {
   const name = String(index + 1).padStart(4, '0') + '.webp';
   if (index >= FIRST_NEW2) return NEW_ROOT2 + '/' + set + '/' + name;
+  if (index >= FIRST_NEW && index <= SHARP_LAST) return SHARP_ROOT + '/' + set + '/' + name;
   if (index >= FIRST_NEW) return NEW_ROOT + '/' + set + '/' + name;
   return (set === 'portrait' ? PORTRAIT : ROOT + '/' + set) + '/' + name;
 };
