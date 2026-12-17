@@ -444,7 +444,7 @@ export default function Walkthrough() {
     function decodeAround() {
       const ahead = Math.round(budget * .65), behind = budget - ahead;
       let queued = 0;
-      for (let step = 0; step <= ahead && decoding.size < 4; step++) {
+      for (let step = 0; step <= ahead && decoding.size < 6; step++) {
         for (const k of step <= behind ? [wanted + direction * step, wanted - direction * step] : [wanted + direction * step]) {
           if (k >= 0 && k <= LAST && wants(k) && !bitmaps.has(k)) { decode(k); queued++; }
         }
