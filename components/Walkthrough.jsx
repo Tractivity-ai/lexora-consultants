@@ -17,7 +17,7 @@ const NEW_ROOT2 = '/cinematic/film6';
 const FIRST_NEW2 = 629;
 const SHARP_ROOT = '/cinematic/film8';
 const SHARP_LAST = 508;
-const LAST = 868;
+const LAST = 1195;
 const COURT_STILL = 287;
 // Source frame sizes of the two sets.
 const SOURCE = { desktop: [1920, 1080], mobile: [1600, 900], portrait: [640, 1080] };
@@ -25,7 +25,7 @@ const SOURCE = { desktop: [1920, 1080], mobile: [1600, 900], portrait: [640, 108
 // slow again at the doors and the courtroom reveal, then a short hold on her final turn. The walk after the doors gets the longest scroll so each step reads.
 // Up to frame 287 this is the old map with its scroll positions scaled by OLD_H / NEW_H, so the opening feels exactly as before.
 // After it, each new scene gets its own run of scroll: the walk to the side door, Arbitration, Property.
-const OLD_H = 560, NEW_H = 1588;
+const OLD_H = 560, NEW_H = 2173;
 const K = NEW_H / OLD_H;
 const PACE = [[0, 0], [.28 / K, 66], [.58 / K, 168], [.66 / K, 186], [.88 / K, 241], [.95 / K, 287],
   [737 / NEW_H, 395], [929 / NEW_H, 508], [1133 / NEW_H, 628],
@@ -37,7 +37,10 @@ const PACE = [[0, 0], [.28 / K, 66], [.58 / K, 168], [.66 / K, 186], [.88 / K, 2
   [1329.6 / NEW_H, 742], [1336.4 / NEW_H, 748], [1343.2 / NEW_H, 754], [1350.0 / NEW_H, 760], [1356.7 / NEW_H, 766], [1363.6 / NEW_H, 772],
   [1371.2 / NEW_H, 778], [1379.7 / NEW_H, 784], [1389.6 / NEW_H, 790], [1402.2 / NEW_H, 796], [1417.2 / NEW_H, 802], [1434.1 / NEW_H, 808],
   [1451.0 / NEW_H, 814], [1467.9 / NEW_H, 820], [1484.9 / NEW_H, 826], [1499.6 / NEW_H, 832], [1507.1 / NEW_H, 838], [1513.9 / NEW_H, 844],
-  [1520.7 / NEW_H, 850], [1527.5 / NEW_H, 856], [1534.2 / NEW_H, 862], [1541.0 / NEW_H, 868], [1, LAST]];
+  [1520.7 / NEW_H, 850], [1527.5 / NEW_H, 856], [1534.2 / NEW_H, 862], [1541.0 / NEW_H, 868],
+  // Family law (office door, through to its room) and The firm (door out of Family law into the partners' chamber), paced by camera speed like Banking and Corporate.
+  [1551.2 / NEW_H, 874], [1560.9 / NEW_H, 880], [1571.1 / NEW_H, 886], [1581.9 / NEW_H, 892], [1592.3 / NEW_H, 898], [1602.7 / NEW_H, 904], [1612.9 / NEW_H, 910], [1623.0 / NEW_H, 916], [1633.1 / NEW_H, 922], [1643.2 / NEW_H, 928], [1653.2 / NEW_H, 934], [1662.9 / NEW_H, 940], [1673.0 / NEW_H, 946], [1683.4 / NEW_H, 952], [1694.3 / NEW_H, 958], [1706.1 / NEW_H, 964], [1718.3 / NEW_H, 970], [1730.9 / NEW_H, 976], [1743.4 / NEW_H, 982], [1755.6 / NEW_H, 988], [1768.7 / NEW_H, 994], [1782.6 / NEW_H, 1000], [1795.3 / NEW_H, 1006], [1805.6 / NEW_H, 1012], [1813.7 / NEW_H, 1018], [1821.6 / NEW_H, 1024], [1829.4 / NEW_H, 1030], [1835.4 / NEW_H, 1036], [1841.6 / NEW_H, 1042], [1848.1 / NEW_H, 1048], [1855.1 / NEW_H, 1054], [1862.6 / NEW_H, 1060], [1870.5 / NEW_H, 1066], [1878.9 / NEW_H, 1072], [1887.9 / NEW_H, 1078], [1897.5 / NEW_H, 1084], [1907.8 / NEW_H, 1090], [1919.1 / NEW_H, 1096], [1932.3 / NEW_H, 1102], [1947.7 / NEW_H, 1108], [1965.9 / NEW_H, 1114], [1986.6 / NEW_H, 1120], [2007.9 / NEW_H, 1126], [2024.0 / NEW_H, 1132], [2036.3 / NEW_H, 1138], [2047.3 / NEW_H, 1144], [2058.7 / NEW_H, 1150], [2070.0 / NEW_H, 1156], [2079.9 / NEW_H, 1162], [2087.7 / NEW_H, 1168], [2094.0 / NEW_H, 1174], [2099.8 / NEW_H, 1180], [2105.4 / NEW_H, 1186], [2110.6 / NEW_H, 1192], [2113.0 / NEW_H, 1195],
+  [1, LAST]];
 // Door-light moments: the courtroom doors, the side door out of the courtroom, the bloom between Arbitration and Property.
 const DOORS = [168, 387, 553];
 // Client asked for darker rooms: every frame is multiplied by this before it reaches the screen (1 = as filmed).
@@ -48,7 +51,7 @@ const SHADE_FILL = `rgb(${Math.round(255 * SHADE)} ${Math.round(255 * SHADE)} ${
 const easeStep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // Multiply level from frame 500 on, one value per 4 frames, measured so that what reaches the screen holds one steady brightness
 // from the end of Arbitration through the doorway, Property, the Banking hall and the office. Interpolated, so there is no step.
-const MUL = [0.800,0.800,0.801,0.798,0.786,0.762,0.730,0.700,0.674,0.645,0.612,0.575,0.535,0.493,0.455,0.424,0.406,0.403,0.417,0.450,0.502,0.572,0.652,0.733,0.802,0.854,0.887,0.906,0.916,0.921,0.924,0.926,0.929,0.933,0.938,0.944,0.952,0.961,0.970,0.979,0.987,0.992,0.996,0.998,0.998,0.997,0.991,0.980,0.960,0.931,0.893,0.850,0.809,0.774,0.750,0.735,0.728,0.726,0.726,0.727,0.730,0.735,0.741,0.749,0.755,0.760,0.763,0.764,0.765,0.766,0.765,0.761,0.750,0.732,0.705,0.675,0.644,0.618,0.600,0.589,0.582,0.576,0.570,0.563,0.558,0.553,0.549,0.546,0.543,0.539,0.536,0.533,0.531];
+const MUL = [0.800,0.800,0.801,0.798,0.786,0.762,0.730,0.700,0.674,0.645,0.612,0.575,0.535,0.493,0.455,0.424,0.406,0.403,0.417,0.450,0.502,0.572,0.652,0.733,0.802,0.854,0.887,0.906,0.916,0.921,0.924,0.926,0.929,0.933,0.938,0.944,0.952,0.961,0.970,0.979,0.987,0.992,0.996,0.998,0.998,0.997,0.991,0.980,0.960,0.931,0.893,0.850,0.809,0.774,0.750,0.735,0.728,0.726,0.726,0.727,0.730,0.735,0.741,0.749,0.755,0.760,0.763,0.764,0.765,0.766,0.765,0.761,0.750,0.732,0.705,0.675,0.644,0.618,0.600,0.589,0.582,0.576,0.570,0.563,0.558,0.553,0.549,0.546,0.543,0.539,0.536,0.533,0.531,0.550,0.581,0.583,0.582,0.582,0.582,0.584,0.588,0.593,0.600,0.608,0.617,0.628,0.639,0.652,0.666,0.681,0.699,0.718,0.735,0.745,0.748,0.742,0.729,0.716,0.704,0.692,0.685,0.677,0.665,0.650,0.636,0.626,0.620,0.617,0.615,0.612,0.612,0.614,0.616,0.617,0.618,0.616,0.614,0.614,0.616,0.617,0.619,0.620,0.620,0.620,0.620,0.618,0.612,0.604,0.596,0.589,0.585,0.581,0.579,0.580,0.604,0.653,0.723,0.821,0.919,0.998,1.000,1.000,1.000,1.000,0.976,0.971,0.974,0.977,0.979,0.981,0.982,0.983,0.982,0.981,0.980];
 const shadeFill = (index) => {
   if (index < 500) return SHADE_FILL;
   const t = Math.min(MUL.length - 1, (index - 500) / 4), i0 = Math.floor(t), i1 = Math.min(MUL.length - 1, i0 + 1);
@@ -94,6 +97,8 @@ function frameAt(p) {
 }
 const url = (set, index) => {
   const name = String(index + 1).padStart(4, '0') + '.webp';
+  if (index >= 869) return '/cinematic/film12/' + set + '/' + name;
+  if (index <= 595) return '/cinematic/film11/' + set + '/' + name;
   if (index >= 596 && index <= LAST) return '/cinematic/film10/' + set + '/' + name;
   if (index >= FIRST_NEW2 && index <= 748) return '/cinematic/film9/' + set + '/' + name;
   if (index >= FIRST_NEW2) return NEW_ROOT2 + '/' + set + '/' + name;
@@ -155,8 +160,8 @@ function Gate({ onAgree, leaving }) {
 }
 
 // Each word sits in its own mask and rises from just below its baseline, the way film titles are set.
-function Words({ text, cls, from = 0 }) {
-  return text.split(' ').map((w, i) => <span key={i}><span className={styles.wm} style={{ '--i': from + i }}><span className={cls}>{w}</span></span>{' '}</span>);
+function Words({ text, cls, from = 0, step = 1 }) {
+  return text.split(' ').map((w, i) => <span key={i}><span className={styles.wm} style={{ '--i': from + i * step }}><span className={cls}>{w}</span></span>{' '}</span>);
 }
 function Line({ children, cls, i, block }) {
   return <span className={styles.wm + (block ? ' ' + styles.block : '')} style={{ '--i': i }}><span className={cls}>{children}</span></span>;
@@ -223,6 +228,27 @@ function CorpCopy() {
       <li style={{ '--i': 8 }}><Line cls={styles.cw} i={8} block>Drafting and vetting</Line></li>
       <li style={{ '--i': 9 }}><Line cls={styles.cw} i={9} block>Labour advisory, compliance and risk assessment</Line></li>
       <li style={{ '--i': 10 }}><Line cls={styles.cw} i={10} block>Retainer advisory</Line></li>
+    </ul>
+  </>;
+}
+
+function FamCopy() {
+  return <>
+    <p className={styles.caption}><Line cls={styles.cw} i={0}>Family law</Line></p>
+    <h2 className={styles.title}><Words text="Handled with care." cls={styles.cw} from={1} /></h2>
+    <ul>
+      <li style={{ '--i': 8 }}><Line cls={styles.cw} i={8} block>Family law and matrimonial disputes</Line></li>
+    </ul>
+  </>;
+}
+
+function FirmCopy() {
+  return <>
+    <p className={styles.caption}><Line cls={styles.cw} i={0}>The firm</Line></p>
+    <h2 className={styles.title}><Words text="Every opinion we write must stand the test of law if challenged tomorrow." cls={styles.cw} from={1} step={.45} /></h2>
+    <ul>
+      <li style={{ '--i': 9 }}><Line cls={styles.cw} i={9} block>Senior partner involvement in all critical matters</Line></li>
+      <li style={{ '--i': 10 }}><Line cls={styles.cw} i={10} block>Advice rooted in practical litigation experience</Line></li>
     </ul>
   </>;
 }
@@ -509,7 +535,10 @@ export default function Walkthrough() {
       // Property leaves as she reaches the doors out of its room; Banking rises once she is in the hall and leaves at the hall doors; Corporate arrives in the office and stays.
       const prop = smooth(572, 604, frame), propOut = 1 - smooth(660, 684, frame);
       const bank = smooth(706, 730, frame), bankOut = 1 - smooth(782, 806, frame);
-      const corp = smooth(826, 852, frame);
+      const corp = smooth(826, 852, frame), corpOut = 1 - smooth(916, 944, frame);
+      // Family law arrives once she is in its room and leaves as she crosses to the chamber door; The firm arrives in the chamber and stays.
+      const fam = smooth(976, 1004, frame), famOut = 1 - smooth(1096, 1124, frame);
+      const firm = smooth(1146, 1172, frame);
       let glow = 0;
       for (const d of DOORS) glow = Math.max(glow, 1 - Math.abs(frame - d) / 24);
       glow = Math.max(0, glow);
@@ -525,6 +554,10 @@ export default function Walkthrough() {
       write('--bank', bank.toFixed(3));
       write('--bank-out', bankOut.toFixed(3));
       write('--corp', corp.toFixed(3));
+      write('--corp-out', corpOut.toFixed(3));
+      write('--fam', fam.toFixed(3));
+      write('--fam-out', famOut.toFixed(3));
+      write('--firm', firm.toFixed(3));
       write('--glow', (glow * glow * (3 - 2 * glow)).toFixed(3));
       flag('hero', hero > .02 ? 'on' : 'off');
       flag('mid', mid > .02 ? 'on' : 'off');
@@ -532,7 +565,9 @@ export default function Walkthrough() {
       flag('arb', arb * arbOut > .02 ? 'on' : 'off');
       flag('prop', prop * propOut > .02 ? 'on' : 'off');
       flag('bank', bank * bankOut > .02 ? 'on' : 'off');
-      flag('corp', corp > .02 ? 'on' : 'off');
+      flag('corp', corp * corpOut > .02 ? 'on' : 'off');
+      flag('fam', fam * famOut > .02 ? 'on' : 'off');
+      flag('firm', firm > .02 ? 'on' : 'off');
 
       pump();
       decodeAround();
@@ -631,13 +666,21 @@ export default function Walkthrough() {
               <div className={styles.stillCopy}><BankCopy /></div>
             </section>
             <section className={styles.still} aria-label="Corporate and MSME advisory">
-              <Still index={LAST} />
+              <Still index={868} />
               <div className={styles.stillCopy}><CorpCopy /></div>
+            </section>
+            <section className={styles.still} aria-label="Family law">
+              <Still index={1026} />
+              <div className={styles.stillCopy}><FamCopy /></div>
+            </section>
+            <section className={styles.still} aria-label="The firm">
+              <Still index={LAST} />
+              <div className={styles.stillCopy}><FirmCopy /></div>
             </section>
           </>
         ) : (
           <section ref={section} className={styles.timeline} aria-label="Lexora cinematic walkthrough">
-            <div ref={screen} className={styles.screen} data-phase={phase} data-hero="on" data-court="off" data-mid="off" data-arb="off" data-prop="off" data-bank="off" data-corp="off">
+            <div ref={screen} className={styles.screen} data-phase={phase} data-hero="on" data-court="off" data-mid="off" data-arb="off" data-prop="off" data-bank="off" data-corp="off" data-fam="off" data-firm="off">
               <canvas ref={canvas} className={styles.film} aria-hidden="true" />
               <div className={styles.glow} aria-hidden="true" />
               <div className={styles.grain} aria-hidden="true" />
@@ -652,6 +695,8 @@ export default function Walkthrough() {
               <article className={styles.prop}><PropCopy /></article>
               <article className={styles.bank}><BankCopy /></article>
               <article className={styles.corp}><CorpCopy /></article>
+              <article className={styles.fam}><FamCopy /></article>
+              <article className={styles.firm}><FirmCopy /></article>
               <div className={styles.loading} data-ready={ready && held} data-loaded={ready} data-landed={landed} aria-hidden="true">
                 <i className={styles.veil} />
                 <i className={styles.aura} />
