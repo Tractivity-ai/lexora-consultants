@@ -94,6 +94,7 @@ function frameAt(p) {
 }
 const url = (set, index) => {
   const name = String(index + 1).padStart(4, '0') + '.webp';
+  if (index >= 596 && index <= LAST) return '/cinematic/film10/' + set + '/' + name;
   if (index >= FIRST_NEW2 && index <= 748) return '/cinematic/film9/' + set + '/' + name;
   if (index >= FIRST_NEW2) return NEW_ROOT2 + '/' + set + '/' + name;
   if (index >= FIRST_NEW && index <= SHARP_LAST) return SHARP_ROOT + '/' + set + '/' + name;
