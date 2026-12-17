@@ -476,15 +476,24 @@ export default function Walkthrough() {
         context.drawImage(mix.bitmap, (x - mix.rect.x) * sx2, (y - mix.rect.y) * sy2, w * sx2, h * sy2, dx, dy, dw, dh);
         context.globalAlpha = 1;
       }
-      // Camera whip over the office to Family law join: a fast horizontal smear hides the jump in her position.
-      const whip = Math.max(0, 1 - Math.abs(index - 868.5) / 4.5);
-      if (whip > 0 && !still.matches) {
-        const reach = whip * dw * .028;
-        for (const k of [-2, -1, 1, 2]) {
-          context.globalAlpha = .3 * whip;
-          context.drawImage(bitmap, (x - rect.x) * sx, (y - rect.y) * sy, w * sx, h * sy, dx + k * reach, dy, dw, dh);
-        }
-        context.globalAlpha = 1;
+      // Pillar wipe over the office to Family law join: a walnut pillar crosses the lens right to left and the film swaps behind it,
+      // so the jump in her position is covered by something that belongs in the room instead of an effect.
+      const u = (index - 862) / 13;
+      if (u > 0 && u < 1 && !still.matches) {
+        const pw = dw * 1.3, cx = dx + dw * (1.45 - 1.9 * u), left = cx - pw / 2;
+        const g = context.createLinearGradient(left, 0, left + pw, 0);
+        g.addColorStop(0, 'rgba(8,5,3,0)'); g.addColorStop(.1, 'rgba(24,14,8,.9)'); g.addColorStop(.14, '#3a2414');
+        g.addColorStop(.3, '#2e1b0e'); g.addColorStop(.5, '#3b2615'); g.addColorStop(.7, '#2c190c'); g.addColorStop(.86, '#3a2414');
+        g.addColorStop(.9, 'rgba(24,14,8,.9)'); g.addColorStop(1, 'rgba(8,5,3,0)');
+        context.save();
+        context.beginPath(); context.rect(dx, dy, dw, dh); context.clip();
+        context.fillStyle = g; context.fillRect(left, dy, pw, dh);
+        // Vertical grain and a soft brass trim line down each edge of the pillar.
+        context.globalAlpha = .18; context.fillStyle = '#1a0e06';
+        for (let k = 0; k < 26; k++) context.fillRect(left + pw * (.15 + .7 * ((k * 37 % 26) / 26)), dy, Math.max(1, dw * .0015), dh);
+        context.globalAlpha = .5; context.fillStyle = '#a77a3a';
+        context.fillRect(left + pw * .14, dy, Math.max(1, dw * .0018), dh); context.fillRect(left + pw * .86, dy, Math.max(1, dw * .0018), dh);
+        context.restore(); context.globalAlpha = 1;
       }
       if (SHADE < 1) {
         context.globalCompositeOperation = 'multiply';
