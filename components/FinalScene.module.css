@@ -1,6 +1,6 @@
 @font-face{font-family:FinalManrope;src:url('/media/manrope-latin-600-normal.woff2') format('woff2');font-weight:600;font-display:swap}
 @font-face{font-family:FinalMono;src:url('/media/dm-mono-latin-400-normal.woff2') format('woff2');font-display:swap}
-.section{position:relative;height:880svh;margin-top:-100svh;color:#f5ede2;font-family:FinalManrope,system-ui,sans-serif}
+.section{position:relative;height:840svh;margin-top:-100svh;color:#f5ede2;font-family:FinalManrope,system-ui,sans-serif}
 .stage{position:sticky;top:0;height:100svh;overflow:hidden}
 .back{position:absolute;inset:0;background:#080706;opacity:0}
 .cv{position:absolute;inset:0;width:100%;height:100%;display:block;visibility:hidden}
@@ -37,7 +37,7 @@
 .pill{display:inline-flex;align-items:center;min-height:2.75rem;padding:0 1rem;border-radius:50rem;font-size:.78rem;color:#f5ede2;text-decoration:none;background:#120d09cc;border:1px solid #efdbc866}
 .eyebrow{position:absolute;z-index:2;left:1.25rem;right:1.25rem;top:5.2rem;margin:0;display:flex;justify-content:space-between;opacity:0;text-transform:uppercase;letter-spacing:.13em;font:400 .72rem/1.5 FinalMono,monospace;color:#e3c8a9;pointer-events:none}
 .cta{--c:0;position:absolute;z-index:4;inset:0;display:flex;align-items:flex-end;padding:1.25rem 1.25rem max(4rem,env(safe-area-inset-bottom));visibility:hidden;pointer-events:none;background:linear-gradient(0deg,#090705f0 0%,#090705a0 40%,transparent 75%)}
-.ctaInner{max-width:34rem;padding:1.5rem 1.25rem 1.4rem;background:linear-gradient(#1a120bd9,#0c0805ea);border:1px solid #c9a35f66;border-top:2px solid #d9b06a;border-radius:.25rem;box-shadow:0 30px 60px -20px #000c;opacity:var(--c);transform:translate3d(0,calc((1 - var(--c)) * 1.6rem),0)}
+.ctaInner{max-width:34rem;opacity:var(--c);transform:translate3d(0,calc((1 - var(--c)) * 1.6rem),0)}
 .kicker{display:block;text-transform:uppercase;letter-spacing:.13em;font:400 .72rem/1.5 FinalMono,monospace;color:#e3c8a9}
 .title{font:600 clamp(2rem,8.4vw,3.4rem)/1.04 FinalManrope,system-ui,sans-serif;margin:.6rem 0 1.2rem;letter-spacing:-.045em;text-wrap:balance}
 .actions{display:flex;flex-wrap:wrap;gap:.6rem}
@@ -76,3 +76,12 @@
 .pRow{--n:var(--nk);opacity:1}
 .pRow b{display:block;font:600 36px/1.05 FinalManrope,system-ui,sans-serif;letter-spacing:-.04em;white-space:nowrap;clip-path:inset(-10% calc((1 - var(--nk)) * 105%) -10% 0)}
 .pRow i{display:block;font:400 13px FinalMono,monospace;font-style:normal;letter-spacing:.16em;margin-top:6px;opacity:var(--nk)}
+
+.copy{--v:0;position:absolute;z-index:3;left:1.25rem;right:1.25rem;bottom:max(3rem,env(safe-area-inset-bottom));max-width:36rem;visibility:hidden;opacity:var(--v);transform:translate3d(0,calc((1 - var(--v)) * 1.4rem),0)}
+.copy .title{text-shadow:0 0 30px #ffd6a066}
+.list{margin:0;padding:0;list-style:none;max-width:32rem}
+.list li{padding:.7rem 0;border-top:1px solid #e2c6a45a;color:#f2e6d6;font-size:.95rem;line-height:1.4}
+.list li i{display:block;margin-top:.15rem;font:400 .72rem/1.5 FinalMono,monospace;font-style:normal;letter-spacing:.13em;text-transform:uppercase;color:#e3c8a9}
+.list a{color:inherit;text-decoration:none}
+.lead{margin:0 0 1.2rem;color:#f2e6d6;font-size:1rem;line-height:1.45;max-width:28rem}
+@media(min-width:768px){.copy{left:4vw;right:auto;bottom:9vh;width:31rem}}
