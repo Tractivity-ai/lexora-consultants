@@ -26,22 +26,74 @@ const DOOR_FROM = 725, DOOR_TO = 805, DOOR_START_FRAME = 96;
 const IW = 2400, IH = 1350;
 // kf: t, focus x and y in image pixels, subject width in image pixels, share of the screen width it should fill (landscape, portrait).
 const STILLS = {
-  p1: { src: 'p1.webp', a: 200, b: 260, kf: [
+  p1: { src: 'clean_p1.webp', a: 200, b: 260, kf: [
     { t: 0, fx: 1130, fy: 640, w: 1500, fl: .62, fp: .9 },
     { t: 1, fx: 1006, fy: 676, w: 693, fl: .6, fp: .86 }] },
-  p2: { src: 'p2.webp', a: 295, b: 350, kf: [
+  p2: { src: 'clean_p2.webp', a: 295, b: 350, kf: [
     { t: 0, fx: 1380, fy: 650, w: 1500, fl: .62, fp: .9 },
     { t: 1, fx: 1426, fy: 679, w: 942, fl: .6, fp: .86 }] },
-  p3: { src: 'p3.webp', a: 385, b: 440, kf: [
+  p3: { src: 'clean_p3.webp', a: 385, b: 440, kf: [
     { t: 0, fx: 1300, fy: 650, w: 1500, fl: .62, fp: .9 },
     { t: 1, fx: 1381, fy: 679, w: 822, fl: .6, fp: .86 }] },
-  page: { src: 'page.webp', a: 475, b: 620,
+  page: { src: 'clean_page.webp', a: 475, b: 620,
     kfL: [{ t: 0, fx: 1200, fy: 640, w: 2100, fl: .8, fp: .9 }, { t: .45, fx: 1218, fy: 697, w: 1800, fl: .9, fp: .9 }, { t: 1, fx: 1218, fy: 697, w: 1800, fl: .9, fp: .9 }],
     kfP: [{ t: 0, fx: 1200, fy: 640, w: 2100, fl: .8, fp: .9 }, { t: .3, fx: 834, fy: 736, w: 885, fl: .8, fp: .86 }, { t: .62, fx: 834, fy: 736, w: 885, fl: .8, fp: .86 }, { t: .9, fx: 1519, fy: 673, w: 857, fl: .8, fp: .86 }, { t: 1, fx: 1519, fy: 673, w: 857, fl: .8, fp: .86 }] },
-  door: { src: 'door.webp', a: 625, b: 700, kf: [
+  door: { src: 'clean_door.webp', a: 625, b: 700, kf: [
     { t: 0, fx: 1200, fy: 675, w: 1700, fl: .8, fp: .95 },
     { t: 1, fx: 1399, fy: 519, w: 402, fl: .5, fp: .8 }] },
 };
+
+// Quads (image pixels, 2400x1350) of the real surfaces, so live type can be laid onto them in perspective.
+const QUADS = {
+  p1: [[659, 388], [1353, 441], [1353, 937], [659, 964]],
+  p2: [[956, 347], [1893, 302], [1897, 1054], [956, 1050]],
+  p3: [[971, 401], [1791, 342], [1796, 1015], [969, 984]],
+  door: [[1196, 404], [1601, 368], [1606, 686], [1204, 686]],
+  pageL: [[391, 419], [941, 377], [1277, 1015], [652, 1095]],
+  pageR: [[1090, 391], [1565, 335], [1947, 885], [1453, 1011]],
+};
+const PLATES = {
+  p1: { a: 'Adv. Shahid', b: 'Raza', role: 'SENIOR PARTNER', f: .135 },
+  p2: { a: 'Adv. Shreyash', b: 'Kumbhalkar', role: 'FOUNDING PARTNER', f: .108 },
+  p3: { a: 'Adv. Adesh', b: 'Thakur', role: 'FOUNDING PARTNER', f: .125 },
+};
+const INSIGHTS = ['Property title checks', 'Arbitration clauses', 'MSME recovery notices', 'Family law basics'];
+
+// Matrix that maps a w by h box onto a quad (projective), as a CSS matrix3d string.
+function quadMatrix(w, h, q) {
+  const src = [[0, 0], [w, 0], [w, h], [0, h]];
+  const A = [], B = [];
+  for (let i = 0; i < 4; i++) {
+    const [x, y] = src[i], [u, v] = q[i];
+    A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); B.push(u);
+    A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); B.push(v);
+  }
+  for (let i = 0; i < 8; i++) {
+    let m = i;
+    for (let r = i + 1; r < 8; r++) if (Math.abs(A[r][i]) > Math.abs(A[m][i])) m = r;
+    [A[i], A[m]] = [A[m], A[i]]; [B[i], B[m]] = [B[m], B[i]];
+    for (let r = i + 1; r < 8; r++) {
+      const k = A[r][i] / A[i][i];
+      for (let c = i; c < 8; c++) A[r][c] -= k * A[i][c];
+      B[r] -= k * B[i];
+    }
+  }
+  const x = new Array(8);
+  for (let i = 7; i >= 0; i--) {
+    let t = B[i];
+    for (let c = i + 1; c < 8; c++) t -= A[i][c] * x[c];
+    x[i] = t / A[i][i];
+  }
+  const [a, b, c, d, e, f, g, hh] = x;
+  return `matrix3d(${a},${d},0,${g},${b},${e},0,${hh},0,0,1,0,${c},${f},0,1)`;
+}
+const lerpPt = (q, u, v) => {
+  const top = [q[0][0] + (q[1][0] - q[0][0]) * u, q[0][1] + (q[1][1] - q[0][1]) * u];
+  const bot = [q[3][0] + (q[2][0] - q[3][0]) * u, q[3][1] + (q[2][1] - q[3][1]) * u];
+  return [top[0] + (bot[0] - top[0]) * v, top[1] + (bot[1] - top[1]) * v];
+};
+const subQuad = (q, u0, u1, v0, v1) => [lerpPt(q, u0, v0), lerpPt(q, u1, v0), lerpPt(q, u1, v1), lerpPt(q, u0, v1)];
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -112,6 +164,74 @@ function EnquiryForm({ onClose }) {
             {state === 'error' && <p className={styles.sheetText} role="alert">That did not send. Please try WhatsApp or call.</p>}
           </form>
         )}
+      </div>
+    </div>
+  );
+}
+
+
+function PlateRig({ k, refFn }) {
+  const q = QUADS[k], P = PLATES[k];
+  const sq = subQuad(q, .12, .88, .17, .83);
+  const W = dist(sq[0], sq[1]), H = dist(sq[0], sq[3]);
+  return (
+    <div ref={refFn} className={styles.still}>
+      <img src={'/cinematic/final/' + STILLS[k].src} width={IW} height={IH} alt="" draggable={false} />
+      <div className={styles.quad} style={{ width: W, height: H, transform: quadMatrix(W, H, sq) }}>
+        <div className={styles.plateText} style={{ '--w': W + 'px' }}>
+          <div className={styles.name} style={{ fontSize: W * P.f }}>{P.a}<br />{P.b}</div>
+          <i className={styles.rule} style={{ width: W * .14, margin: `${W * .05}px 0 ${W * .04}px` }} />
+          <div className={styles.role} style={{ fontSize: W * .05 }}>{P.role}</div>
+        </div>
+        <i className={styles.sweep} />
+      </div>
+    </div>
+  );
+}
+
+function DoorRig({ refFn }) {
+  const sq = subQuad(QUADS.door, .08, .92, .12, .88);
+  const W = dist(sq[0], sq[1]), H = dist(sq[0], sq[3]);
+  return (
+    <div ref={refFn} className={styles.still}>
+      <img src="/cinematic/final/clean_door.webp" width={IW} height={IH} alt="" draggable={false} />
+      <div className={styles.quad} style={{ width: W, height: H, transform: quadMatrix(W, H, sq) }}>
+        <div className={styles.plateText}>
+          <div className={styles.name} style={{ fontSize: W * .17, lineHeight: 1 }}>Contact<br />Lexora.</div>
+          <i className={styles.rule} style={{ width: W * .14, margin: `${W * .06}px 0 ${W * .045}px` }} />
+          <div className={styles.role} style={{ fontSize: W * .048, letterSpacing: '.14em' }}>BOOK A CONSULTATION</div>
+        </div>
+        <i className={styles.sweep} />
+      </div>
+    </div>
+  );
+}
+
+function PageRig({ refFn }) {
+  return (
+    <div ref={refFn} className={styles.still}>
+      <img src="/cinematic/final/clean_page.webp" width={IW} height={IH} alt="" draggable={false} />
+      <div className={styles.quad} style={{ width: 560, height: 640, transform: quadMatrix(560, 640, QUADS.pageL) }}>
+        <div className={styles.pageLeft}>
+          <span className={styles.pk}>04 / INSIGHTS</span>
+          <div className={styles.pageHead}>Plain<br />answers to<br />real<br />questions.</div>
+          <i className={styles.rule} style={{ width: 80, margin: '30px 0 0' }} />
+        </div>
+      </div>
+      <div className={styles.quad} style={{ width: 560, height: 640, transform: quadMatrix(560, 640, QUADS.pageR) }}>
+        <div className={styles.pageRight}>
+          <span className={styles.pk}>READ</span>
+          {INSIGHTS.map((t, i) => (
+            <a key={t} className={styles.card} href="/#insights" style={{ '--i': i }}>{t}</a>
+          ))}
+        </div>
+        <div className={styles.leaf}>
+          <div className={styles.leafFront}>
+            <span className={styles.pk}>IN THIS ISSUE</span>
+            <div className={styles.leafText}>Four short reads on the questions clients ask us most.</div>
+          </div>
+          <div className={styles.leafBack} />
+        </div>
       </div>
     </div>
   );
@@ -193,6 +313,20 @@ export default function FinalScene() {
       target = ((window.scrollY - top0) / vh) * 100;
       if (!raf) raf = requestAnimationFrame(tick);
     };
+    const setVars = (name, t) => {
+      const el = layers[name];
+      if (name === 'page') {
+        const lf = smooth(.32, .62, t);
+        el.style.setProperty('--lf', lf.toFixed(3));
+        if (lf > .985) el.setAttribute('data-done', ''); else el.removeAttribute('data-done');
+        el.style.setProperty('--ia', smooth(.05, .3, t).toFixed(3));
+        el.style.setProperty('--ca', smooth(.55, .95, t).toFixed(3));
+      } else {
+        el.style.setProperty('--a', smooth(.3, .72, t).toFixed(3));
+        el.style.setProperty('--b', smooth(.62, .9, t).toFixed(3));
+        el.style.setProperty('--sw', t.toFixed(3));
+      }
+    };
     const place = (name, def, u, op, portrait) => {
       const el = layers[name];
       if (!el) return;
@@ -201,6 +335,7 @@ export default function FinalScene() {
       if (op < .002) return;
       const t = clamp01((u - def.a) / (def.b - def.a));
       const v = viewAt(def, t, vw, vh, portrait);
+      setVars(name, t);
       el.style.transform = `translate3d(${v.left.toFixed(1)}px,${v.top.toFixed(1)}px,0) scale(${v.s.toFixed(4)})`;
     };
     function tick(now) {
@@ -293,12 +428,12 @@ export default function FinalScene() {
         <div ref={stage} className={styles.stage}>
           <div data-back className={styles.back} aria-hidden="true" />
           <canvas ref={orbitCv} className={styles.cv} aria-hidden="true" />
-          {['p1', 'p2', 'p3', 'page'].map((k) => (
-            <img key={k} ref={setImg(k)} className={styles.still} src={'/cinematic/final/' + STILLS[k].src} width={IW} height={IH} alt="" draggable={false} />
-          ))}
-          <img ref={setImg('door')} className={styles.still} src="/cinematic/final/door.webp" width={IW} height={IH} alt="" draggable={false} />
+          {['p1', 'p2', 'p3'].map((k) => <PlateRig key={k} k={k} refFn={setImg(k)} />)}
+          <PageRig refFn={setImg('page')} />
+          <DoorRig refFn={setImg('door')} />
           <canvas ref={doorCv} className={styles.cv} aria-hidden="true" />
           <div className={styles.shade} aria-hidden="true" />
+          <div className={styles.dust} aria-hidden="true">{Array.from({ length: 22 }, (_, i) => <i key={i} style={{ '--x': ((i * 47) % 100) + '%', '--d': (9 + (i * 7) % 9) + 's', '--s': (i * 1.3) % 9 + 's', '--z': 1 + (i % 4) }} />)}</div>
           <div data-bloom className={styles.bloom} aria-hidden="true" />
           <div className={styles.grain} aria-hidden="true" />
           <header className={styles.header}>
