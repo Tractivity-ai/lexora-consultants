@@ -183,7 +183,6 @@ export default function FinalScene() {
     const back = root.querySelector('[data-back]');
     const cta = root.querySelector('[data-cta]');
     const head = root.querySelector('[data-head]');
-    const dust = root.querySelector('[data-dust]');
     const copies = [...root.querySelectorAll('[data-copy]')].map((el) => ({ el, w: el.dataset.copy.split(',').map(Number) }));
 
     const measure = () => {
@@ -263,7 +262,6 @@ export default function FinalScene() {
       root.style.visibility = target < 0 ? 'hidden' : 'visible';
       head.style.visibility = target < 0 ? 'hidden' : 'visible';
       head.style.opacity = '1';
-      dust.style.opacity = smooth(60, 160, u).toFixed(3);
       root.style.setProperty('--mission-shade', (1 - smooth(32, 68, Math.max(0, shown))).toFixed(3));
 
       let copyU = u;
@@ -358,7 +356,6 @@ export default function FinalScene() {
           <div data-back className={styles.back} aria-hidden="true" />
           <canvas ref={cv} className={styles.cv} aria-hidden="true" />
           <div className={styles.shade} aria-hidden="true" />
-          <div data-dust className={styles.dust} aria-hidden="true">{Array.from({ length: 22 }, (_, i) => <i key={i} style={{ '--x': ((i * 47) % 100) + '%', '--d': (9 + (i * 7) % 9) + 's', '--s': (i * 1.3) % 9 + 's', '--z': 1 + (i % 4) }} />)}</div>
           <div className={styles.grain} aria-hidden="true" />
           <header data-head className={styles.header}>
             <a href={cinematicHome} aria-label="Lexora home"><img className={styles.headLogo} src="/media/logo.png" alt="Lexora Advocates & Consultants" /></a>

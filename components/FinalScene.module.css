@@ -25,9 +25,6 @@
 .leafFront{padding:0 10% 0 14%;display:flex;flex-direction:column;justify-content:center;color:#16202ee0}
 .leafText{font:600 36px/1.2 FinalManrope,system-ui,sans-serif;letter-spacing:-.03em}
 .leafBack{transform:rotateY(180deg);background:linear-gradient(270deg,#d9c9a4,#e8dbbb 30%)}
-.dust{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.dust i{position:absolute;left:var(--x);bottom:-4%;width:calc(var(--z) * 1.5px);height:calc(var(--z) * 1.5px);border-radius:50%;background:#ffe6bd;opacity:0;animation:rise var(--d) linear var(--s) infinite}
-@keyframes rise{0%{transform:translate3d(0,0,0);opacity:0}15%{opacity:.5}85%{opacity:.35}100%{transform:translate3d(30px,-108svh,0);opacity:0}}
 .shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#09070566 0%,transparent 30%)}
 .bloom{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse 60% 70% at 50% 50%,#ffe2b8,#f0a95a66 50%,transparent 80%)}
 .grain{position:absolute;inset:0;pointer-events:none;background:url('/cinematic/ui/grain.png') 0 0/64px 64px;opacity:.14}
