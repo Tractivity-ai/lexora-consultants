@@ -27,14 +27,14 @@ const IW = 2400, IH = 1350;
 // kf: t, focus x and y in image pixels, subject width in image pixels, share of the screen width it should fill (landscape, portrait).
 const STILLS = {
   p1: { src: 'clean_p1.webp', a: 200, b: 260, kf: [
-    { t: 0, fx: 1130, fy: 640, w: 1500, fl: .62, fp: .9 },
-    { t: 1, fx: 1006, fy: 676, w: 693, fl: .6, fp: .86 }] },
+    { t: 0, fx: 1130, fy: 640, w: 2000, fl: .55, fp: .85 },
+    { t: 1, fx: 1006, fy: 676, w: 693, fl: .4, fp: .72 }] },
   p2: { src: 'clean_p2.webp', a: 295, b: 350, kf: [
-    { t: 0, fx: 1380, fy: 650, w: 1500, fl: .62, fp: .9 },
-    { t: 1, fx: 1426, fy: 679, w: 942, fl: .6, fp: .86 }] },
+    { t: 0, fx: 1380, fy: 650, w: 2000, fl: .55, fp: .85 },
+    { t: 1, fx: 1426, fy: 679, w: 942, fl: .4, fp: .72 }] },
   p3: { src: 'clean_p3.webp', a: 385, b: 440, kf: [
-    { t: 0, fx: 1300, fy: 650, w: 1500, fl: .62, fp: .9 },
-    { t: 1, fx: 1381, fy: 679, w: 822, fl: .6, fp: .86 }] },
+    { t: 0, fx: 1300, fy: 650, w: 2000, fl: .55, fp: .85 },
+    { t: 1, fx: 1381, fy: 679, w: 822, fl: .4, fp: .72 }] },
   page: { src: 'clean_page.webp', a: 475, b: 620,
     kfL: [{ t: 0, fx: 1200, fy: 640, w: 2100, fl: .8, fp: .9 }, { t: .45, fx: 1218, fy: 697, w: 1800, fl: .9, fp: .9 }, { t: 1, fx: 1218, fy: 697, w: 1800, fl: .9, fp: .9 }],
     kfP: [{ t: 0, fx: 1200, fy: 640, w: 2100, fl: .8, fp: .9 }, { t: .3, fx: 834, fy: 736, w: 885, fl: .8, fp: .86 }, { t: .62, fx: 834, fy: 736, w: 885, fl: .8, fp: .86 }, { t: .9, fx: 1519, fy: 673, w: 857, fl: .8, fp: .86 }, { t: 1, fx: 1519, fy: 673, w: 857, fl: .8, fp: .86 }] },

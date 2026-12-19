@@ -7,11 +7,11 @@
 .still{--a:0;--b:0;--sw:0;--lf:0;--ia:0;--ca:0;position:absolute;left:0;top:0;width:2400px;height:1350px;transform-origin:0 0;will-change:transform,opacity;visibility:hidden;user-select:none;pointer-events:none}
 .still>img{display:block;width:2400px;height:1350px;max-width:none}
 .quad{position:absolute;left:0;top:0;transform-origin:0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:visible;transform-style:preserve-3d}
-.plateText{display:flex;flex-direction:column;align-items:center;color:#1c1008d9;text-shadow:0 1px 0 #ffe9c059,0 -1px 0 #0000002e}
+.plateText{display:flex;flex-direction:column;align-items:center;color:#120a04f2;text-shadow:0 1px 0 #ffe9c080,0 -1px 0 #0000003d}
 .name{font-family:FinalManrope,system-ui,sans-serif;font-weight:600;letter-spacing:-.04em;line-height:1.04;white-space:nowrap;clip-path:inset(-10% calc((1 - var(--a)) * 105%) -10% 0)}
 .rule{display:block;height:2px;background:#1c1008d9;transform:scaleX(var(--a));transform-origin:50% 50%}
 .role{font-family:FinalMono,monospace;letter-spacing:.16em;opacity:var(--b);transform:translateY(calc((1 - var(--b)) * .25em))}
-.sweep{position:absolute;inset:0;pointer-events:none;mix-blend-mode:soft-light;background:linear-gradient(100deg,transparent 40%,#fff6dccc 50%,transparent 60%) 0 0/300% 100% no-repeat;background-position:calc(100% - var(--sw) * 100%) 0;opacity:.7}
+.sweep{position:absolute;inset:0;pointer-events:none;mix-blend-mode:soft-light;background:linear-gradient(100deg,transparent 40%,#fff6dccc 50%,transparent 60%) 0 0/300% 100% no-repeat;background-position:calc(100% - var(--sw) * 100%) 0;opacity:.45;-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 30%,transparent 72%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 30%,transparent 72%)}
 .pageLeft,.pageRight{position:absolute;inset:0;padding:0 8%;display:flex;flex-direction:column;justify-content:center;color:#16202ee0;text-align:left}
 .pk{font:400 17px FinalMono,monospace;letter-spacing:.2em;display:block;margin-bottom:24px}
 .pageHead{font:600 74px/1.03 FinalManrope,system-ui,sans-serif;letter-spacing:-.045em;opacity:var(--ia);transform:translateY(calc((1 - var(--ia)) * 18px))}
