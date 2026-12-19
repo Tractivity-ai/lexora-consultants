@@ -18,10 +18,26 @@ const CONTACT = {
 // The enquiry form is not wired yet. Leave null to show the sent state without posting anywhere.
 const FORM_ENDPOINT = null;
 
-const ORBIT = { dir: '/cinematic/final/orbit/', n: 193, w: 854, h: 462 };
+const ORBIT = { dir: '/cinematic/final/clip/', n: 121, w: 854, h: 462 };
 const DOOR = { dir: '/cinematic/final/door/', n: 193, w: 854, h: 462 };
-const ORBIT_FROM = 75, ORBIT_TO = 195;
-const DOOR_FROM = 725, DOOR_TO = 805, DOOR_START_FRAME = 96;
+const DOOR_FROM = 665, DOOR_TO = 745, DOOR_START_FRAME = 96;
+// One camera move, scrubbed by scroll: statue, past the partners' plate, on to the lectern. Slow while the plate holds.
+const clipFrame = (u) => (u < 40 ? (u / 40) * 20 : u < 300 ? 20 + ((u - 40) / 260) * 66 : 86 + clamp01((u - 300) / 70) * 34);
+// Corners of the big brass plate in the clip (854x462), measured at frames 0, 30, 60 and 84.
+const PLATE_KF = [
+  [0, [[554, 180], [710, 176], [710, 304], [554, 303]]],
+  [30, [[490, 180], [658, 167], [658, 287], [490, 300]]],
+  [60, [[363, 153], [535, 153], [534, 317], [363, 320]]],
+  [84, [[200, 133], [376, 131], [374, 324], [197, 322]]],
+];
+function plateQuad(f) {
+  let i = 0;
+  while (i < PLATE_KF.length - 2 && f > PLATE_KF[i + 1][0]) i++;
+  const [f0, q0] = PLATE_KF[i], [f1, q1] = PLATE_KF[i + 1];
+  const r = clamp01((f - f0) / (f1 - f0));
+  return q0.map((p, k) => [p[0] + (q1[k][0] - p[0]) * r, p[1] + (q1[k][1] - p[1]) * r]);
+}
+const PARTNERS = [['Adv. Shahid Raza', 'SENIOR PARTNER'], ['Adv. Shreyash Kumbhalkar', 'FOUNDING PARTNER'], ['Adv. Adesh Thakur', 'FOUNDING PARTNER']];
 
 const IW = 2400, IH = 1350;
 // kf: t, focus x and y in image pixels, subject width in image pixels, share of the screen width it should fill (landscape, portrait).
@@ -276,14 +292,15 @@ export default function FinalScene() {
     let vw = 0, vh = 0, dpr = 1, top0 = 0, total = 1;
     const layers = {
       orbit: orbitCv.current, door: doorCv.current,
-      p1: imgs.current.p1, p2: imgs.current.p2, p3: imgs.current.p3, page: imgs.current.page, doorStill: imgs.current.door,
+      page: imgs.current.page, doorStill: imgs.current.door,
     };
     const bloom = root.querySelector('[data-bloom]');
     const back = root.querySelector('[data-back]');
     const cta = root.querySelector('[data-cta]');
     const eyeP = root.querySelector('[data-eye-partners]');
     const eyeI = root.querySelector('[data-eye-insights]');
-    const count = root.querySelector('[data-count]');
+    const vid = root.querySelector('[data-vid]');
+    const plateEl = root.querySelector('[data-plate]');
     const last = { orbit: -1, door: -1, key: '' };
 
     const measure = () => {
@@ -345,32 +362,36 @@ export default function FinalScene() {
       current = Math.abs(d) < .02 ? target : current + d * (1 - Math.exp(-dt * 9));
       const u = current, portrait = vw < vh;
 
-      back.style.opacity = smooth(10, 70, u).toFixed(3);
-      const oOp = smooth(0, 60, u) * (1 - smooth(190, 215, u));
+      back.style.opacity = smooth(5, 40, u).toFixed(3);
+      const oOp = smooth(0, 40, u) * (1 - smooth(395, 425, u));
       layers.orbit.style.opacity = oOp.toFixed(3);
       layers.orbit.style.visibility = oOp < .002 ? 'hidden' : 'visible';
-      if (oOp >= .002) drawSeq(layers.orbit, orbit, ORBIT, clamp01((u - ORBIT_FROM) / (ORBIT_TO - ORBIT_FROM)) * (ORBIT.n - 1), 'orbit');
+      const fr = clipFrame(u);
+      if (oOp >= .002) drawSeq(layers.orbit, orbit, ORBIT, fr, 'orbit');
+      // The plate overlay lives in clip coordinates, so it follows the footage exactly.
+      const sc = Math.max(vw / ORBIT.w, vh / ORBIT.h);
+      vid.style.transform = `translate3d(${((vw - ORBIT.w * sc) / 2).toFixed(1)}px,${((vh - ORBIT.h * sc) / 2).toFixed(1)}px,0) scale(${sc.toFixed(4)})`;
+      const pq = subQuad(plateQuad(Math.min(fr, 84)), .1, .9, .1, .9);
+      plateEl.style.transform = quadMatrix(400, 330, pq);
+      const pOp = smooth(30, 60, u) * (1 - smooth(255, 290, u));
+      vid.style.opacity = pOp.toFixed(3);
+      for (let k = 0; k < 3; k++) plateEl.style.setProperty('--n' + k, smooth(95 + k * 40, 135 + k * 40, u).toFixed(3));
+      plateEl.style.setProperty('--k', smooth(60, 90, u).toFixed(3));
 
-      place('p1', STILLS.p1, u, smooth(190, 215, u) * (1 - smooth(285, 310, u)), portrait);
-      place('p2', STILLS.p2, u, smooth(285, 310, u) * (1 - smooth(375, 400, u)), portrait);
-      place('p3', STILLS.p3, u, smooth(375, 400, u) * (1 - smooth(465, 490, u)), portrait);
-      place('page', STILLS.page, u, smooth(465, 490, u) * (1 - smooth(615, 640, u)), portrait);
-      place('doorStill', STILLS.door, u, smooth(615, 640, u) * (1 - smooth(715, 735, u)), portrait);
+      place('page', STILLS.page, u, smooth(395, 425, u) * (1 - smooth(560, 590, u)), portrait);
+      place('doorStill', STILLS.door, u, smooth(560, 590, u) * (1 - smooth(650, 670, u)), portrait);
 
-      const dOp = smooth(715, 735, u);
+      const dOp = smooth(650, 670, u);
       layers.door.style.opacity = dOp.toFixed(3);
       layers.door.style.visibility = dOp < .002 ? 'hidden' : 'visible';
       if (dOp >= .002) drawSeq(layers.door, door, DOOR, DOOR_START_FRAME + clamp01((u - DOOR_FROM) / (DOOR_TO - DOOR_FROM)) * (DOOR.n - 1 - DOOR_START_FRAME), 'door');
 
-      const b = Math.max(bump(u, 30, 26), bump(u, 203, 18), bump(u, 297, 18), bump(u, 388, 18), bump(u, 477, 18), bump(u, 627, 18), bump(u, 725, 16));
-      bloom.style.opacity = (b * .6).toFixed(3);
+      const b = Math.max(bump(u, 20, 24), bump(u, 330, 30), bump(u, 410, 18), bump(u, 575, 18), bump(u, 660, 14));
+      bloom.style.opacity = (b * .8).toFixed(3);
 
-      const inP = smooth(205, 225, u) * (1 - smooth(455, 480, u));
-      eyeP.style.opacity = inP.toFixed(3);
-      const stop = u < 300 ? 1 : u < 392 ? 2 : 3;
-      if (count.dataset.n !== String(stop)) { count.dataset.n = String(stop); count.textContent = '0' + stop + ' / 03'; }
-      eyeI.style.opacity = (smooth(485, 510, u) * (1 - smooth(600, 630, u))).toFixed(3);
-      const c = smooth(790, 830, u);
+      eyeP.style.opacity = (smooth(40, 70, u) * (1 - smooth(255, 290, u))).toFixed(3);
+      eyeI.style.opacity = (smooth(430, 455, u) * (1 - smooth(545, 575, u))).toFixed(3);
+      const c = smooth(725, 770, u);
       cta.style.setProperty('--c', c.toFixed(3));
       cta.style.pointerEvents = c > .6 ? 'auto' : 'none';
       cta.style.visibility = c < .002 ? 'hidden' : 'visible';
@@ -428,7 +449,14 @@ export default function FinalScene() {
         <div ref={stage} className={styles.stage}>
           <div data-back className={styles.back} aria-hidden="true" />
           <canvas ref={orbitCv} className={styles.cv} aria-hidden="true" />
-          {['p1', 'p2', 'p3'].map((k) => <PlateRig key={k} k={k} refFn={setImg(k)} />)}
+          <div data-vid className={styles.vid}>
+            <div data-plate className={styles.partnersPlate}>
+              <span className={styles.pkicker}>THE PARTNERS</span>
+              {PARTNERS.map(([n, r], k) => (
+                <div key={n} className={styles.pRow} style={{ '--nk': 'var(--n' + k + ')' }}><b>{n}</b><i>{r}</i></div>
+              ))}
+            </div>
+          </div>
           <PageRig refFn={setImg('page')} />
           <DoorRig refFn={setImg('door')} />
           <canvas ref={doorCv} className={styles.cv} aria-hidden="true" />
@@ -440,7 +468,7 @@ export default function FinalScene() {
             <a href="/" aria-label="Lexora home"><img className={styles.headLogo} src="/media/logo.png" alt="Lexora Advocates & Consultants" /></a>
             <a className={styles.pill} href="/#contact">Speak with us</a>
           </header>
-          <p data-eye-partners className={styles.eyebrow}><span>The partners</span><span data-count data-n="1">01 / 03</span></p>
+          <p data-eye-partners className={styles.eyebrow}><span>The partners</span></p>
           <p data-eye-insights className={styles.eyebrow}><span>Insights</span></p>
           <div data-cta className={styles.cta}>{cta}</div>
         </div>

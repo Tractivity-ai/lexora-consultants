@@ -1,6 +1,6 @@
 @font-face{font-family:FinalManrope;src:url('/media/manrope-latin-600-normal.woff2') format('woff2');font-weight:600;font-display:swap}
 @font-face{font-family:FinalMono;src:url('/media/dm-mono-latin-400-normal.woff2') format('woff2');font-display:swap}
-.section{position:relative;height:1080svh;margin-top:-100svh;color:#f5ede2;font-family:FinalManrope,system-ui,sans-serif}
+.section{position:relative;height:880svh;margin-top:-100svh;color:#f5ede2;font-family:FinalManrope,system-ui,sans-serif}
 .stage{position:sticky;top:0;height:100svh;overflow:hidden}
 .back{position:absolute;inset:0;background:#080706;opacity:0}
 .cv{position:absolute;inset:0;width:100%;height:100%;display:block;visibility:hidden}
@@ -69,3 +69,10 @@
   .footer{flex-direction:row;justify-content:space-between;padding-inline:4vw}
 }
 @media(hover:hover){.primary:hover{background:#fffaf2}.secondary:hover{background:#f1e3d01f}.pill:hover{background:#f1e3d0;color:#17110b}}
+
+.vid{position:absolute;left:0;top:0;width:854px;height:462px;transform-origin:0 0;pointer-events:none;opacity:0}
+.partnersPlate{--k:0;position:absolute;left:0;top:0;width:400px;height:330px;transform-origin:0 0;display:flex;flex-direction:column;justify-content:center;gap:20px;text-align:center;color:#120a04f2;text-shadow:0 1px 0 #ffe9c080,0 -1px 0 #0000003d}
+.pkicker{font:400 15px FinalMono,monospace;letter-spacing:.22em;opacity:var(--k)}
+.pRow{--n:var(--nk);opacity:1}
+.pRow b{display:block;font:600 36px/1.05 FinalManrope,system-ui,sans-serif;letter-spacing:-.04em;white-space:nowrap;clip-path:inset(-10% calc((1 - var(--nk)) * 105%) -10% 0)}
+.pRow i{display:block;font:400 13px FinalMono,monospace;font-style:normal;letter-spacing:.16em;margin-top:6px;opacity:var(--nk)}
