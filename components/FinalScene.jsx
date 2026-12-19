@@ -9,14 +9,14 @@ import styles from './FinalScene.module.css';
   u is scroll position inside this section in svh; u = 0 is the lady frame the Walkthrough ends on.
 */
 
-// To confirm with the client before launch.
+
 const CONTACT = {
-  phone: '7304916240',
-  phoneShown: '73049 16240',
+  phone: '7066593546',
+  phoneShown: '70665 93546',
   address: '56, Opposite Kumbhalkar College, Ganeshpeth, Nagpur 440018',
 };
-// The enquiry form is not wired yet. Leave null to show the sent state without posting anywhere.
-const FORM_ENDPOINT = null;
+// Posts to the enquiry route, which emails the firm.
+const FORM_ENDPOINT = '/api/enquiry';
 
 const SEQ = { dir: '/cinematic/final3/', n: 601, w: 1920, h: 1080 };
 // Scroll (svh) to frame. Slow where the words must be read (plates, open ledger), quicker on the pure camera moves.
@@ -24,7 +24,7 @@ const PACE = [[0, 0], [80, 80], [130, 100], [230, 120], [300, 170], [340, 205], 
 const END_U = 800;
 
 const PARTNERS = [['Adv. Shahid Raza', 'Senior Partner'], ['Adv. Shreyash Kumbhalkar', 'Founding Partner'], ['Adv. Adesh Thakur', 'Founding Partner']];
-const INSIGHTS = ['Property title checks', 'Arbitration clauses', 'MSME recovery notices', 'Family law basics'];
+const INSIGHTS = ['Cheque bounce and Section 138', 'Tenant and landlord rights', 'RERA complaints for home buyers', 'How to draft a legal notice'];
 
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };

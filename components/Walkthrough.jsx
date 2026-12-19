@@ -311,7 +311,10 @@ export default function Walkthrough() {
   const ok = phase !== 'gate' && phase !== 'leaving';
 
   useEffect(() => {
-    // Demo mode: the disclaimer shows on every page load, so nothing is read back from storage.
+    // The disclaimer shows on the first load of a session only.
+    let seen = false;
+    try { seen = sessionStorage.getItem('lx_ok') === '1'; } catch {}
+    if (seen) setPhase('film');
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
     const sync = () => setReduced(preference.matches);
     sync();
@@ -330,6 +333,7 @@ export default function Walkthrough() {
 
   function agree() {
     if (phase !== 'gate') return;
+    try { sessionStorage.setItem('lx_ok', '1'); } catch {}
     if (reduced) { setPhase('film'); return; }
     setPhase('leaving');
     setTimeout(() => setPhase('intro'), GATE_OUT);
