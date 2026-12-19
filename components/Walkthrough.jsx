@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import styles from './Walkthrough.module.css';
 import { DIS_TITLE, DIS_BODY, DIS_ACK } from './disclaimerText';
+import LandingNavigation, { cinematicHome } from './LandingNavigation';
 
 const ROOT = '/cinematic/film4';
 // Phones in portrait use their own set: a 640x1080 centre cut of the desktop frames with a light sharpen,
@@ -176,14 +177,18 @@ function Line({ children, cls, i, block }) {
   return <span className={styles.wm + (block ? ' ' + styles.block : '')} style={{ '--i': i }}><span className={cls}>{children}</span></span>;
 }
 
+function SceneActions({ primary, secondary }) {
+  return <div className={styles.actions + ' ' + styles.sceneActions}>
+    <a className={styles.primary} href={primary[0]}>{primary[1]}</a>
+    {secondary && <a className={styles.secondary} href={secondary[0]}>{secondary[1]}</a>}
+  </div>;
+}
+
 function HeroCopy() {
   return <>
     <span className={styles.kicker}><Line cls={styles.w} i={0}>Lexora Advocates &amp; Consultants, Nagpur</Line></span>
     <h1 className={styles.title}><Words text="Committed to protecting your rights with precision and dedication." cls={styles.w} from={1} /></h1>
-    <div className={styles.actions}>
-      <a className={styles.primary} href="/#contact">Speak with us</a>
-      <a className={styles.secondary} href="/cinematic/rooms/walkthrough/viewer.html">Explore the rooms</a>
-    </div>
+    <SceneActions primary={["/practice-areas", "Explore practice areas"]} secondary={["/contact", "Speak with us"]} />
   </>;
 }
 
@@ -191,6 +196,7 @@ function MidCopy() {
   return <>
     <p className={styles.caption}><Line cls={styles.mw} i={0}>Counsel in every room</Line></p>
     <h2 className={styles.title}><Words text="From the first hearing to the final order." cls={styles.mw} from={1} /></h2>
+    <SceneActions primary={["/practice-areas", "View practice areas"]} />
   </>;
 }
 
@@ -203,6 +209,7 @@ function CourtCopy() {
       <li style={{ '--i': 9 }}><Line cls={styles.cw} i={9} block>Bombay High Court, Nagpur Bench, district courts and tribunals</Line></li>
       <li style={{ '--i': 10 }}><Line cls={styles.cw} i={10} block>Government, PSU and statutory advisory</Line></li>
     </ul>
+    <SceneActions primary={["/practice-areas/litigation", "Explore Litigation"]} secondary={["/practice-areas/government", "Government & PSU"]} />
   </>;
 }
 
@@ -214,6 +221,7 @@ function ArbCopy() {
       <li style={{ '--i': 8 }}><Line cls={styles.cw} i={8} block>Settlement and conciliation</Line></li>
       <li style={{ '--i': 9 }}><Line cls={styles.cw} i={9} block>Enforcement and challenge of awards</Line></li>
     </ul>
+    <SceneActions primary={["/practice-areas/arbitration", "Explore Arbitration & ADR"]} />
   </>;
 }
 
@@ -226,6 +234,7 @@ function BankCopy() {
       <li style={{ '--i': 9 }}><Line cls={styles.cw} i={9} block>SARFAESI, DRT and DRAT proceedings</Line></li>
       <li style={{ '--i': 10 }}><Line cls={styles.cw} i={10} block>Section 138 cheque matters</Line></li>
     </ul>
+    <SceneActions primary={["/practice-areas/banking", "Explore Banking & Recovery"]} />
   </>;
 }
 
@@ -238,6 +247,7 @@ function CorpCopy() {
       <li style={{ '--i': 9 }}><Line cls={styles.cw} i={9} block>Labour advisory, compliance and risk assessment</Line></li>
       <li style={{ '--i': 10 }}><Line cls={styles.cw} i={10} block>Retainer advisory</Line></li>
     </ul>
+    <SceneActions primary={["/practice-areas/corporate", "Explore Corporate & MSME"]} />
   </>;
 }
 
@@ -248,6 +258,7 @@ function FamCopy() {
     <ul>
       <li style={{ '--i': 8 }}><Line cls={styles.cw} i={8} block>Family law and matrimonial disputes</Line></li>
     </ul>
+    <SceneActions primary={["/practice-areas/family", "Explore Family Law"]} />
   </>;
 }
 
@@ -259,6 +270,7 @@ function FirmCopy() {
       <li style={{ '--i': 9 }}><Line cls={styles.cw} i={9} block>Senior partner involvement in all critical matters</Line></li>
       <li style={{ '--i': 10 }}><Line cls={styles.cw} i={10} block>Advice rooted in practical litigation experience</Line></li>
     </ul>
+    <SceneActions primary={["/firm", "About the firm"]} />
   </>;
 }
 
@@ -270,6 +282,7 @@ function MisCopy() {
       <li style={{ '--i': 9 }}><Line cls={styles.cw} i={9} block>Compliance, clear communication and time-bound delivery</Line></li>
       <li style={{ '--i': 10 }}><Line cls={styles.cw} i={10} block>Litigation-backed, practically enforceable advice</Line></li>
     </ul>
+    <SceneActions primary={["/team", "Meet our partners"]} secondary={["/blogs", "Read our blogs"]} />
   </>;
 }
 
@@ -282,6 +295,7 @@ function PropCopy() {
       <li style={{ '--i': 9 }}><Line cls={styles.cw} i={9} block>Conveyancing and documentation</Line></li>
       <li style={{ '--i': 10 }}><Line cls={styles.cw} i={10} block>RERA compliance and representation</Line></li>
     </ul>
+    <SceneActions primary={["/practice-areas/property", "Explore Property & Land"]} secondary={["/practice-areas/real-estate", "Real Estate & RERA"]} />
   </>;
 }
 
@@ -330,6 +344,7 @@ export default function Walkthrough() {
 
   function agree() {
     if (phase !== 'gate') return;
+    try { sessionStorage.setItem('lx_ok', '1'); } catch {}
     if (reduced) { setPhase('film'); return; }
     setPhase('leaving');
     setTimeout(() => setPhase('intro'), GATE_OUT);
@@ -359,6 +374,7 @@ export default function Walkthrough() {
     const surface = canvas.current;
     const stage = screen.current;
     const context = surface.getContext('2d', { alpha: false });
+    const sceneActions = [...stage.querySelectorAll('[data-cta-scene]')].map(layer => [layer.dataset.ctaScene, layer.querySelector('div')]);
     if (!context) { setReady(true); return; }
 
     const narrow = matchMedia('(max-width: 767px)');
@@ -672,6 +688,14 @@ export default function Walkthrough() {
           }
         }
       }
+      const frameMatches = displayed >= 0 && Math.abs(displayed - wanted) <= 14;
+      write('--cta-frame', frameMatches ? '1' : '0');
+      const actionProgress = { hero, mid, court: court * courtOut, arb: arb * arbOut, prop: prop * propOut, bank: bank * bankOut,
+        corp: corp * corpOut, fam: fam * famOut, firm: firm * firmOut, mis };
+      for (const [name, actions] of sceneActions) {
+        const interactive = frameMatches && actionProgress[name] > .68;
+        if (actions.inert === interactive) actions.inert = !interactive;
+      }
       if (Math.abs(target - current) > .00015) schedule(); else lastTick = 0;
     }
 
@@ -718,8 +742,9 @@ export default function Walkthrough() {
             <section className={styles.still} aria-label="Lexora introduction">
               <Still index={0} />
               <header className={styles.header}>
-                <a href="/" aria-label="Lexora home"><img className={styles.headLogo} src="/media/logo.png" alt="Lexora Advocates & Consultants" /></a>
-                <a className={styles.pill} href="/#contact">Speak with us</a>
+                <a href={cinematicHome} aria-label="Lexora home"><img className={styles.headLogo} src="/media/logo.png" alt="Lexora Advocates & Consultants" /></a>
+                <LandingNavigation active={cinematicHome} />
+                <a className={styles.pill} href="/contact">Speak with us</a>
               </header>
               <div className={styles.stillCopy}><HeroCopy /></div>
             </section>
@@ -762,20 +787,21 @@ export default function Walkthrough() {
               <canvas ref={canvas} className={styles.film} aria-hidden="true" />
               <div className={styles.glow} aria-hidden="true" />
               <div className={styles.grain} aria-hidden="true" />
-              <header className={styles.header}>
-                <a href="/" aria-label="Lexora home"><img ref={headLogo} className={styles.headLogo} data-landed={landed} src="/media/logo.png" alt="Lexora Advocates & Consultants" /></a>
-                <a className={styles.pill} href="/#contact">Speak with us</a>
+              <header className={styles.header} inert={phase !== "travel" && phase !== "film"}>
+                <a href={cinematicHome} aria-label="Lexora home"><img ref={headLogo} className={styles.headLogo} data-landed={landed} src="/media/logo.png" alt="Lexora Advocates & Consultants" /></a>
+                <LandingNavigation active={cinematicHome} />
+                <a className={styles.pill} href="/contact">Speak with us</a>
               </header>
-              <article className={styles.hero}><HeroCopy /></article>
-              <article className={styles.mid}><MidCopy /></article>
-              <article className={styles.court}><CourtCopy /></article>
-              <article className={styles.arb}><ArbCopy /></article>
-              <article className={styles.prop}><PropCopy /></article>
-              <article className={styles.bank}><BankCopy /></article>
-              <article className={styles.corp}><CorpCopy /></article>
-              <article className={styles.fam}><FamCopy /></article>
-              <article className={styles.firm}><FirmCopy /></article>
-              <article className={styles.mis}><MisCopy /></article>
+              <article className={styles.hero} data-cta-scene="hero"><HeroCopy /></article>
+              <article className={styles.mid} data-cta-scene="mid"><MidCopy /></article>
+              <article className={styles.court} data-cta-scene="court"><CourtCopy /></article>
+              <article className={styles.arb} data-cta-scene="arb"><ArbCopy /></article>
+              <article className={styles.prop} data-cta-scene="prop"><PropCopy /></article>
+              <article className={styles.bank} data-cta-scene="bank"><BankCopy /></article>
+              <article className={styles.corp} data-cta-scene="corp"><CorpCopy /></article>
+              <article className={styles.fam} data-cta-scene="fam"><FamCopy /></article>
+              <article className={styles.firm} data-cta-scene="firm"><FirmCopy /></article>
+              <article className={styles.mis} data-cta-scene="mis"><MisCopy /></article>
               <div className={styles.loading} data-ready={ready && held} data-loaded={ready} data-landed={landed} aria-hidden="true">
                 <i className={styles.veil} />
                 <i className={styles.aura} />
