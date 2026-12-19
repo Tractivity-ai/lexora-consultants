@@ -17,7 +17,7 @@ const NEW_ROOT2 = '/cinematic/film6';
 const FIRST_NEW2 = 629;
 const SHARP_ROOT = '/cinematic/film8';
 const SHARP_LAST = 508;
-const LAST = 1387;
+const LAST = 1388;
 const COURT_STILL = 287;
 // Source frame sizes of the two sets.
 const SOURCE = { desktop: [1920, 1080], mobile: [1600, 900], portrait: [640, 1080] };
@@ -25,7 +25,7 @@ const SOURCE = { desktop: [1920, 1080], mobile: [1600, 900], portrait: [640, 108
 // slow again at the doors and the courtroom reveal, then a short hold on her final turn. The walk after the doors gets the longest scroll so each step reads.
 // Up to frame 287 this is the old map with its scroll positions scaled by OLD_H / NEW_H, so the opening feels exactly as before.
 // After it, each new scene gets its own run of scroll: the walk to the side door, Arbitration, Property.
-const OLD_H = 560, NEW_H = 2515;
+const OLD_H = 560, NEW_H = 2570;
 const K = NEW_H / OLD_H;
 const PACE = [[0, 0], [.28 / K, 66], [.58 / K, 168], [(.66 * OLD_H + 35) / NEW_H, 186], [.88 / K, 241], [.95 / K, 287],
   [737 / NEW_H, 395], [929 / NEW_H, 508], [1133 / NEW_H, 628],
@@ -42,6 +42,8 @@ const PACE = [[0, 0], [.28 / K, 66], [.58 / K, 168], [(.66 * OLD_H + 35) / NEW_H
   [1551.2 / NEW_H, 874], [1560.9 / NEW_H, 880], [1571.1 / NEW_H, 886], [1581.9 / NEW_H, 892], [1592.3 / NEW_H, 898], [1602.7 / NEW_H, 904], [1612.9 / NEW_H, 910], [1623.0 / NEW_H, 916], [1633.1 / NEW_H, 922], [1643.2 / NEW_H, 928], [1653.2 / NEW_H, 934], [1662.9 / NEW_H, 940], [1673.0 / NEW_H, 946], [1683.4 / NEW_H, 952], [1694.3 / NEW_H, 958], [1706.1 / NEW_H, 964], [1718.3 / NEW_H, 970], [1730.9 / NEW_H, 976], [1743.4 / NEW_H, 982], [1755.6 / NEW_H, 988], [1768.7 / NEW_H, 994], [1782.6 / NEW_H, 1000], [1795.3 / NEW_H, 1006], [1805.6 / NEW_H, 1012], [1813.7 / NEW_H, 1018], [1821.6 / NEW_H, 1024], [1829.4 / NEW_H, 1030], [1835.4 / NEW_H, 1036], [1841.6 / NEW_H, 1042], [1848.1 / NEW_H, 1048], [1855.1 / NEW_H, 1054], [1862.6 / NEW_H, 1060], [1870.5 / NEW_H, 1066], [1878.9 / NEW_H, 1072], [1887.9 / NEW_H, 1078], [1897.5 / NEW_H, 1084], [1907.8 / NEW_H, 1090], [1919.1 / NEW_H, 1096], [1932.3 / NEW_H, 1102], [1947.7 / NEW_H, 1108], [1965.9 / NEW_H, 1114], [1986.6 / NEW_H, 1120], [2007.9 / NEW_H, 1126], [2024.0 / NEW_H, 1132], [2036.3 / NEW_H, 1138], [2047.3 / NEW_H, 1144], [2058.7 / NEW_H, 1150], [2070.0 / NEW_H, 1156], [2079.9 / NEW_H, 1162], [2087.7 / NEW_H, 1168], [2094.0 / NEW_H, 1174], [2099.8 / NEW_H, 1180], [2105.4 / NEW_H, 1186], [2110.6 / NEW_H, 1192], [2113.0 / NEW_H, 1195],
   // The Mission and vision walk (chamber door into the rotunda), paced by picture change so the door pass keeps an even speed.
   [2123.1 / NEW_H, 1201], [2133.0 / NEW_H, 1207], [2143.1 / NEW_H, 1213], [2153.6 / NEW_H, 1219], [2164.2 / NEW_H, 1225], [2174.4 / NEW_H, 1231], [2184.4 / NEW_H, 1237], [2194.6 / NEW_H, 1243], [2205.8 / NEW_H, 1249], [2217.5 / NEW_H, 1255], [2229.2 / NEW_H, 1261], [2240.7 / NEW_H, 1267], [2251.3 / NEW_H, 1273], [2261.7 / NEW_H, 1279], [2272.0 / NEW_H, 1285], [2282.4 / NEW_H, 1291], [2292.7 / NEW_H, 1297], [2302.9 / NEW_H, 1303], [2313.7 / NEW_H, 1309], [2325.3 / NEW_H, 1315], [2337.3 / NEW_H, 1321], [2349.9 / NEW_H, 1327], [2361.6 / NEW_H, 1333], [2372.3 / NEW_H, 1339], [2382.3 / NEW_H, 1345], [2391.3 / NEW_H, 1351], [2399.5 / NEW_H, 1357], [2407.6 / NEW_H, 1363], [2415.8 / NEW_H, 1369], [2424.0 / NEW_H, 1375], [2432.1 / NEW_H, 1381], [2440.3 / NEW_H, 1387],
+  // The swap to the seated figure: a short stretch of scroll where the last walk frame and the seated still cross under a warm bloom.
+  [2495.3 / NEW_H, 1388],
   [1, LAST]];
 // Door-light moments: the courtroom doors, the side door out of the courtroom, the bloom between Arbitration and Property.
 const DOORS = [168, 387, 553];
@@ -476,7 +478,7 @@ export default function Walkthrough() {
       return queued;
     }
 
-    function paint(entry, zoom, index, mix, mixAlpha) {
+    function paint(entry, zoom, index, mix, mixAlpha, swapT) {
       const { bitmap, rect } = entry;
       // The part of the crop we want this frame (the opening push zooms in a little, anchored high so heads stay in).
       const w = crop.w / zoom, h = crop.h / zoom;
@@ -515,6 +517,17 @@ export default function Walkthrough() {
         context.fillStyle = shadeFill(index);
         context.fillRect(dx, dy, dw, dh);
         context.globalCompositeOperation = 'source-over';
+      }
+      // Warm light bloom that peaks halfway through the swap to the seated figure and is gone at both ends.
+      const bloom = swapT > 0 && swapT < 1 ? Math.sin(Math.PI * swapT) : 0;
+      if (bloom > 0 && !still.matches) {
+        const cx = dx + dw * .42, cy = dy + dh * .66, r = Math.max(dw, dh) * .75;
+        const g = context.createRadialGradient(cx, cy, 0, cx, cy, r);
+        g.addColorStop(0, `rgba(255,236,200,${(.95 * bloom).toFixed(3)})`);
+        g.addColorStop(.45, `rgba(255,226,180,${(.7 * bloom).toFixed(3)})`);
+        g.addColorStop(1, `rgba(255,214,160,${(.42 * bloom).toFixed(3)})`);
+        context.save(); context.beginPath(); context.rect(dx, dy, dw, dh); context.clip();
+        context.fillStyle = g; context.fillRect(dx, dy, dw, dh); context.restore();
       }
     }
 
@@ -647,7 +660,10 @@ export default function Walkthrough() {
         const key = best + ':' + zoom.toFixed(4) + ':' + crop.key + ':' + mixAlpha + (mixAlpha ? (frame > wanted ? '+' : '-') : '');
         if (key !== drawnKey) {
           const t = debug ? performance.now() : 0;
-          paint(bitmaps.get(best), zoom, best, mixEntry, mixAlpha);
+          let swapT = 0;
+          if (best === LAST - 1) swapT = mixEntry && wanted + 1 === LAST ? mixAlpha : 0;
+          else if (best === LAST) swapT = mixEntry && wanted - 1 === LAST - 1 ? 1 - mixAlpha : 1;
+          paint(bitmaps.get(best), zoom, best, mixEntry, mixAlpha, swapT);
           drawnKey = key; displayed = best;
           if (debug) {
             const gap = Math.abs(best - wanted);
