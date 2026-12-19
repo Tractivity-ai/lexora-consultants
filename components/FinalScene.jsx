@@ -18,11 +18,12 @@ const CONTACT = {
 // The enquiry form is not wired yet. Leave null to show the sent state without posting anywhere.
 const FORM_ENDPOINT = null;
 
-const CLIP = { dir: '/cinematic/final/clip/', n: 121, w: 854, h: 462 };
-const DOOR = { dir: '/cinematic/final/door/', n: 193, w: 854, h: 462 };
-// The footage dissolves into the lectern around frames 88 to 102, so that stretch is crossed quickly, under the bloom.
-const clipFrame = (u) => (u < 40 ? (u / 40) * 20 : u < 290 ? 20 + ((u - 40) / 250) * 66 : u < 304 ? 86 + ((u - 290) / 14) * 18 : 104 + clamp01((u - 304) / 66) * 16);
-const doorFrame = (u) => clamp01((u - 530) / 160) * (DOOR.n - 1);
+const CLIP = { dir: '/cinematic/final/a/', n: 121, w: 854, h: 462 };
+const DOOR = { dir: '/cinematic/final/b/', n: 121, w: 854, h: 462 };
+// Clip A runs columns to lectern (frames 0 to 120): slower while the ledger page turns so the Insights copy can be read.
+const clipFrame = (u) => (u < 300 ? (u / 300) * 85 : 85 + clamp01((u - 300) / 90) * 35);
+// Clip B runs lectern to door, the door opening in its last second.
+const doorFrame = (u) => clamp01((u - 480) / 160) * (DOOR.n - 1);
 
 const PARTNERS = [['Adv. Shahid Raza', 'Senior Partner'], ['Adv. Shreyash Kumbhalkar', 'Founding Partner'], ['Adv. Adesh Thakur', 'Founding Partner']];
 const INSIGHTS = ['Property title checks', 'Arbitration clauses', 'MSME recovery notices', 'Family law basics'];
@@ -159,16 +160,16 @@ export default function FinalScene() {
       root.style.visibility = u < 0 ? 'hidden' : 'visible';
       back.style.opacity = smooth(5, 40, u).toFixed(3);
 
-      const a = smooth(0, 40, u) * (1 - smooth(505, 535, u));
+      const a = smooth(0, 40, u) * (1 - smooth(455, 480, u));
       clipCv.current.style.opacity = a.toFixed(3);
       clipCv.current.style.visibility = a < .002 ? 'hidden' : 'visible';
       if (a >= .002) drawSeq(clipCv.current, clip, CLIP, clipFrame(u), 'clip');
-      const dOp = smooth(515, 545, u);
+      const dOp = smooth(458, 484, u);
       doorCv.current.style.opacity = dOp.toFixed(3);
       doorCv.current.style.visibility = dOp < .002 ? 'hidden' : 'visible';
       if (dOp >= .002) drawSeq(doorCv.current, door, DOOR, doorFrame(u), 'door');
 
-      bloom.style.opacity = (Math.max(bump(u, 20, 24) * .8, bump(u, 297, 16), bump(u, 525, 20) * .8)).toFixed(3);
+      bloom.style.opacity = (Math.max(bump(u, 20, 24) * .8, bump(u, 468, 16) * .8)).toFixed(3);
 
       for (const { el, w } of copies) {
         const v = smooth(w[0], w[1], u) * (1 - smooth(w[2], w[3], u));
@@ -176,7 +177,7 @@ export default function FinalScene() {
         el.style.visibility = v < .002 ? 'hidden' : 'visible';
         el.style.pointerEvents = v > .6 ? 'auto' : 'none';
       }
-      const c = smooth(640, 690, u);
+      const c = smooth(620, 670, u);
       cta.style.setProperty('--c', c.toFixed(3));
       cta.style.pointerEvents = c > .6 ? 'auto' : 'none';
       cta.style.visibility = c < .002 ? 'hidden' : 'visible';
@@ -245,12 +246,12 @@ export default function FinalScene() {
             <a href="/" aria-label="Lexora home"><img className={styles.headLogo} src="/media/logo.png" alt="Lexora Advocates & Consultants" /></a>
             <a className={styles.pill} href="/#contact">Speak with us</a>
           </header>
-          <article data-copy="40,75,250,285" className={styles.copy}>
+          <article data-copy="30,70,230,270" className={styles.copy}>
             <span className={styles.kicker}>The partners</span>
             <h2 className={styles.title}>The people you will deal with.</h2>
             <ul className={styles.list}>{PARTNERS.map(([n, r]) => <li key={n}>{n}<i>{r}</i></li>)}</ul>
           </article>
-          <article data-copy="385,425,490,520" className={styles.copy}>
+          <article data-copy="300,340,420,455" className={styles.copy}>
             <span className={styles.kicker}>Insights</span>
             <h2 className={styles.title}>Plain answers to real questions.</h2>
             <ul className={styles.list}>{INSIGHTS.map((t) => <li key={t}><a href="/#insights">{t}</a></li>)}</ul>

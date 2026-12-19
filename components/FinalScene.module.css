@@ -1,6 +1,6 @@
 @font-face{font-family:FinalManrope;src:url('/media/manrope-latin-600-normal.woff2') format('woff2');font-weight:600;font-display:swap}
 @font-face{font-family:FinalMono;src:url('/media/dm-mono-latin-400-normal.woff2') format('woff2');font-display:swap}
-.section{position:relative;height:840svh;margin-top:-100svh;color:#f5ede2;font-family:FinalManrope,system-ui,sans-serif}
+.section{position:relative;height:800svh;margin-top:-100svh;color:#f5ede2;font-family:FinalManrope,system-ui,sans-serif}
 .stage{position:sticky;top:0;height:100svh;overflow:hidden}
 .back{position:absolute;inset:0;background:#080706;opacity:0}
 .cv{position:absolute;inset:0;width:100%;height:100%;display:block;visibility:hidden}
