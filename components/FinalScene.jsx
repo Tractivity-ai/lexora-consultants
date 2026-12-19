@@ -1,13 +1,12 @@
 'use client';
-import { PLATES, DOORPLAQUE } from './plateTrack';
-
 import { useEffect, useRef, useState } from 'react';
 import styles from './FinalScene.module.css';
 
 /*
-  The last scene: one camera move that runs from the seated statue past the partners' plate to the lectern,
-  then on to the door and its light. Footage is scrubbed by scroll on canvases; the words are live text in the
-  same style as the rooms before it. u is scroll position inside this section, in svh.
+  The last scene: one unbroken camera shot. The lady dissolves while the seated statue builds, the partners' plates rise,
+  sink as the lectern rises, the camera turns to the door, reads Contact Lexora and the doors open. The footage is five
+  clips chained from each other's real last frame and scrubbed by scroll on one canvas, with no fades between them.
+  u is scroll position inside this section in svh; u = 0 is the lady frame the Walkthrough ends on.
 */
 
 // To confirm with the client before launch.
@@ -19,19 +18,40 @@ const CONTACT = {
 // The enquiry form is not wired yet. Leave null to show the sent state without posting anywhere.
 const FORM_ENDPOINT = null;
 
-const CLIP = { dir: '/cinematic/final/a/', n: 121, w: 854, h: 462 };
-const DOOR = { dir: '/cinematic/final/b/', n: 121, w: 854, h: 462 };
-// Clip A runs columns to lectern (frames 0 to 120): slower while the ledger page turns so the Insights copy can be read.
-const clipFrame = (u) => (u < 300 ? (u / 300) * 85 : 85 + clamp01((u - 300) / 90) * 35);
-// Clip B runs lectern to door, the door opening in its last second.
-const doorFrame = (u) => clamp01((u - 480) / 160) * (DOOR.n - 1);
+const SEQ = { dir: '/cinematic/final2/', n: 601, w: 854, h: 480 };
+// Scroll (svh) to frame. Slow where the words must be read (plates, open ledger), quicker on the pure camera moves.
+const PACE = [[0, 0], [80, 80], [130, 100], [230, 120], [300, 170], [340, 205], [440, 240], [560, 360], [660, 480], [760, 600], [800, 600]];
+const END_U = 800;
 
 const PARTNERS = [['Adv. Shahid Raza', 'Senior Partner'], ['Adv. Shreyash Kumbhalkar', 'Founding Partner'], ['Adv. Adesh Thakur', 'Founding Partner']];
 const INSIGHTS = ['Property title checks', 'Arbitration clauses', 'MSME recovery notices', 'Family law basics'];
 
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-const bump = (x, c, w) => Math.pow(Math.max(0, 1 - Math.abs(x - c) / w), 2);
+const lerp = (a, b, t) => a + (b - a) * t;
+
+// Monotone cubic through PACE so the tempo changes between knots are gentle, never a kink.
+const SLOPE = (() => {
+  const n = PACE.length, d = [], m = new Array(n).fill(0);
+  for (let i = 0; i < n - 1; i++) d.push((PACE[i + 1][1] - PACE[i][1]) / (PACE[i + 1][0] - PACE[i][0]));
+  m[0] = d[0]; m[n - 1] = d[n - 2];
+  for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
+  for (let i = 0; i < n - 1; i++) {
+    if (d[i] === 0) { m[i] = m[i + 1] = 0; continue; }
+    const a = m[i] / d[i], b = m[i + 1] / d[i], h = a * a + b * b;
+    if (h > 9) { const t = 3 / Math.sqrt(h); m[i] = t * a * d[i]; m[i + 1] = t * b * d[i]; }
+  }
+  return m;
+})();
+function frameAt(u) {
+  if (u <= 0) return 0;
+  if (u >= END_U) return SEQ.n - 1;
+  let i = 0;
+  while (i < PACE.length - 2 && u > PACE[i + 1][0]) i++;
+  const [x0, y0] = PACE[i], [x1, y1] = PACE[i + 1], h = x1 - x0, t = (u - x0) / h;
+  const t2 = t * t, t3 = t2 * t;
+  return (2 * t3 - 3 * t2 + 1) * y0 + (t3 - 2 * t2 + t) * h * SLOPE[i] + (-2 * t3 + 3 * t2) * y1 + (t3 - t2) * h * SLOPE[i + 1];
+}
 
 function EnquiryForm({ onClose }) {
   const [state, setState] = useState('idle');
@@ -88,8 +108,7 @@ function EnquiryForm({ onClose }) {
 export default function FinalScene() {
   const section = useRef(null);
   const stage = useRef(null);
-  const clipCv = useRef(null);
-  const doorCv = useRef(null);
+  const cv = useRef(null);
   const [open, setOpen] = useState(false);
   const [reduced, setReduced] = useState(false);
 
@@ -99,56 +118,59 @@ export default function FinalScene() {
 
   useEffect(() => {
     if (reduced) return undefined;
-    const root = stage.current, sec = section.current;
-    if (!root || !sec) return undefined;
+    const root = stage.current, sec = section.current, canvas = cv.current;
+    if (!root || !sec || !canvas) return undefined;
 
-    const loadSeq = (cfg) => {
-      const frames = new Array(cfg.n).fill(null);
-      let next = 0, active = 0, dead = false;
-      const pump = () => {
-        while (!dead && active < 6 && next < cfg.n) {
-          const i = next++;
-          const img = new Image();
-          active++;
-          img.onload = () => { frames[i] = img; active--; pump(); };
-          img.onerror = () => { active--; pump(); };
-          img.src = cfg.dir + String(i + 1).padStart(4, '0') + '.webp';
-        }
-      };
-      pump();
-      return { frames, stop: () => { dead = true; } };
+    // Load in order, 6 at a time, so the first stretch is ready first.
+    const frames = new Array(SEQ.n).fill(null);
+    let next = 0, active = 0, dead = false;
+    const pump = () => {
+      while (!dead && active < 6 && next < SEQ.n) {
+        const i = next++;
+        const img = new Image();
+        active++;
+        img.onload = () => { frames[i] = img; active--; pump(); };
+        img.onerror = () => { active--; pump(); };
+        img.src = SEQ.dir + String(i + 1).padStart(4, '0') + '.webp';
+      }
     };
-    const clip = loadSeq(CLIP), door = loadSeq(DOOR);
+    pump();
 
-    let vw = 0, vh = 0, top0 = 0;
+    let vw = 0, vh = 0, top0 = 0, lastKey = '';
     const back = root.querySelector('[data-back]');
-    const bloom = root.querySelector('[data-bloom]');
     const cta = root.querySelector('[data-cta]');
+    const head = root.querySelector('[data-head]');
+    const dust = root.querySelector('[data-dust]');
     const copies = [...root.querySelectorAll('[data-copy]')].map((el) => ({ el, w: el.dataset.copy.split(',').map(Number) }));
-    const last = { clip: '', door: '' };
-    const plateEls = [...root.querySelectorAll('[data-plate]')];
-    const doorPl = root.querySelector('[data-doorplate]');
 
     const measure = () => {
       vw = root.clientWidth; vh = root.clientHeight;
       const dpr = Math.min(1.5, window.devicePixelRatio || 1);
-      for (const cv of [clipCv.current, doorCv.current]) { cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr); }
-      last.clip = last.door = '';
+      canvas.width = Math.round(vw * dpr); canvas.height = Math.round(vh * dpr);
+      lastKey = '';
       top0 = sec.getBoundingClientRect().top + window.scrollY;
     };
-    const drawSeq = (cv, seq, cfg, index, slot) => {
+    const draw = (index, u) => {
       const k = Math.round(index);
       let f = null;
-      for (let g = 0; g < 10 && k - g >= 0 && !f; g++) f = seq.frames[k - g];
+      for (let g = 0; g < 40 && k - g >= 0 && !f; g++) f = frames[k - g];
       if (!f) return;
-      const key = k + ':' + cv.width;
-      if (last[slot] === key) return;
-      last[slot] = key;
-      const ctx = cv.getContext('2d');
-      const sc = Math.max(cv.width / cfg.w, cv.height / cfg.h);
-      const dw = cfg.w * sc, dh = cfg.h * sc;
+      const portrait = vh > vw * 1.1;
+      // Phones: start filling the screen like the Walkthrough, then draw back to the full width so all three plates and the door stay in view.
+      const cover = Math.max(canvas.width / SEQ.w, canvas.height / SEQ.h), fit = canvas.width / SEQ.w;
+      const sc = portrait ? lerp(cover, fit, smooth(25, 150, u)) : cover;
+      const dpr = canvas.width / vw, glide = smooth(25, 150, u);
+      const key = k + ':' + canvas.width + ':' + sc.toFixed(3) + ':' + glide.toFixed(3);
+      if (key === lastKey) return;
+      lastKey = key;
+      const ctx = canvas.getContext('2d');
+      const dw = SEQ.w * sc, dh = SEQ.h * sc;
+      ctx.fillStyle = '#080706';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(f, (cv.width - dw) / 2, (cv.height - dh) / 2, dw, dh);
+      // On phones the picture also lifts to just under the header, leaving the lower half of the screen for the words.
+      const oy = portrait ? lerp((canvas.height - dh) / 2, 104 * dpr, glide) : (canvas.height - dh) / 2;
+      ctx.drawImage(f, (canvas.width - dw) / 2, oy, dw, dh);
     };
 
     let target = 0, current = 0, lastNow = 0, raf = 0;
@@ -161,57 +183,22 @@ export default function FinalScene() {
       const u = current;
 
       root.style.visibility = u < 0 ? 'hidden' : 'visible';
-      back.style.opacity = smooth(5, 40, u).toFixed(3);
-
-      const a = smooth(0, 40, u) * (1 - smooth(455, 480, u));
-      clipCv.current.style.opacity = a.toFixed(3);
-      clipCv.current.style.visibility = a < .002 ? 'hidden' : 'visible';
-      if (a >= .002) drawSeq(clipCv.current, clip, CLIP, clipFrame(u), 'clip');
-      const dOp = smooth(458, 484, u);
-      doorCv.current.style.opacity = dOp.toFixed(3);
-      doorCv.current.style.visibility = dOp < .002 ? 'hidden' : 'visible';
-      if (dOp >= .002) drawSeq(doorCv.current, door, DOOR, doorFrame(u), 'door');
-
-      const fi = clipFrame(u);
-      const psc = Math.max(vw / CLIP.w, vh / CLIP.h), pox = (vw - CLIP.w * psc) / 2, poy = (vh - CLIP.h * psc) / 2;
-      plateEls.forEach((el, i) => {
-        const P = PLATES[i], n = P.pts.length - 1;
-        const vis = a * (1 - smooth(n - 6, n, fi));
-        if (vis < .02) { el.style.visibility = 'hidden'; return; }
-        const q = Math.min(fi, n), q0 = Math.floor(q), q1 = Math.min(n, q0 + 1), m = q - q0;
-        const A = P.pts[q0], B = P.pts[q1];
-        const cx = A[0] + (B[0] - A[0]) * m, cy = A[1] + (B[1] - A[1]) * m, pw = (A[2] + (B[2] - A[2]) * m) * psc;
-        const fs = Math.max(6, Math.min(pw * .2, (pw * .72) / (Math.max(...P.name.split('|').map((t) => t.length)) * .82)));
-        el.style.visibility = 'visible';
-        el.style.opacity = vis.toFixed(3);
-        el.style.fontSize = fs.toFixed(2) + 'px';
-        el.style.transform = `translate(${(pox + cx * psc).toFixed(1)}px, ${(poy + cy * psc).toFixed(1)}px) translate(-50%,-50%)`;
-      });
-
-      if (dOp < .05) doorPl.style.visibility = 'hidden';
-      else {
-        const dq = Math.min(doorFrame(u), DOORPLAQUE.length - 1), d0 = Math.floor(dq), d1 = Math.min(DOORPLAQUE.length - 1, d0 + 1), dm = dq - d0;
-        const A = DOORPLAQUE[d0], B = DOORPLAQUE[d1];
-        const dsc = Math.max(vw / DOOR.w, vh / DOOR.h), dox = (vw - DOOR.w * dsc) / 2, doy = (vh - DOOR.h * dsc) / 2;
-        const dw = (A[2] + (B[2] - A[2]) * dm) * dsc;
-        doorPl.style.visibility = 'visible';
-        doorPl.style.opacity = (dOp * (1 - smooth(600, 640, u))).toFixed(3);
-        doorPl.style.fontSize = Math.max(6, dw * .15).toFixed(2) + 'px';
-        doorPl.style.transform = `translate(${(dox + (A[0] + (B[0] - A[0]) * dm) * dsc).toFixed(1)}px, ${(doy + (A[1] + (B[1] - A[1]) * dm) * dsc).toFixed(1)}px) translate(-50%,-50%)`;
-      }
-
-      bloom.style.opacity = (Math.max(bump(u, 20, 24) * .8, bump(u, 468, 16) * .8)).toFixed(3);
+      back.style.opacity = '1';
+      draw(frameAt(u), u);
+      head.style.visibility = u < 0 ? 'hidden' : 'visible';
+      head.style.opacity = smooth(0, 30, u).toFixed(3);
+      dust.style.opacity = smooth(60, 160, u).toFixed(3);
 
       for (const { el, w } of copies) {
         const v = smooth(w[0], w[1], u) * (1 - smooth(w[2], w[3], u));
         el.style.setProperty('--v', v.toFixed(3));
-        el.style.visibility = v < .002 ? 'hidden' : 'visible';
+        el.style.visibility = v < .002 || u < 0 ? 'hidden' : 'visible';
         el.style.pointerEvents = v > .6 ? 'auto' : 'none';
       }
-      const c = smooth(620, 670, u);
+      const c = smooth(715, 765, u);
       cta.style.setProperty('--c', c.toFixed(3));
       cta.style.pointerEvents = c > .6 ? 'auto' : 'none';
-      cta.style.visibility = c < .002 ? 'hidden' : 'visible';
+      cta.style.visibility = c < .002 || u < 0 ? 'hidden' : 'visible';
 
       if (Math.abs(target - current) > .02) raf = requestAnimationFrame(tick);
     }
@@ -220,12 +207,12 @@ export default function FinalScene() {
     onScroll();
     current = target;
     raf = requestAnimationFrame(tick);
-    const ready = setInterval(() => { last.clip = last.door = ''; if (!raf) raf = requestAnimationFrame(tick); }, 700);
-    setTimeout(() => clearInterval(ready), 9000);
+    const ready = setInterval(() => { lastKey = ''; if (!raf) raf = requestAnimationFrame(tick); }, 700);
+    setTimeout(() => clearInterval(ready), 12000);
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize);
     return () => {
-      clip.stop(); door.stop();
+      dead = true;
       clearInterval(ready);
       cancelAnimationFrame(raf);
       window.removeEventListener('scroll', onScroll);
@@ -267,24 +254,25 @@ export default function FinalScene() {
       <section ref={section} className={styles.section} aria-label="The partners, insights and contact">
         <div ref={stage} className={styles.stage}>
           <div data-back className={styles.back} aria-hidden="true" />
-          <canvas ref={clipCv} className={styles.cv} aria-hidden="true" />
-          <canvas ref={doorCv} className={styles.cv} aria-hidden="true" />
-          {PLATES.map((P) => <span key={P.name} data-plate className={styles.plateName} aria-hidden="true">{P.name.split('|').map((t, k) => <span key={k} style={{ display: 'block' }}>{t}</span>)}</span>)}
-          <span data-doorplate className={styles.plateName} aria-hidden="true"><span style={{ display: 'block' }}>CONTACT</span><span style={{ display: 'block' }}>LEXORA</span></span>
+          <canvas ref={cv} className={styles.cv} aria-hidden="true" />
           <div className={styles.shade} aria-hidden="true" />
-          <div className={styles.dust} aria-hidden="true">{Array.from({ length: 22 }, (_, i) => <i key={i} style={{ '--x': ((i * 47) % 100) + '%', '--d': (9 + (i * 7) % 9) + 's', '--s': (i * 1.3) % 9 + 's', '--z': 1 + (i % 4) }} />)}</div>
-          <div data-bloom className={styles.bloom} aria-hidden="true" />
+          <div data-dust className={styles.dust} aria-hidden="true">{Array.from({ length: 22 }, (_, i) => <i key={i} style={{ '--x': ((i * 47) % 100) + '%', '--d': (9 + (i * 7) % 9) + 's', '--s': (i * 1.3) % 9 + 's', '--z': 1 + (i % 4) }} />)}</div>
           <div className={styles.grain} aria-hidden="true" />
-          <header className={styles.header}>
+          <header data-head className={styles.header}>
             <a href="/" aria-label="Lexora home"><img className={styles.headLogo} src="/media/logo.png" alt="Lexora Advocates & Consultants" /></a>
             <a className={styles.pill} href="/#contact">Speak with us</a>
           </header>
-          <article data-copy="30,70,230,270" className={styles.copy}>
+          <article data-copy="-10,-5,4,48" className={`${styles.copy} ${styles.missCopy}`}>
+            <span className={styles.kicker}>Mission and vision</span>
+            <h2 className={styles.title}>At Lexora, the law is not treated as theory; it is applied as a solution.</h2>
+            <ul className={styles.list}><li>Compliance, clear communication and time-bound delivery</li><li>Litigation-backed, practically enforceable advice</li></ul>
+          </article>
+          <article data-copy="95,130,225,262" className={`${styles.copy} ${styles.copyTop}`}>
             <span className={styles.kicker}>The partners</span>
             <h2 className={styles.title}>The people you will deal with.</h2>
             <ul className={styles.list}>{PARTNERS.map(([n, r]) => <li key={n}>{n}<i>{r}</i></li>)}</ul>
           </article>
-          <article data-copy="300,340,420,455" className={styles.copy}>
+          <article data-copy="335,370,435,475" className={styles.copy}>
             <span className={styles.kicker}>Insights</span>
             <h2 className={styles.title}>Plain answers to real questions.</h2>
             <ul className={styles.list}>{INSIGHTS.map((t) => <li key={t}><a href="/#insights">{t}</a></li>)}</ul>
