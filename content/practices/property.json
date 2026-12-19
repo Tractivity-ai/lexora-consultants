@@ -1,0 +1,82 @@
+{
+  "title": "Property & Land",
+  "seoTitle": "Property Law, Title Verification and Land Records in Nagpur | Lexora Advocates & Consultants",
+  "image": "/cinematic/plates/property.jpg",
+  "detailImage": "/cinematic/plates/property_empty.jpg",
+  "faqImage": "/cinematic/plates/hero.jpg",
+  "headline": "Ownership, checked before it matters.",
+  "work": "Property title verification, legal search reports, land records, encumbrance checks and conveyancing in Nagpur.",
+  "overview": "Property transactions involve more than the description of a plot, apartment or building. The relevant documentation may reveal the history of ownership, earlier transactions, recorded interests and restrictions affecting the proposed transfer.\n\nLexora’s property and land practice focuses on reviewing title and land records, identifying issues in the available documentation and preparing conveyancing documents. The scope can vary according to the property type, proposed transaction and information available.",
+  "services": [
+    {
+      "heading": "Title verification",
+      "copy": "Review of the documents through which ownership is claimed, including the chain of transactions and supporting records. The review identifies apparent gaps, inconsistencies or further documents needed for a considered title assessment."
+    },
+    {
+      "heading": "Land search and revenue records",
+      "copy": "Examination of relevant land records, property descriptions, recorded interests and available supporting documentation. The records to be examined depend on whether the property is urban, rural, agricultural or part of a development."
+    },
+    {
+      "heading": "Encumbrance and transaction review",
+      "copy": "Review of information concerning mortgages, charges, registered documents, prior agreements and other interests relevant to the title or transaction. The scope reflects the records available and the proposed nature of the transfer."
+    },
+    {
+      "heading": "Conveyancing and documentation",
+      "copy": "Drafting or reviewing agreements and instruments relating to a transfer of property. The work may include examining the description of the property, obligations of the parties, conditions of the transaction and supporting documentation."
+    }
+  ],
+  "process": [
+    {
+      "heading": "Identify the property",
+      "copy": "Establish the property description, nature of ownership and proposed transaction."
+    },
+    {
+      "heading": "Examine the record",
+      "copy": "Review the relevant title documents, land records, searches and any missing information."
+    },
+    {
+      "heading": "Document the transaction",
+      "copy": "Assess the identified issues and review the instruments and documentation relevant to the proposed transfer."
+    }
+  ],
+  "checklist": [
+    "Current and earlier title deeds",
+    "Property description, survey number or other identifying details",
+    "Available revenue records and registered instruments",
+    "Proposed agreement and records of any existing interests"
+  ],
+  "faq": [
+    {
+      "heading": "What does title verification involve?",
+      "copy": "Title verification examines the available documents and ownership history, including relevant recorded interests and apparent inconsistencies. Its scope depends on the documents and searches available for the particular property."
+    },
+    {
+      "heading": "Which property documents are usually required?",
+      "copy": "Current and earlier deeds, property identifiers, relevant land or revenue records and proposed transaction documents are useful starting points. Further records may be needed after review."
+    },
+    {
+      "heading": "What is an encumbrance check?",
+      "copy": "An encumbrance check considers available records of interests or obligations that may affect the property, such as certain mortgages or registered transactions. It forms part of a wider title review."
+    },
+    {
+      "heading": "Can an agreement for sale be reviewed?",
+      "copy": "The practice includes conveyancing and document review, which can cover agreements for sale and the obligations and conditions recorded in them."
+    },
+    {
+      "heading": "Are land searches and title reports the same?",
+      "copy": "A land search forms part of gathering relevant records. A legal title report considers the reviewed documentation and identifies issues within the agreed scope of examination."
+    },
+    {
+      "heading": "Can property disputes also be considered?",
+      "copy": "Property-related disputes may overlap with civil litigation. The underlying documents and the nature of the dispute inform the appropriate practice and procedural options."
+    }
+  ],
+  "reference": {
+    "heading": "Transfer of Property Act, 1882",
+    "copy": "https://www.indiacode.nic.in/bitstream/123456789/2338/1/A1882-04.pdf"
+  },
+  "seoDescription": "Property title verification, legal search reports, land records, encumbrance checks and conveyancing in Nagpur.",
+  "noindex": false,
+  "socialImage": "",
+  "schemaEnabled": true
+}

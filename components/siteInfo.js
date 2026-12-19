@@ -1,8 +1,8 @@
 export const SITE_URL = 'https://lexora-consultant.vercel.app';
 export const firmContact = {
   name: 'Lexora Advocates & Consultants',
-  phone: '+91 73049 16240',
-  telephone: '+917304916240',
+  phone: '+91 70665 93546',
+  telephone: '+917066593546',
   email: 'lexoraconsultants@gmail.com',
   streetAddress: '56, Opposite of Kumbhalkar College, Ganeshpeth',
   city: 'Nagpur',

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import styles from './Walkthrough.module.css';
 import { DIS_TITLE, DIS_BODY, DIS_ACK } from './disclaimerText';
 import LandingNavigation, { cinematicHome } from './LandingNavigation';
+import { missionCrop, gradeMissionOutgoing } from './missionTransition';
 
 const ROOT = '/cinematic/film4';
 // Phones in portrait use their own set: a 640x1080 centre cut of the desktop frames with a light sharpen,
@@ -18,17 +19,21 @@ const NEW_ROOT2 = '/cinematic/film6';
 const FIRST_NEW2 = 629;
 const SHARP_ROOT = '/cinematic/film8';
 const SHARP_LAST = 508;
-const LAST = 1388;
+const SOURCE_LAST = 1387;
+const BANK_EXIT_FRAME = 868;
+const CORPORATE_RESUME_FRAME = 934;
+const LAST = SOURCE_LAST;
+const sourceFrame = (index) => index;
 const COURT_STILL = 287;
 // Source frame sizes of the two sets.
-const SOURCE = { desktop: [1920, 1080], mobile: [1600, 900], portrait: [640, 1080] };
+const SOURCE = { desktop: [1920, 1080], mobile: [1600, 900], portrait: [896, 1512] };
 // Scroll progress to film frame. Slow on the step down, quick on the walk,
 // slow again at the doors and the courtroom reveal, then a short hold on her final turn. The walk after the doors gets the longest scroll so each step reads.
 // Up to frame 287 this is the old map with its scroll positions scaled by OLD_H / NEW_H, so the opening feels exactly as before.
 // After it, each new scene gets its own run of scroll: the walk to the side door, Arbitration, Property.
 const OLD_H = 560, NEW_H = 2570;
 const K = NEW_H / OLD_H;
-const PACE = [[0, 0], [.28 / K, 66], [.58 / K, 168], [(.66 * OLD_H + 35) / NEW_H, 186], [.88 / K, 241], [.95 / K, 287],
+const SOURCE_PACE = [[0, 0], [.28 / K, 66], [.58 / K, 168], [(.66 * OLD_H + 35) / NEW_H, 186], [.88 / K, 241], [.95 / K, 287],
   [737 / NEW_H, 395], [929 / NEW_H, 508], [1133 / NEW_H, 628],
   // Banking and Corporate: the scroll spent on each frame follows how fast the camera is actually moving, so the walk reads at an even pace
   // instead of easing in and out at the start and end of each clip.
@@ -42,12 +47,11 @@ const PACE = [[0, 0], [.28 / K, 66], [.58 / K, 168], [(.66 * OLD_H + 35) / NEW_H
   // Family law (office door, through to its room) and The firm (door out of Family law into the partners' chamber), paced by camera speed like Banking and Corporate.
   [1551.2 / NEW_H, 874], [1560.9 / NEW_H, 880], [1571.1 / NEW_H, 886], [1581.9 / NEW_H, 892], [1592.3 / NEW_H, 898], [1602.7 / NEW_H, 904], [1612.9 / NEW_H, 910], [1623.0 / NEW_H, 916], [1633.1 / NEW_H, 922], [1643.2 / NEW_H, 928], [1653.2 / NEW_H, 934], [1662.9 / NEW_H, 940], [1673.0 / NEW_H, 946], [1683.4 / NEW_H, 952], [1694.3 / NEW_H, 958], [1706.1 / NEW_H, 964], [1718.3 / NEW_H, 970], [1730.9 / NEW_H, 976], [1743.4 / NEW_H, 982], [1755.6 / NEW_H, 988], [1768.7 / NEW_H, 994], [1782.6 / NEW_H, 1000], [1795.3 / NEW_H, 1006], [1805.6 / NEW_H, 1012], [1813.7 / NEW_H, 1018], [1821.6 / NEW_H, 1024], [1829.4 / NEW_H, 1030], [1835.4 / NEW_H, 1036], [1841.6 / NEW_H, 1042], [1848.1 / NEW_H, 1048], [1855.1 / NEW_H, 1054], [1862.6 / NEW_H, 1060], [1870.5 / NEW_H, 1066], [1878.9 / NEW_H, 1072], [1887.9 / NEW_H, 1078], [1897.5 / NEW_H, 1084], [1907.8 / NEW_H, 1090], [1919.1 / NEW_H, 1096], [1932.3 / NEW_H, 1102], [1947.7 / NEW_H, 1108], [1965.9 / NEW_H, 1114], [1986.6 / NEW_H, 1120], [2007.9 / NEW_H, 1126], [2024.0 / NEW_H, 1132], [2036.3 / NEW_H, 1138], [2047.3 / NEW_H, 1144], [2058.7 / NEW_H, 1150], [2070.0 / NEW_H, 1156], [2079.9 / NEW_H, 1162], [2087.7 / NEW_H, 1168], [2094.0 / NEW_H, 1174], [2099.8 / NEW_H, 1180], [2105.4 / NEW_H, 1186], [2110.6 / NEW_H, 1192], [2113.0 / NEW_H, 1195],
   // The Mission and vision walk (chamber door into the rotunda), paced by picture change so the door pass keeps an even speed.
-  [2123.1 / NEW_H, 1201], [2133.0 / NEW_H, 1207], [2143.1 / NEW_H, 1213], [2153.6 / NEW_H, 1219], [2164.2 / NEW_H, 1225], [2174.4 / NEW_H, 1231], [2184.4 / NEW_H, 1237], [2194.6 / NEW_H, 1243], [2205.8 / NEW_H, 1249], [2217.5 / NEW_H, 1255], [2229.2 / NEW_H, 1261], [2240.7 / NEW_H, 1267], [2251.3 / NEW_H, 1273], [2261.7 / NEW_H, 1279], [2272.0 / NEW_H, 1285], [2282.4 / NEW_H, 1291], [2292.7 / NEW_H, 1297], [2302.9 / NEW_H, 1303], [2313.7 / NEW_H, 1309], [2325.3 / NEW_H, 1315], [2337.3 / NEW_H, 1321], [2349.9 / NEW_H, 1327], [2361.6 / NEW_H, 1333], [2372.3 / NEW_H, 1339], [2382.3 / NEW_H, 1345], [2391.3 / NEW_H, 1351], [2399.5 / NEW_H, 1357], [2407.6 / NEW_H, 1363], [2415.8 / NEW_H, 1369], [2424.0 / NEW_H, 1375], [2432.1 / NEW_H, 1381], [2440.3 / NEW_H, 1387],
-  // The swap to the seated figure: a short stretch of scroll where the last walk frame and the seated still cross under a warm bloom.
-  [2495.3 / NEW_H, 1388],
-  [1, LAST]];
+  [2127.10 / NEW_H, 1201], [2140.93 / NEW_H, 1207], [2155.03 / NEW_H, 1213], [2169.69 / NEW_H, 1219], [2184.49 / NEW_H, 1225], [2198.73 / NEW_H, 1231], [2212.69 / NEW_H, 1237], [2226.94 / NEW_H, 1243], [2242.57 / NEW_H, 1249], [2258.91 / NEW_H, 1255], [2275.25 / NEW_H, 1261], [2291.30 / NEW_H, 1267], [2306.10 / NEW_H, 1273], [2320.63 / NEW_H, 1279], [2335.01 / NEW_H, 1285], [2349.53 / NEW_H, 1291], [2363.91 / NEW_H, 1297], [2378.15 / NEW_H, 1303], [2393.23 / NEW_H, 1309], [2409.43 / NEW_H, 1315], [2426.18 / NEW_H, 1321], [2443.78 / NEW_H, 1327], [2460.11 / NEW_H, 1333], [2475.05 / NEW_H, 1339], [2489.02 / NEW_H, 1345], [2501.58 / NEW_H, 1351], [2513.03 / NEW_H, 1357], [2524.34 / NEW_H, 1363], [2535.79 / NEW_H, 1369], [2547.24 / NEW_H, 1375], [2558.55 / NEW_H, 1381], [1, SOURCE_LAST]];
+// The dedicated bridge restores every sequential position through the original interval.
+const PACE = SOURCE_PACE;
 // Door-light moments: the courtroom doors, the side door out of the courtroom, the bloom between Arbitration and Property.
-const DOORS = [168, 387, 553];
+const DOORS = [168, 387];
 // Client asked for darker rooms: every frame is multiplied by this before it reaches the screen (1 = as filmed).
 const SHADE = .8;
 const SHADE_FILL = `rgb(${Math.round(255 * SHADE)} ${Math.round(255 * SHADE)} ${Math.round(255 * SHADE * 1.02)})`;
@@ -58,31 +62,86 @@ const easeStep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b -
 // from the end of Arbitration through the doorway, Property, the Banking hall and the office. Interpolated, so there is no step.
 const MUL = [0.800,0.800,0.801,0.798,0.786,0.762,0.730,0.700,0.674,0.645,0.612,0.575,0.535,0.493,0.455,0.424,0.406,0.403,0.417,0.450,0.502,0.572,0.652,0.733,0.802,0.854,0.887,0.906,0.916,0.921,0.924,0.926,0.929,0.933,0.938,0.944,0.952,0.961,0.970,0.979,0.987,0.992,0.996,0.998,0.998,0.997,0.991,0.980,0.960,0.931,0.893,0.850,0.809,0.774,0.750,0.735,0.728,0.726,0.726,0.727,0.730,0.735,0.741,0.749,0.755,0.760,0.763,0.764,0.765,0.766,0.765,0.761,0.750,0.732,0.705,0.675,0.644,0.618,0.600,0.589,0.582,0.576,0.570,0.563,0.558,0.553,0.549,0.546,0.543,0.539,0.536,0.533,0.531,0.550,0.581,0.583,0.582,0.582,0.582,0.584,0.588,0.593,0.600,0.608,0.617,0.628,0.639,0.652,0.666,0.681,0.699,0.718,0.735,0.745,0.748,0.742,0.729,0.716,0.704,0.692,0.685,0.677,0.665,0.650,0.636,0.626,0.620,0.617,0.615,0.612,0.612,0.614,0.616,0.617,0.618,0.616,0.614,0.614,0.616,0.617,0.619,0.620,0.620,0.620,0.620,0.618,0.612,0.604,0.596,0.589,0.585,0.581,0.579,0.580,0.604,0.653,0.723,0.821,0.919,0.998,1.000,1.000,1.000,1.000,0.976,0.971,0.974,0.977,0.979,0.981,0.982,0.983,0.982,0.981,0.980,0.982,0.988,0.997,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,1.000,0.981,0.906,0.837,0.781,0.735,0.704,0.688,0.684,0.681,0.678,0.677,0.676,0.675,0.675,0.675,0.675,0.677,0.677,0.677];
 const shadeFill = (index) => {
+  index = sourceFrame(index);
+  if (index >= 1383) return "rgb(255 255 255)";
   if (index < 500) return SHADE_FILL;
+  if (index >= BANK_EXIT_FRAME && index <= CORPORATE_RESUME_FRAME) {
+    const amount = easeStep(BANK_EXIT_FRAME, CORPORATE_RESUME_FRAME, index);
+    const value = Math.round(135 + 37 * amount);
+    return `rgb(${value} ${value} ${value})`;
+  }
   const t = Math.min(MUL.length - 1, (index - 500) / 4), i0 = Math.floor(t), i1 = Math.min(MUL.length - 1, i0 + 1);
-  const v = 255 * (MUL[i0] + (MUL[i1] - MUL[i0]) * (t - i0));
+  const mul = MUL[i0] + (MUL[i1] - MUL[i0]) * (t - i0);
+  const recover = easeStep(540, 553, index) * (1 - easeStep(575, 586, index));
+  const graded = Math.max(mul, .66 * recover);
+  const v = 255 * graded;
   const dip = easeStep(515, 545, index), back = easeStep(585, 620, index);
-  const warm = dip * (1 - back);
+  const warm = .35 * dip * (1 - back);
   // Through the bloom the multiply is also tinted amber, so the white haze reads as warm light and not grey.
   return `rgb(${Math.round(v)} ${Math.round(v * (1 - .1 * warm))} ${Math.round(v * (1 - .26 * warm))})`;
 };
+// The firm is filmed in two clips. Their floor exposure and walnut/plaster colour differ,
+// even though the overall frame brightness is similar. Match the upper room and floor separately.
+const FIRM_GRADE = {
+  start: 1157,
+  full: 1192,
+  cut: 1196,
+  release: 1240,
+  end: 1293,
+  before: { multiply: [[.985, .985, .985], [1, 1, 1]], lift: [[.045, .055, .050], [0, 0, 0]], tone: [[.5, .5, .5], [.29, .29, .33]] },
+  after: { multiply: [[.98, .96, .95], [.95, 1, 1]], tone: [[.43, .4, .36], [.73, .69, .66]] },
+};
+function firmGradeAt(index) {
+  if (index <= FIRM_GRADE.start || index >= FIRM_GRADE.end) return null;
+  const before = index < FIRM_GRADE.cut;
+  const strength = before
+    ? easeStep(FIRM_GRADE.start, FIRM_GRADE.full, index)
+    : 1 - easeStep(FIRM_GRADE.release, FIRM_GRADE.end, index);
+  return { ...FIRM_GRADE[before ? 'before' : 'after'], strength };
+}
+function gradeFirmFrame(context, index, sourceHeight, sourceY, sourceCropHeight, dest) {
+  const grade = firmGradeAt(index);
+  if (!grade) return;
+  const [dx, dy, dw, dh] = dest;
+  // Anchor the gradual colour correction to the full image, including responsive crops.
+  const top = dy - sourceY * dh / sourceCropHeight;
+  const bottom = top + sourceHeight * dh / sourceCropHeight;
+  const fill = (operation, colours, neutral) => {
+    const gradient = context.createLinearGradient(0, top, 0, bottom);
+    for (const stop of [0, .48, .55, .62, .69, .76, 1]) {
+      const floor = easeStep(.48, .76, stop);
+      const rgb = colours[0].map((value, channel) => {
+        const colour = value * (1 - floor) + colours[1][channel] * floor;
+        return Math.round(255 * (neutral + (colour - neutral) * grade.strength));
+      });
+      gradient.addColorStop(stop, `rgb(${rgb.join(' ')})`);
+    }
+    context.globalCompositeOperation = operation;
+    context.fillStyle = gradient;
+    context.fillRect(dx, dy, dw, dh);
+  };
+  fill('multiply', grade.multiply, 1);
+  if (grade.lift) fill('screen', grade.lift, 0);
+  // Soft light gives both clips a consistent midtone without flattening bronze folds or window highlights.
+  fill('soft-light', grade.tone, .5);
+  context.globalCompositeOperation = 'source-over';
+}
 // Intro timing, in ms, counted from "I agree".
 const GATE_OUT = 650;
 const LOGO_HOLD = 1700;
 const TRAVEL = 1150;
 
 // Film frames where one clip ends and the next begins (pair lo, lo+1): never blended.
-const NO_BLEND = new Set([287, 508, 595, 868, 1026, 1195]);
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 // The opening keeps its straight segments exactly as before. From the courtroom reveal on, the map is a monotone cubic through the same points,
 // so the film's speed changes gradually where one stretch of scroll meets the next instead of in steps, and it settles to a stop at the end.
-const SMOOTH_FROM = PACE.findIndex((k) => k[1] === COURT_STILL);
+const SMOOTH_FROM = 1;
 const TANGENT = PACE.map((k, i) => {
   if (i < SMOOTH_FROM) return 0;
   const n = PACE.length;
   const sec = (a, b) => (PACE[b][1] - PACE[a][1]) / (PACE[b][0] - PACE[a][0]);
-  if (i === n - 1) return 0;
+  if (i === n - 1) return sec(i - 1, i);
   const sR = sec(i, i + 1);
   if (i === SMOOTH_FROM) return Math.min(sec(i - 1, i), 3 * sR);
   const sL = sec(i - 1, i);
@@ -102,20 +161,15 @@ function frameAt(p) {
   }
   return LAST;
 }
-const url = (set, index) => {
+const sourceUrl = (set, index) => {
   const name = String(index + 1).padStart(4, '0') + '.webp';
-  if (index >= 0 && index <= LAST) return '/cinematic/film20/' + set + '/' + name;
-  if ((index >= 626 && index <= 631) || (index >= 746 && index <= 751) || (index >= 238 && index <= 243)) return '/cinematic/film13/' + set + '/' + name;
-  if (index >= 1196) return '/cinematic/film14/' + set + '/' + name;
-  if (index >= 869) return '/cinematic/film12/' + set + '/' + name;
-  if (index <= 595) return '/cinematic/film11/' + set + '/' + name;
-  if (index >= 596 && index <= LAST) return '/cinematic/film10/' + set + '/' + name;
-  if (index >= FIRST_NEW2 && index <= 748) return '/cinematic/film9/' + set + '/' + name;
-  if (index >= FIRST_NEW2) return NEW_ROOT2 + '/' + set + '/' + name;
-  if (index >= FIRST_NEW && index <= SHARP_LAST) return SHARP_ROOT + '/' + set + '/' + name;
-  if (index >= FIRST_NEW) return NEW_ROOT + '/' + set + '/' + name;
-  return (set === 'portrait' ? PORTRAIT : ROOT + '/' + set) + '/' + name;
+  if (index >= 1383 || (set === 'portrait' && index >= 1374)) return '/cinematic/mission-handoff/' + set + '/' + name + '?v=2';
+  if (index >= 858 && index <= 945) return '/cinematic/bank-continuity-v3/' + set + '/' + name + '?v=3';
+  if (set === 'portrait') return '/cinematic/motion-portrait/' + name + '?v=2';
+  const patched = (index >= 548 && index <= 580) || (index >= 1188 && index <= 1203) || (index >= 1383 && index <= LAST);
+  return (patched ? '/cinematic/motion-polish/' : '/cinematic/film20/') + set + '/' + name + (patched ? '?v=2' : '');
 };
+const url = (set, index) => sourceUrl(set, sourceFrame(index));
 const setFor = () => innerWidth >= 768 ? 'desktop' : innerWidth / innerHeight < .8 ? 'portrait' : 'mobile';
 
 // Which part of the source frame fills a screen of this shape. Wide screens crop height, keeping the
@@ -170,13 +224,12 @@ function Gate({ onAgree, leaving }) {
 }
 
 // Each word sits in its own mask and rises from just below its baseline, the way film titles are set.
-function Words({ text, cls, from = 0, step = 1 }) {
-  return text.split(' ').map((w, i) => <span key={i}><span className={styles.wm} style={{ '--i': from + i * step }}><span className={cls}>{w}</span></span>{' '}</span>);
+function Words({ text }) {
+  return text;
 }
-function Line({ children, cls, i, block }) {
-  return <span className={styles.wm + (block ? ' ' + styles.block : '')} style={{ '--i': i }}><span className={cls}>{children}</span></span>;
+function Line({ children }) {
+  return children;
 }
-
 function SceneActions({ primary, secondary }) {
   return <div className={styles.actions + ' ' + styles.sceneActions}>
     <a className={styles.primary} href={primary[0]}>{primary[1]}</a>
@@ -282,7 +335,7 @@ function MisCopy() {
       <li style={{ '--i': 9 }}><Line cls={styles.cw} i={9} block>Compliance, clear communication and time-bound delivery</Line></li>
       <li style={{ '--i': 10 }}><Line cls={styles.cw} i={10} block>Litigation-backed, practically enforceable advice</Line></li>
     </ul>
-    <SceneActions primary={["/team", "Meet our partners"]} secondary={["/blogs", "Read our blogs"]} />
+    <SceneActions primary={["/firm#firm-approach", "Discover our approach"]} />
   </>;
 }
 
@@ -302,9 +355,9 @@ function PropCopy() {
 function Still({ index }) {
   return (
     <picture>
-      <source media="(max-width: 767px) and (max-aspect-ratio: 4/5)" srcSet={url('portrait', index)} />
-      <source media="(max-width: 767px)" srcSet={url('mobile', index)} />
-      <img src={url('desktop', index)} alt="" style={{ filter: `brightness(${SHADE})` }} />
+      <source media="(max-width: 767px) and (max-aspect-ratio: 4/5)" srcSet={sourceUrl('portrait', index)} />
+      <source media="(max-width: 767px)" srcSet={sourceUrl('mobile', index)} />
+      <img src={sourceUrl('desktop', index)} alt="" style={{ filter: `brightness(${SHADE})` }} />
     </picture>
   );
 }
@@ -325,7 +378,8 @@ export default function Walkthrough() {
   const ok = phase !== 'gate' && phase !== 'leaving';
 
   useEffect(() => {
-    // Demo mode: the disclaimer shows on every page load, so nothing is read back from storage.
+    // Keep the deployed session acknowledgement behaviour.
+    try { if (sessionStorage.getItem("lx_ok") === "1") { setPhase("film"); setHeld(true); } } catch {}
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
     const sync = () => setReduced(preference.matches);
     sync();
@@ -374,12 +428,9 @@ export default function Walkthrough() {
     const surface = canvas.current;
     const stage = screen.current;
     const context = surface.getContext('2d', { alpha: false });
-    const sceneActions = [...stage.querySelectorAll('[data-cta-scene]')].map(layer => [layer.dataset.ctaScene, layer.querySelector('div')]);
     if (!context) { setReady(true); return; }
 
     const narrow = matchMedia('(max-width: 767px)');
-    const still = matchMedia('(prefers-reduced-motion: reduce)');
-    const preference_reduced = still.matches;
     const connection = navigator.connection || {};
     // On Save-Data or a 2G link, fetch every other frame. The film still plays, at 12 fps instead of 24.
     const stride = connection.saveData || /2g/.test(connection.effectiveType || '') ? 2 : 1;
@@ -391,7 +442,7 @@ export default function Walkthrough() {
     let blobs = [], fetching = new Set(), failed = new Set(), attempts = new Map();
     let bitmaps = new Map(), decoding = new Map();
     let disposed = false, work = 0, lastTick = 0, generation = 0;
-    let target = 0, current = 0, wanted = 0, direction = 1, displayed = -1;
+    let target = 0, current = 0, wanted = 0, seekWanted = 0, direction = 1, displayed = -1;
     let crop = null, size = [0, 0], dest = [0, 0, 0, 0], budget = 40;
     let trackTop = 0, trackSpan = 1, drawnKey = '', started = false;
     const written = {};
@@ -410,9 +461,14 @@ export default function Walkthrough() {
       let best = -1, score = 1e9;
       for (let k = 0; k <= LAST; k++) {
         if (!wants(k) || blobs[k] || fetching.has(k) || failed.has(k)) continue;
+        const distance = Math.abs(k - wanted);
+        const seekDistance = Math.abs(k - seekWanted);
+        const globalAnchor = k % 32 === 0 || k === LAST;
+        if (distance > 150 && seekDistance > 24 && !globalAnchor && (k % 8 !== 0 || distance > 300)) continue;
         const d = (k - wanted) * direction;
-        const weight = k % 8 === 0 ? .2 : k % 4 === 0 ? .4 : k % 2 === 0 ? .7 : 1;
-        const value = (d < 0 ? -d * 2 : d) * weight;
+        const weight = Math.abs(d) < 18 ? .1 : k % 8 === 0 ? .4 : 1;
+        const priority = distance > 300 && globalAnchor ? 35 + distance / 300 : (d < 0 ? -d * 2 : d) * weight;
+        const value = seekDistance < 24 ? Math.min(priority, 1 + seekDistance * .3) : priority;
         if (value < score) { score = value; best = k; }
       }
       return best;
@@ -426,7 +482,7 @@ export default function Walkthrough() {
         if (index < 0) return;
         const mine = generation;
         fetching.add(index);
-        fetch(url(set, index), { priority: index < 8 ? 'high' : 'low', credentials: 'same-origin' })
+        fetch(url(set, index), { priority: index < 8 || Math.abs(index - wanted) < 16 || Math.abs(index - seekWanted) < 8 ? 'high' : 'low', credentials: 'same-origin' })
           .then((response) => { if (!response.ok) throw new Error(response.status); return response.blob(); })
           .then((blob) => { if (mine === generation) blobs[index] = blob; })
           .catch((error) => {
@@ -494,56 +550,48 @@ export default function Walkthrough() {
       return queued;
     }
 
-    function paint(entry, zoom, index, mix, mixAlpha, swapT) {
+    let joinCanvas = null, joinKey = '';
+    function paint(entry, zoom, index) {
       const { bitmap, rect } = entry;
       // The part of the crop we want this frame (the opening push zooms in a little, anchored high so heads stay in).
-      const w = crop.w / zoom, h = crop.h / zoom;
-      const x = crop.x + (crop.w - w) / 2, y = crop.y + (crop.h - h) * .4;
+      const handoffCrop = missionCrop(sourceFrame(index), set, crop, SOURCE[set]);
+      const w = handoffCrop?.w ?? crop.w / zoom, h = handoffCrop?.h ?? crop.h / zoom;
+      const x = handoffCrop?.x ?? crop.x + (crop.w - w) / 2, y = handoffCrop?.y ?? crop.y + (crop.h - h) * .4;
       const sx = bitmap.width / rect.w, sy = bitmap.height / rect.h;
       const [dx, dy, dw, dh] = dest;
       if (dx > 0) { context.fillStyle = '#080706'; context.fillRect(0, 0, surface.width, surface.height); }
       context.drawImage(bitmap, (x - rect.x) * sx, (y - rect.y) * sy, w * sx, h * sy, dx, dy, dw, dh);
-      if (mix && mixAlpha > 0) {
-        const sx2 = mix.bitmap.width / mix.rect.w, sy2 = mix.bitmap.height / mix.rect.h;
-        context.globalAlpha = mixAlpha;
-        context.drawImage(mix.bitmap, (x - mix.rect.x) * sx2, (y - mix.rect.y) * sy2, w * sx2, h * sy2, dx, dy, dw, dh);
-        context.globalAlpha = 1;
-      }
-      // Pillar wipe over the office to Family law join: a walnut pillar crosses the lens right to left and the film swaps behind it,
-      // so the jump in her position is covered by something that belongs in the room instead of an effect.
-      const u = (index - 862) / 13;
-      if (u > 0 && u < 1 && !still.matches) {
-        const pw = dw * 1.3, cx = dx + dw * (1.45 - 1.9 * u), left = cx - pw / 2;
-        const g = context.createLinearGradient(left, 0, left + pw, 0);
-        g.addColorStop(0, 'rgba(8,5,3,0)'); g.addColorStop(.1, 'rgba(24,14,8,.9)'); g.addColorStop(.14, '#3a2414');
-        g.addColorStop(.3, '#2e1b0e'); g.addColorStop(.5, '#3b2615'); g.addColorStop(.7, '#2c190c'); g.addColorStop(.86, '#3a2414');
-        g.addColorStop(.9, 'rgba(24,14,8,.9)'); g.addColorStop(1, 'rgba(8,5,3,0)');
-        context.save();
-        context.beginPath(); context.rect(dx, dy, dw, dh); context.clip();
-        context.fillStyle = g; context.fillRect(left, dy, pw, dh);
-        // Vertical grain and a soft brass trim line down each edge of the pillar.
-        context.globalAlpha = .18; context.fillStyle = '#1a0e06';
-        for (let k = 0; k < 26; k++) context.fillRect(left + pw * (.15 + .7 * ((k * 37 % 26) / 26)), dy, Math.max(1, dw * .0015), dh);
-        context.globalAlpha = .5; context.fillStyle = '#a77a3a';
-        context.fillRect(left + pw * .14, dy, Math.max(1, dw * .0018), dh); context.fillRect(left + pw * .86, dy, Math.max(1, dw * .0018), dh);
-        context.restore(); context.globalAlpha = 1;
-      }
       if (SHADE < 1) {
         context.globalCompositeOperation = 'multiply';
         context.fillStyle = shadeFill(index);
         context.fillRect(dx, dy, dw, dh);
         context.globalCompositeOperation = 'source-over';
       }
-      // Warm light bloom that peaks halfway through the swap to the seated figure and is gone at both ends.
-      const bloom = swapT > 0 && swapT < 1 ? Math.sin(Math.PI * swapT) : 0;
-      if (bloom > 0 && !still.matches) {
-        const cx = dx + dw * .59, cy = dy + dh * .7, r = Math.max(dw, dh) * .75;
-        const g = context.createRadialGradient(cx, cy, 0, cx, cy, r);
-        g.addColorStop(0, `rgba(255,236,200,${(.95 * bloom).toFixed(3)})`);
-        g.addColorStop(.45, `rgba(255,226,180,${(.7 * bloom).toFixed(3)})`);
-        g.addColorStop(1, `rgba(255,214,160,${(.42 * bloom).toFixed(3)})`);
-        context.save(); context.beginPath(); context.rect(dx, dy, dw, dh); context.clip();
-        context.fillStyle = g; context.fillRect(dx, dy, dw, dh); context.restore();
+      gradeFirmFrame(context, sourceFrame(index), SOURCE[set][1], y, h, dest);
+      gradeMissionOutgoing(context, sourceFrame(index), SOURCE[set][1], y, h, dest);
+      // Finish with a short matched-frame blend after the camera has been aligned.
+      // Keep it to three frames so the walk continues and no second silhouette lingers.
+      const endpoint = index >= LAST - 3 && index < LAST ? bitmaps.get(LAST) : null;
+      if (endpoint) {
+        if (!joinCanvas) joinCanvas = document.createElement('canvas');
+        const key = crop.key + ':' + generation;
+        if (joinKey !== key) {
+          joinCanvas.width = surface.width; joinCanvas.height = surface.height;
+          const joinContext = joinCanvas.getContext('2d', { alpha: false });
+          joinContext.fillStyle = '#080706';
+          joinContext.fillRect(0, 0, joinCanvas.width, joinCanvas.height);
+          joinContext.imageSmoothingQuality = 'high';
+          const target = endpoint.bitmap, rect = endpoint.rect;
+          const scaleX = target.width / rect.w, scaleY = target.height / rect.h;
+          joinContext.drawImage(target, (crop.x - rect.x) * scaleX, (crop.y - rect.y) * scaleY, crop.w * scaleX, crop.h * scaleY, dx, dy, dw, dh);
+          gradeMissionOutgoing(joinContext, LAST, SOURCE[set][1], crop.y, crop.h, dest);
+          joinKey = key;
+        }
+        context.globalAlpha = [0.15, 0.35, 0.65][index - (LAST - 3)];
+        context.drawImage(joinCanvas, 0, 0);
+        context.globalAlpha = 1;
+      } else if (joinCanvas) {
+        joinCanvas = null; joinKey = '';
       }
     }
 
@@ -560,7 +608,11 @@ export default function Walkthrough() {
       width = Math.round(width * scale); height = Math.round(height * scale);
       const key = width + 'x' + height + '@' + next.x.toFixed(1) + ',' + next.y.toFixed(1);
       if (!crop || key !== crop.key) {
+        const old = document.createElement('canvas');
+        old.width = surface.width; old.height = surface.height;
+        if (displayed >= 0) old.getContext('2d').drawImage(surface, 0, 0);
         surface.width = width; surface.height = height;
+        if (displayed >= 0) context.drawImage(old, 0, 0, width, height);
         context.imageSmoothingEnabled = true;
         context.imageSmoothingQuality = 'high';
         const dw = pillar ? Math.round(height * next.w / next.h) : width;
@@ -579,6 +631,7 @@ export default function Walkthrough() {
     }
     function onScroll() {
       target = clamp01((scrollY - trackTop) / trackSpan);
+      seekWanted = Math.round(frameAt(target));
       schedule();
     }
 
@@ -587,7 +640,7 @@ export default function Walkthrough() {
       const dt = Math.min(.05, (now - (lastTick || now - 16)) / 1000); lastTick = now;
       const delta = target - current;
       // Critically damped follow: quick to start, no overshoot, settles in about a quarter of a second.
-      current = Math.abs(delta) < .00015 ? target : current + delta * (1 - Math.exp(-dt * 11));
+      current = Math.abs(delta) < .00015 ? target : current + delta * (1 - Math.exp(-dt * (target > .985 ? 28 : target > .90 ? 19 : 11)));
       if (Math.abs(delta) > .00015) direction = delta < 0 ? -1 : 1;
       const frame = frameAt(current);
       wanted = Math.min(LAST, Math.max(0, Math.round(frame)));
@@ -597,57 +650,11 @@ export default function Walkthrough() {
       const push = smooth(0, .05, q) * (1 - smooth(.08, .17, q));
       const zoom = 1 + .06 * push;
 
-      // Content layers, overlapping so one is always on screen: hero out as the walk line comes in,
-      // walk line out as the Litigation copy rises with the door light.
-      const hero = 1 - smooth(.165, .27, q);
-      const midIn = smooth(.175, .29, q), midOut = 1 - smooth(.485, .545, q), mid = midIn * midOut;
-      const court = smooth(.5, .615, q);
-      // After the courtroom reveal the copy follows the film by frame: Litigation leaves as she walks to the side door,
-      // Arbitration rises as the room opens and leaves as the far door lights, Property arrives out of the bloom and stays.
-      const courtOut = 1 - smooth(340, 372, frame);
-      const arb = smooth(416, 451, frame), arbOut = 1 - smooth(480, 505, frame);
-      // Property leaves as she reaches the doors out of its room; Banking rises once she is in the hall and leaves at the hall doors; Corporate arrives in the office and stays.
-      const prop = smooth(572, 604, frame), propOut = 1 - smooth(660, 684, frame);
-      const bank = smooth(706, 730, frame), bankOut = 1 - smooth(782, 806, frame);
-      const corp = smooth(826, 852, frame), corpOut = 1 - smooth(916, 944, frame);
-      // Family law arrives once she is in its room and leaves as she crosses to the chamber door; The firm arrives in the chamber and stays.
-      const fam = smooth(976, 1004, frame), famOut = 1 - smooth(1096, 1124, frame);
-      const firm = smooth(1146, 1172, frame), firmOut = 1 - smooth(1250, 1288, frame);
-      // Mission and vision arrives once she is standing in the rotunda and stays.
-      const mis = smooth(1346, 1374, frame);
-      let glow = 0;
-      for (const d of DOORS) glow = Math.max(glow, 1 - Math.abs(frame - d) / 24);
-      glow = Math.max(0, glow);
-      write('--hero', hero.toFixed(3));
-      write('--mid', midIn.toFixed(3));
-      write('--mid-out', midOut.toFixed(3));
-      write('--court', court.toFixed(3));
-      write('--court-out', courtOut.toFixed(3));
-      write('--arb', arb.toFixed(3));
-      write('--arb-out', arbOut.toFixed(3));
-      write('--prop', prop.toFixed(3));
-      write('--prop-out', propOut.toFixed(3));
-      write('--bank', bank.toFixed(3));
-      write('--bank-out', bankOut.toFixed(3));
-      write('--corp', corp.toFixed(3));
-      write('--corp-out', corpOut.toFixed(3));
-      write('--fam', fam.toFixed(3));
-      write('--fam-out', famOut.toFixed(3));
-      write('--firm', firm.toFixed(3));
-      write('--firm-out', firmOut.toFixed(3));
-      write('--mis', mis.toFixed(3));
-      write('--glow', (glow * glow * (3 - 2 * glow)).toFixed(3));
-      flag('hero', hero > .02 ? 'on' : 'off');
-      flag('mid', mid > .02 ? 'on' : 'off');
-      flag('court', court * courtOut > .02 ? 'on' : 'off');
-      flag('arb', arb * arbOut > .02 ? 'on' : 'off');
-      flag('prop', prop * propOut > .02 ? 'on' : 'off');
-      flag('bank', bank * bankOut > .02 ? 'on' : 'off');
-      flag('corp', corp * corpOut > .02 ? 'on' : 'off');
-      flag('fam', fam * famOut > .02 ? 'on' : 'off');
-      flag('firm', firm * firmOut > .02 ? 'on' : 'off');
-      flag('mis', mis > .02 ? 'on' : 'off');
-
+      // Copy follows the frame actually presented. A shared handoff keeps copy visible through each doorway.
+      if (scrollY > trackTop + trackSpan + innerHeight) {
+        for (const [i, entry] of bitmaps) if (i !== displayed) { entry.bitmap.close(); bitmaps.delete(i); }
+        return;
+      }
       pump();
       decodeAround();
 
@@ -665,21 +672,12 @@ export default function Walkthrough() {
         for (const k of bitmaps.keys()) { const d = Math.abs(k - wanted); if (d < gap) { gap = d; best = k; } }
       }
       if (best >= 0 && crop) {
-        // Between two film frames the neighbour is laid over at the fractional distance, so slow scrolling glides instead of stepping.
-        // Clip joins and the whip are left alone: blending across a jump would ghost her.
-        let mixEntry = null, mixAlpha = 0;
-        if (best === wanted && !preference_reduced) {
-          const off = frame - wanted, nb = off > 0 ? wanted + 1 : wanted - 1, lo = Math.min(wanted, nb);
-          const q8 = Math.round(Math.abs(off) * 8) / 8;
-          if (q8 > 0 && nb >= 0 && nb <= LAST && bitmaps.has(nb) && !NO_BLEND.has(lo) && !(lo >= 861 && lo <= 875)) { mixEntry = bitmaps.get(nb); mixAlpha = q8; }
-        }
-        const key = best + ':' + zoom.toFixed(4) + ':' + crop.key + ':' + mixAlpha + (mixAlpha ? (frame > wanted ? '+' : '-') : '');
+        const joinReady = best >= LAST - 3 && best < LAST && bitmaps.has(LAST);
+        const key = best + ':' + zoom.toFixed(4) + ':' + crop.key + ':' + joinReady;
         if (key !== drawnKey) {
           const t = debug ? performance.now() : 0;
-          let swapT = 0;
-          if (best === LAST - 1) swapT = mixEntry && wanted + 1 === LAST ? mixAlpha : 0;
-          else if (best === LAST) swapT = mixEntry && wanted - 1 === LAST - 1 ? 1 - mixAlpha : 1;
-          paint(bitmaps.get(best), zoom, best, mixEntry, mixAlpha, swapT);
+          paint(bitmaps.get(best), zoom, best);
+          write('--film-ready', '1');
           drawnKey = key; displayed = best;
           if (debug) {
             const gap = Math.abs(best - wanted);
@@ -688,13 +686,51 @@ export default function Walkthrough() {
           }
         }
       }
-      const frameMatches = displayed >= 0 && Math.abs(displayed - wanted) <= 14;
-      write('--cta-frame', frameMatches ? '1' : '0');
-      const actionProgress = { hero, mid, court: court * courtOut, arb: arb * arbOut, prop: prop * propOut, bank: bank * bankOut,
-        corp: corp * corpOut, fam: fam * famOut, firm: firm * firmOut, mis };
-      for (const [name, actions] of sceneActions) {
-        const interactive = frameMatches && actionProgress[name] > .68;
-        if (actions.inert === interactive) actions.inert = !interactive;
+      const presented = sourceFrame(displayed >= 0 ? displayed : wanted);
+      flag("frame", String(presented + 1));
+      flag("requestedFrame", String(sourceFrame(wanted) + 1));
+      const points = [
+        ['hero', 0], ['mid', 76], ['court', 240], ['arb', 416],
+        ['prop', 572], ['bank', 700], ['corp', 835], ['fam', 974],
+        ['firm', 1145], ['mis', 1326],
+      ];
+      const activeIndex = points.findLastIndex(([, start]) => presented >= start);
+      const paused = Math.abs(target - current) <= .00015;
+      for (let i = 0; i < points.length; i++) {
+        const [name, from] = points[i];
+        const to = points[i + 1]?.[1] ?? LAST + 24;
+        const enter = i === 0 ? 1 : smooth(from - 12, from + 12, presented);
+        const leave = i === points.length - 1 ? 1 : 1 - smooth(to - 12, to + 12, presented);
+        // Keep one readable block through a scene handoff. The new block arrives on its own anchor.
+        let opacity = i === activeIndex ? (paused ? 1 : Math.max(.78, enter * leave)) : 0;
+        let copyShift = paused ? 0 : (1 - enter) * 14 - (1 - leave) * 14;
+        // Allow the Firm copy to leave with the door, then reveal Mission as the rotunda comes into view.
+        if (presented >= 1312 && presented <= 1341) {
+          if (name === 'firm') {
+            opacity = 1 - smooth(1312, 1325, presented);
+            copyShift = -14 * (1 - opacity);
+          } else if (name === 'mis') {
+            opacity = smooth(1327, 1341, presented);
+            copyShift = 14 * (1 - opacity);
+          }
+        }
+        write('--' + name, enter.toFixed(3));
+        write('--' + name + '-out', leave.toFixed(3));
+        flag(name, opacity > .015 ? 'on' : 'off');
+        const article = stage.querySelector('[data-cta-scene="' + name + '"]');
+        if (article) {
+          article.style.setProperty('--copy-v', opacity.toFixed(3));
+          article.style.setProperty('--copy-shift', copyShift.toFixed(2) + 'px');
+          article.inert = opacity <= .58;
+          article.setAttribute('aria-hidden', opacity <= .015 ? 'true' : 'false');
+        }
+      }
+      write('--cta-frame', displayed >= 0 ? '1' : '0');
+      let glow = 0;
+      for (const d of DOORS) glow = Math.max(glow, 1 - Math.abs(presented - d) / 24);
+      write('--glow', Math.max(0, glow).toFixed(3));
+      for (let i = 8; i < blobs.length; i++) {
+        if (blobs[i] && Math.abs(i - wanted) > 360 && i !== LAST && i % 32 !== 0) blobs[i] = undefined;
       }
       if (Math.abs(target - current) > .00015) schedule(); else lastTick = 0;
     }
@@ -704,7 +740,7 @@ export default function Walkthrough() {
       set = setFor();
       for (const entry of bitmaps.values()) entry.bitmap.close();
       blobs = []; fetching = new Set(); failed = new Set(); attempts = new Map(); bitmaps = new Map(); decoding = new Map();
-      displayed = -1; crop = null;
+      crop = null;
       measure();
       pump();
     }
@@ -712,6 +748,7 @@ export default function Walkthrough() {
     let resizeTimer = 0;
     const onResize = () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => setFor() !== set ? switchSet() : measure(), 120); };
     measure();
+    current = target;
     pump();
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize);
@@ -777,7 +814,7 @@ export default function Walkthrough() {
               <div className={styles.stillCopy}><FirmCopy /></div>
             </section>
             <section className={styles.still} aria-label="Mission and vision">
-              <Still index={LAST} />
+              <Still index={SOURCE_LAST} />
               <div className={styles.stillCopy}><MisCopy /></div>
             </section>
           </>
@@ -818,3 +855,8 @@ export default function Walkthrough() {
     </div>
   );
 }
+
+
+
+
+

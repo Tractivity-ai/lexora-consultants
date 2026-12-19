@@ -1,0 +1,72 @@
+{
+  "label": "Sample landing page",
+  "title": "Legal services in Nagpur.",
+  "description": "Explore the firm’s practice areas and learn how legal matters are organised and discussed.",
+  "image": "/cinematic/plates/firm.jpg",
+  "action": "Explore the practice",
+  "seoTitle": "Legal Services in Nagpur | Lexora Advocates & Consultants",
+  "seoDescription": "Explore Lexora’s practice areas, including litigation, property, corporate matters and dispute resolution, and preparing for an initial discussion.",
+  "focusKeyword": "legal services in Nagpur",
+  "secondaryKeywords": [],
+  "imageAlt": "Warm-lit library with walnut bookcases and reading tables",
+  "schemaEnabled": true,
+  "noindex": true,
+  "status": "draft",
+  "sectionHeading": "Our areas of work",
+  "body": "## Legal information for individuals and businesses in Nagpur\n\nUnderstanding a legal matter often begins with a clear account of the circumstances, the documents available and the outcome being considered. Lexora Advocates & Consultants brings together practice areas covering litigation, property, banking, corporate work and dispute resolution. This sample page introduces how those areas relate to the different questions that individuals, businesses and institutions may encounter, using the same editorial layout as the firm's existing website.\n\n## Understanding the issue\n\nEvery matter has its own context. A property discussion may involve records relating to ownership or possession, while a commercial discussion may concern the terms of an agreement and the responsibilities of the parties. A dispute may involve correspondence, notices, existing proceedings or a sequence of events that needs to be understood. **A clear description of the situation is a useful starting point.** Relevant dates, names and available documents can help organise the information before a more detailed discussion takes place.\n\n![Walnut courtroom interior with a raised judicial bench and rows of seating](/content-images/landing-editorial/cms-template-check/court2.jpg)\n\n*Illustrative courtroom scene reflecting the litigation practice.*\n\n### Litigation and dispute resolution\n\nThe [litigation practice](/practice-areas/litigation) includes civil, commercial and criminal matters, writ petitions and representation before courts and tribunals. Matters can involve the examination of documents, research, drafting and consideration of the procedural position. The details of the work depend on the particular matter, the applicable forum and the agreed scope. Arbitration and mediation also form part of the firm's existing practice areas, where the circumstances and relevant arrangements call for consideration of those processes.\n\n### Property and commercial matters\n\nProperty and land matters may involve ownership records, transaction documents and questions relating to an interest in property. Commercial matters may involve contracts, the allocation of responsibilities, employment arrangements and other documentation used in the operation of a business. The firm's [property and land](/practice-areas/property) and [corporate and MSME](/practice-areas/corporate) pages provide further information about these areas of work.\n\n## Preparing for an initial discussion\n\nThe following information may help establish the background to a matter.\n\n- A brief description of the issue and the parties involved.\n- A chronological account of the events and relevant correspondence.\n- Details of available documents, agreements, notices or existing orders.\n- Questions that remain unresolved and the outcome being considered.\n\n*The relevance of each item depends on the circumstances.* Confidential records should only be shared through a channel agreed with the firm. An initial enquiry provides a way to describe the general nature of the matter and identify the practice area to which it may relate.\n\n## The firm's approach\n\nLexora's existing approach brings research, drafting, compliance and execution together within defined practice areas. Partner-led responsibilities and clear communication are themes reflected throughout the firm's website. The [firm page](/firm) provides further information about its approach, and the [team page](/team) introduces the partners and their professional backgrounds.\n\n> Clear information and an organised record help establish the context for a meaningful discussion.\n\n### Further information\n\nVisitors can explore the practice areas individually to learn more about the scope of work described on the website. General enquiries can be made through the contact page. This sample is intended for editorial review and demonstrates how headings, paragraphs, highlighted text, links and lists can coexist within Lexora's existing premium visual design.\n",
+  "faq": [
+    {
+      "heading": "Which practice areas are covered on this website?",
+      "copy": "Visitors can explore litigation, property and land, banking, corporate, government, real estate, arbitration and family matters through the practice areas section."
+    },
+    {
+      "heading": "What information may help during an initial discussion?",
+      "copy": "A summary of the circumstances, relevant dates and available documents can help establish the context. The relevance of each record depends on the particular matter."
+    },
+    {
+      "heading": "Where can I find information about the partners?",
+      "copy": "The [team page](/team) introduces the partners and their professional backgrounds."
+    }
+  ],
+  "introHeading": "Legal practice in context.",
+  "introCopy": "Lexora brings together defined practice areas for individuals, businesses and institutions. Explore the firm's work in litigation, property, banking, corporate matters and dispute resolution, and learn how an initial discussion can be organised around the facts and available records.",
+  "introImagePath": "/cinematic/plates/hero.jpg",
+  "introImageAlt": "Warm morning light in a law library with walnut bookcases and brass lamps",
+  "services": [
+    {
+      "heading": "Litigation and dispute resolution",
+      "copy": "The firm's existing practice includes civil, commercial and criminal matters, writ petitions, and representation before courts and tribunals."
+    },
+    {
+      "heading": "Property and land",
+      "copy": "Property and land matters may involve reviewing records, ownership information and documents relating to a proposed transaction."
+    },
+    {
+      "heading": "Corporate and MSME",
+      "copy": "The corporate practice includes contract drafting and vetting, employment-related documentation and commercial matters."
+    },
+    {
+      "heading": "Banking and finance",
+      "copy": "Banking and finance work may concern records, arrangements and disputes arising in the course of financial transactions."
+    }
+  ],
+  "process": [
+    {
+      "heading": "Understand the circumstances",
+      "copy": "An initial discussion helps establish the nature of the matter and the information available."
+    },
+    {
+      "heading": "Organise the record",
+      "copy": "Relevant dates, correspondence and documents may help clarify the background and questions."
+    },
+    {
+      "heading": "Discuss the scope",
+      "copy": "The work involved depends on the individual circumstances and the scope agreed with the firm."
+    }
+  ],
+  "relatedPractices": [
+    "litigation",
+    "property",
+    "corporate"
+  ]
+}

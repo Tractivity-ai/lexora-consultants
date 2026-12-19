@@ -54,8 +54,8 @@ const roomCues = {
   reception: { angle: 270, shadow: .28 },
 };
 const contactLinks = [
-  ['Call 73049 16240', 'tel:+917304916240'],
-  ['WhatsApp us', 'https://wa.me/917304916240'],
+  ['Call 70665 93546', 'tel:+917066593546'],
+  ['WhatsApp us', 'https://wa.me/917066593546'],
   ['lexoraconsultants@gmail.com', 'mailto:lexoraconsultants@gmail.com'],
 ];
 const address = '56, Opposite Kumbhalkar College, Ganeshpeth, Nagpur 440018';
@@ -123,7 +123,7 @@ function ContactForm() {
     <input className="contact-trap" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
     <div className="contact-submit">
       <button type="submit" disabled={state === 'sending'}>{state === 'sending' ? 'Sending' : 'Send enquiry'}</button>
-      {state === 'error' && <p role="alert">That did not go through. Please call 73049 16240 or email lexoraconsultants@gmail.com.</p>}
+      {state === 'error' && <p role="alert">That did not go through. Please call 70665 93546 or email lexoraconsultants@gmail.com.</p>}
     </div>
   </form>;
 }

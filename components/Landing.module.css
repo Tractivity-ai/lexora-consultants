@@ -1,4 +1,5 @@
 .page {
+  position: relative;
   --canvas: #100d0a;
   --panel: #1b1510;
   --cream: #f5ede2;
@@ -13,12 +14,11 @@
   overflow: clip;
 }
 .page main:focus { outline: none }
-.page :is(section, article, footer)[id] { scroll-margin-top: 100px }
+.page :is(section, article, footer)[id] { scroll-margin-top: 20px }
 .header {
-  position: sticky; top: 0; z-index: 20;
+  position: absolute; inset: 0 0 auto; z-index: 20;
   display: flex; justify-content: space-between; align-items: center;
-  gap: 18px; min-height: 76px; padding: 16px 4vw;
-  margin-bottom: -76px;
+  gap: 18px; height: 76px; padding: 16px 4vw;
   background: transparent;
   text-shadow: 0 1px 6px #080705b3;
 }
@@ -68,7 +68,7 @@
   transition: background .3s ease, color .3s ease, border-color .3s ease;
 }
 .headerContact:is(:hover,:focus-visible) { background: #f1e3d0; border-color: #f1e3d0; color: #17110b }
-.hero { min-height: clamp(500px, 77svh, 850px); position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: end; padding: clamp(45px, 8vw, 112px) var(--gutter); padding-bottom: clamp(70px, 10vh, 135px); border-bottom: 1px solid var(--line) }
+.hero { min-height: 100vh; min-height: 100svh; box-sizing: border-box; position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: end; padding: clamp(45px, 8vw, 112px) var(--gutter); padding-bottom: clamp(70px, 10vh, 135px); border-bottom: 1px solid var(--line) }
 .media { overflow: hidden; background: #241c15; position: relative; min-width: 0 }
 .media img { width: 100%; height: 100%; max-width: none; object-fit: cover; display: block; transition: transform 850ms cubic-bezier(.18,.7,.22,1) }
 .heroImage { position: absolute; inset: 0; z-index: -2 }
@@ -149,7 +149,7 @@
 .breadcrumb { display: flex; gap: 12px; margin-bottom: 30px; color: var(--muted); font-size: 13px }
 .breadcrumb a { color: var(--brass) }
 .practiceNavigation {
-  position: sticky; top: 76px; z-index: 12;
+  position: sticky; top: 0; z-index: 12;
   display: flex; justify-content: center; gap: clamp(15px, 3vw, 45px);
   padding: 15px var(--gutter); overflow-x: auto; scrollbar-width: none;
   color: var(--muted); background: #140f0bf5; backdrop-filter: blur(14px);
@@ -158,7 +158,7 @@
 .practiceNavigation::-webkit-scrollbar { display: none }
 .practiceNavigation a { flex-shrink: 0; transition: color .25s }
 .practiceNavigation a:hover, .practiceNavigation a[aria-current="location"] { color: var(--brass) }
-.page:has(.practiceNavigation) section[id] { scroll-margin-top: 134px }
+.page:has(.practiceNavigation) section[id] { scroll-margin-top: 65px }
 .practiceIntro { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.12fr); align-items: center; gap: clamp(28px,5vw,90px) }
 .introImage { min-height: 360px; aspect-ratio: 1.16; border: 1px solid var(--line) }
 .serviceLayout { display: grid; gap: 25px; align-items: stretch }
@@ -176,7 +176,7 @@
 .serviceCard:hover { background: #281d14; border-color: #dfb8866b }
 .serviceCard p, .processSteps p, .documentPanel p:not(.eyebrow) { color: var(--muted); font-size: clamp(14px, 1.1vw, 16px); line-height: 1.72 }
 .dossier { grid-template-columns: .83fr 1.17fr; align-items: start; gap: clamp(25px, 4vw, 60px) }
-.dossier .serviceImage { position: sticky; top: 150px; aspect-ratio: .84; min-height: 380px }
+.dossier .serviceImage { position: sticky; top: 70px; aspect-ratio: .84; min-height: 380px }
 .dossier .serviceGrid { grid-template-columns: minmax(0,1fr); gap: 0 }
 .dossier .serviceCard { border: 0; border-bottom: 1px solid var(--line); background: transparent; padding: 24px 18px 24px 24px }
 .dossier .serviceCard:first-child { border-top: 1px solid var(--line) }
@@ -201,7 +201,7 @@
 .documentList p:last-child { border-bottom: 1px solid var(--line) }
 
 .faqLayout { display: grid; grid-template-columns: .8fr 1.2fr; gap: clamp(30px,5vw,88px); align-items: start }
-.faqSide { position: sticky; top: 150px; display: grid; gap: 14px; align-content: start }
+.faqSide { position: sticky; top: 70px; display: grid; gap: 14px; align-content: start }
 .faqSide .faqImage { margin-top: 6px }
 .reference { color: var(--muted); font-size: 12px; line-height: 1.6 }
 .reference a { color: var(--brass); text-decoration: underline; text-underline-offset: 3px }
@@ -280,7 +280,7 @@
 .contactMethods h3 { font-size: 15px; letter-spacing: 0 }
 .contactMethods a { color: var(--muted); font-size: 16px; overflow-wrap: anywhere }
 .contactMethods a:hover { color: var(--brass) }
-.contactFormCard { display: grid; gap: 25px; min-width: 0; padding: clamp(26px,3.5vw,55px); background: linear-gradient(135deg,#241a13,#15100d 82%); border: 1px solid var(--line); box-shadow: 0 18px 48px #0003; scroll-margin-top: 96px }
+.contactFormCard { display: grid; gap: 25px; min-width: 0; padding: clamp(26px,3.5vw,55px); background: linear-gradient(135deg,#241a13,#15100d 82%); border: 1px solid var(--line); box-shadow: 0 18px 48px #0003; scroll-margin-top: 20px }
 .contactFormCard h2 { font-size: clamp(27px,3vw,43px) }
 .enquiryForm { display: grid; gap: 20px; position: relative; min-width: 0 }
 .inputPair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 15px }
@@ -401,7 +401,7 @@
   .desktopLinks { display: none }
   .mobileMenu { display: block }
   .headerContact { display: none }
-  .practiceNavigation { justify-content: flex-start; top: 76px }
+  .practiceNavigation { justify-content: flex-start }
   .dossier, .consultation { grid-template-columns: 1fr }
   .dossier .serviceImage, .consultation .serviceImage { position: relative; top: auto; grid-column: 1; grid-row: auto; min-height: 0; aspect-ratio: 2.3; height: auto }
   .consultation .serviceGrid { grid-column: 1; grid-row: auto }
@@ -416,10 +416,10 @@
   .contactDetails { grid-row: 2 }
 }
 @media (max-width: 640px) {
-  .header { min-height: 69px; padding-block: 12px; margin-bottom: -69px }
-  .practiceNavigation { top: 69px; padding-block: 13px }
-  .page:has(.practiceNavigation) section[id] { scroll-margin-top: 116px }
-  .hero { min-height: 72svh; padding-bottom: 66px; padding-top: 65px }
+  .header { height: 69px; padding-block: 12px }
+  .practiceNavigation { padding-block: 13px }
+  .page:has(.practiceNavigation) section[id] { scroll-margin-top: 60px }
+  .hero { padding-bottom: 66px; padding-top: 84px }
   .heroCopy { max-width: 100%; gap: 18px }
   .sectionBackdrop[data-placement="left"],.sectionBackdrop[data-placement="right"] { left: 0; right: 0; mask-image: linear-gradient(180deg,transparent 0%,#000 17%,#000 67%,transparent 100%) }
   .sectionBackdrop img { filter: brightness(.62) saturate(.9) }
@@ -464,3 +464,141 @@
 }
 
 @media(max-width:767px){.header{padding-inline:1.15rem}.brand img{width:clamp(9.5rem,40vw,14rem)}}
+
+@media (max-height: 600px) and (min-width: 641px) {
+  .hero { padding-top: 90px; padding-bottom: 48px }
+  .heroCopy { gap: 14px }
+  .hero h1 { font-size: clamp(36px, 5vw, 58px) }
+  .heroDescription { line-height: 1.45 }
+}
+
+.richContent { line-height:1.75; }
+.richContent h2,.richContent h3,.richContent h4{margin:1.3em 0 .5em;line-height:1.2;}
+.richContent h2{font-size:clamp(1.55rem,2.6vw,2.3rem)}.richContent h3{font-size:1.45rem}.richContent h4{font-size:1.2rem}
+.richContent a{color:#d4ad7a;text-decoration:underline;text-underline-offset:4px}
+.richContent ul,.richContent ol{padding-left:1.5rem;margin:1rem 0}.richContent li{margin:.35rem 0}
+.richContent blockquote{border-left:2px solid #ad8e68;padding:.6rem 1.3rem;margin:1.5rem 0}
+.richContent figure{margin:1.5rem 0}.richContent img{max-width:100%;height:auto;border-radius:4px}.richContent figcaption{font-size:.85rem;color:#b8ad9d}
+.richContent table{width:100%;border-collapse:collapse;display:block;overflow-x:auto}.richContent th,.richContent td{padding:.75rem;border:1px solid #6d5e4e;text-align:left}
+.articleByline{font-size:.9rem;color:#baaa96}.articleTags{display:flex;flex-wrap:wrap;gap:.5rem;margin:1.5rem 0}.articleTags span{color:#d5b990;border:1px solid #75634b;padding:.3rem .7rem;border-radius:20px;font-size:.8rem}
+
+/* Reading layout shared by articles and CMS-created landing pages. */
+.longformSection {
+  padding-block: clamp(40px, 5vw, 86px);
+}
+.longformSection .editorial {
+  width: min(100%, 980px);
+  min-width: 0;
+  margin-inline: auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(18px, 2vw, 28px);
+}
+.longformSection .richContent {
+  width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: clamp(15px, 1.18vw, 18px);
+  line-height: 1.8;
+}
+.longformSection .editorial .richContent p:not(.eyebrow) {
+  font-size: inherit;
+  line-height: inherit;
+}
+.longformSection .richContent h2 {
+  font-size: clamp(24px, 2.2vw, 34px);
+  margin: 1.45em 0 .5em;
+}
+.longformSection .richContent h3 {
+  font-size: clamp(20px, 1.65vw, 26px);
+  margin: 1.45em 0 .5em;
+}
+.longformSection .richContent h4 { font-size: clamp(18px, 1.4vw, 22px); }
+.longformSection .richContent article > :first-child { margin-top: 0; }
+.longformSection .richContent p + p { margin-top: 1em; }
+.longformSection .richContent figure {
+  margin: clamp(22px, 3vw, 38px) 0 0;
+  width: 100%;
+}
+.longformSection .richContent figure img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+.longformSection .richContent figure + p:has(> em:only-child) {
+  margin-top: 10px;
+  color: #b8ad9d;
+  font-size: .83em;
+  line-height: 1.5;
+}
+.longformSection .richContent table {
+  display: table;
+  table-layout: fixed;
+  width: 100%;
+  max-width: 100%;
+  margin: 1.5em 0;
+  font-size: .94em;
+}
+.longformSection .richContent td,
+.longformSection .richContent th {
+  padding: clamp(9px, 1.2vw, 16px);
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+.longformSection .richContent p:has(> code), .longformSection .richContent pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+@media (max-width: 640px) {
+  .longformSection .editorial { gap: 18px; }
+  .longformSection .richContent { font-size: 15px; line-height: 1.75; }
+  .longformSection .richContent table { font-size: 14px; }
+}
+
+/* Persistent related links on the existing blog article template. */
+.blogReadingGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(250px, 23vw, 310px);
+  gap: clamp(30px, 4.5vw, 70px);
+  align-items: start;
+  width: min(100%, 1320px);
+  margin-inline: auto;
+}
+.blogReadingGrid > .editorial { width: 100%; margin: 0; }
+.articleSidebar {
+  position: sticky;
+  top: 24px;
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #dfb88650 transparent;
+  min-width: 0;
+  align-self: start;
+  padding: clamp(18px, 2vw, 28px);
+  border: 1px solid var(--line);
+  background: linear-gradient(150deg, #251b13, #15100c 85%);
+}
+.sidebarGroup { padding-block: 20px; border-bottom: 1px solid var(--line); }
+.sidebarGroup:empty { display: none; }
+.sidebarGroup:first-child { padding-top: 0; }
+.sidebarGroup:last-child { border-bottom: 0; padding-bottom: 0; }
+.page .sidebarGroup h2 { font-size: 17px; line-height: 1.35; letter-spacing: -.02em; margin: 0 0 12px; font-weight: 600; color: var(--cream); }
+.sidebarGroup ul { padding: 0; margin: 0; list-style: none; display: grid; gap: 2px; }
+.sidebarGroup li { min-width: 0; padding: 0; }
+.sidebarGroup li[data-level="3"] { padding-inline-start: 10px; }
+.sidebarGroup li[data-level="4"] { padding-inline-start: 18px; }
+.sidebarGroup a { display: block; padding: 8px 0; color: var(--muted); font-size: 13px; line-height: 1.45; text-decoration: none; overflow-wrap: anywhere; transition: color .2s ease, padding-left .2s ease; }
+.sidebarGroup a:hover, .sidebarGroup a:focus-visible { color: var(--brass); padding-left: 5px; }
+.sidebarGroup .sidebarMore { color: var(--brass); margin-top: 8px; }
+.articleActions { display: flex; flex-wrap: wrap; gap: 12px; }
+.blogReadingGrid .richContent :is(h2,h3,h4)[id] { scroll-margin-top: 22px; }
+@media (max-width: 1000px) {
+  .blogReadingGrid { grid-template-columns: minmax(0, 1fr); gap: 26px; max-width: 980px; }
+  .articleSidebar { position: static; max-height: none; width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 20px 25px; }
+  .sidebarGroup { padding-block: 0 16px; }
+}
+@media (max-width: 640px) {
+  .articleSidebar { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 20px; }
+  .sidebarGroup a { font-size: 14px; }
+  .articleActions > a { width: 100%; }
+}
