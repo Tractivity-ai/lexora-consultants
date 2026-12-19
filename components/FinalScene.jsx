@@ -362,6 +362,7 @@ export default function FinalScene() {
       current = Math.abs(d) < .02 ? target : current + d * (1 - Math.exp(-dt * 9));
       const u = current, portrait = vw < vh;
 
+      root.style.visibility = u < 0 ? 'hidden' : 'visible';
       back.style.opacity = smooth(5, 40, u).toFixed(3);
       const oOp = smooth(0, 40, u) * (1 - smooth(395, 425, u));
       layers.orbit.style.opacity = oOp.toFixed(3);
