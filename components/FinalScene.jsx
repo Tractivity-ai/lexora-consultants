@@ -1,5 +1,5 @@
 'use client';
-import { PLATES } from './plateTrack';
+import { PLATES, DOORPLAQUE } from './plateTrack';
 
 import { useEffect, useRef, useState } from 'react';
 import styles from './FinalScene.module.css';
@@ -127,6 +127,7 @@ export default function FinalScene() {
     const copies = [...root.querySelectorAll('[data-copy]')].map((el) => ({ el, w: el.dataset.copy.split(',').map(Number) }));
     const last = { clip: '', door: '' };
     const plateEls = [...root.querySelectorAll('[data-plate]')];
+    const doorPl = root.querySelector('[data-doorplate]');
 
     const measure = () => {
       vw = root.clientWidth; vh = root.clientHeight;
@@ -180,12 +181,24 @@ export default function FinalScene() {
         const q = Math.min(fi, n), q0 = Math.floor(q), q1 = Math.min(n, q0 + 1), m = q - q0;
         const A = P.pts[q0], B = P.pts[q1];
         const cx = A[0] + (B[0] - A[0]) * m, cy = A[1] + (B[1] - A[1]) * m, pw = (A[2] + (B[2] - A[2]) * m) * psc;
-        const fs = Math.max(6, Math.min(pw * .3, (pw * .66) / (P.name.length * .82)));
+        const fs = Math.max(6, Math.min(pw * .2, (pw * .72) / (Math.max(...P.name.split('|').map((t) => t.length)) * .82)));
         el.style.visibility = 'visible';
         el.style.opacity = vis.toFixed(3);
         el.style.fontSize = fs.toFixed(2) + 'px';
         el.style.transform = `translate(${(pox + cx * psc).toFixed(1)}px, ${(poy + cy * psc).toFixed(1)}px) translate(-50%,-50%)`;
       });
+
+      if (dOp < .05) doorPl.style.visibility = 'hidden';
+      else {
+        const dq = Math.min(doorFrame(u), DOORPLAQUE.length - 1), d0 = Math.floor(dq), d1 = Math.min(DOORPLAQUE.length - 1, d0 + 1), dm = dq - d0;
+        const A = DOORPLAQUE[d0], B = DOORPLAQUE[d1];
+        const dsc = Math.max(vw / DOOR.w, vh / DOOR.h), dox = (vw - DOOR.w * dsc) / 2, doy = (vh - DOOR.h * dsc) / 2;
+        const dw = (A[2] + (B[2] - A[2]) * dm) * dsc;
+        doorPl.style.visibility = 'visible';
+        doorPl.style.opacity = (dOp * (1 - smooth(600, 640, u))).toFixed(3);
+        doorPl.style.fontSize = Math.max(6, dw * .15).toFixed(2) + 'px';
+        doorPl.style.transform = `translate(${(dox + (A[0] + (B[0] - A[0]) * dm) * dsc).toFixed(1)}px, ${(doy + (A[1] + (B[1] - A[1]) * dm) * dsc).toFixed(1)}px) translate(-50%,-50%)`;
+      }
 
       bloom.style.opacity = (Math.max(bump(u, 20, 24) * .8, bump(u, 468, 16) * .8)).toFixed(3);
 
@@ -256,7 +269,8 @@ export default function FinalScene() {
           <div data-back className={styles.back} aria-hidden="true" />
           <canvas ref={clipCv} className={styles.cv} aria-hidden="true" />
           <canvas ref={doorCv} className={styles.cv} aria-hidden="true" />
-          {PLATES.map((P) => <span key={P.name} data-plate className={styles.plateName} aria-hidden="true">{P.name}</span>)}
+          {PLATES.map((P) => <span key={P.name} data-plate className={styles.plateName} aria-hidden="true">{P.name.split('|').map((t, k) => <span key={k} style={{ display: 'block' }}>{t}</span>)}</span>)}
+          <span data-doorplate className={styles.plateName} aria-hidden="true"><span style={{ display: 'block' }}>CONTACT</span><span style={{ display: 'block' }}>LEXORA</span></span>
           <div className={styles.shade} aria-hidden="true" />
           <div className={styles.dust} aria-hidden="true">{Array.from({ length: 22 }, (_, i) => <i key={i} style={{ '--x': ((i * 47) % 100) + '%', '--d': (9 + (i * 7) % 9) + 's', '--s': (i * 1.3) % 9 + 's', '--z': 1 + (i % 4) }} />)}</div>
           <div data-bloom className={styles.bloom} aria-hidden="true" />
