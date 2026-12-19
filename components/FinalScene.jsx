@@ -1,0 +1,320 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import styles from './FinalScene.module.css';
+
+/*
+  The last scene of the film: orbit round the seated figure, the partners' plates, the journal, the door, the call to action.
+  Everything here is drawn from 480p drafts for review. Orbit and door are frame sequences on a canvas, the rest are stills
+  that the camera moves across. Scroll position u is measured in svh from the top of this section.
+*/
+
+// To confirm with the client before launch.
+const CONTACT = {
+  phone: '7304916240',
+  phoneShown: '73049 16240',
+  address: '56, Opposite Kumbhalkar College, Ganeshpeth, Nagpur 440018',
+};
+// The enquiry form is not wired yet. Leave null to show the sent state without posting anywhere.
+const FORM_ENDPOINT = null;
+
+const ORBIT = { dir: '/cinematic/final/orbit/', n: 193, w: 854, h: 462 };
+const DOOR = { dir: '/cinematic/final/door/', n: 193, w: 854, h: 462 };
+const ORBIT_FROM = 75, ORBIT_TO = 195;
+const DOOR_FROM = 725, DOOR_TO = 805, DOOR_START_FRAME = 96;
+
+const IW = 2400, IH = 1350;
+// kf: t, focus x and y in image pixels, subject width in image pixels, share of the screen width it should fill (landscape, portrait).
+const STILLS = {
+  p1: { src: 'p1.webp', a: 200, b: 260, kf: [
+    { t: 0, fx: 1130, fy: 640, w: 1500, fl: .62, fp: .9 },
+    { t: 1, fx: 1006, fy: 676, w: 693, fl: .6, fp: .86 }] },
+  p2: { src: 'p2.webp', a: 295, b: 350, kf: [
+    { t: 0, fx: 1380, fy: 650, w: 1500, fl: .62, fp: .9 },
+    { t: 1, fx: 1426, fy: 679, w: 942, fl: .6, fp: .86 }] },
+  p3: { src: 'p3.webp', a: 385, b: 440, kf: [
+    { t: 0, fx: 1300, fy: 650, w: 1500, fl: .62, fp: .9 },
+    { t: 1, fx: 1381, fy: 679, w: 822, fl: .6, fp: .86 }] },
+  page: { src: 'page.webp', a: 475, b: 620,
+    kfL: [{ t: 0, fx: 1200, fy: 640, w: 2100, fl: .8, fp: .9 }, { t: .45, fx: 1218, fy: 697, w: 1800, fl: .9, fp: .9 }, { t: 1, fx: 1218, fy: 697, w: 1800, fl: .9, fp: .9 }],
+    kfP: [{ t: 0, fx: 1200, fy: 640, w: 2100, fl: .8, fp: .9 }, { t: .3, fx: 834, fy: 736, w: 885, fl: .8, fp: .86 }, { t: .62, fx: 834, fy: 736, w: 885, fl: .8, fp: .86 }, { t: .9, fx: 1519, fy: 673, w: 857, fl: .8, fp: .86 }, { t: 1, fx: 1519, fy: 673, w: 857, fl: .8, fp: .86 }] },
+  door: { src: 'door.webp', a: 625, b: 700, kf: [
+    { t: 0, fx: 1200, fy: 675, w: 1700, fl: .8, fp: .95 },
+    { t: 1, fx: 1399, fy: 519, w: 402, fl: .5, fp: .8 }] },
+};
+
+const clamp01 = (x) => Math.min(1, Math.max(0, x));
+const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const bump = (x, c, w) => Math.pow(Math.max(0, 1 - Math.abs(x - c) / w), 2);
+const ease = (t) => t * t * (3 - 2 * t);
+
+function viewAt(def, t, vw, vh, portrait) {
+  const kf = def.kf || (portrait ? def.kfP : def.kfL);
+  let i = 0;
+  while (i < kf.length - 2 && t > kf[i + 1].t) i++;
+  const k0 = kf[i], k1 = kf[i + 1];
+  const r = ease(clamp01((t - k0.t) / (k1.t - k0.t || 1)));
+  const mix = (a, b) => a + (b - a) * r;
+  const fit = portrait ? mix(k0.fp, k1.fp) : mix(k0.fl, k1.fl);
+  const w = Math.exp(mix(Math.log(k0.w), Math.log(k1.w)));
+  const cover = Math.max(vw / IW, vh / IH);
+  const s = Math.max(cover, (fit * vw) / w);
+  let left = vw / 2 - mix(k0.fx, k1.fx) * s;
+  let top = vh / 2 - mix(k0.fy, k1.fy) * s;
+  left = Math.min(0, Math.max(vw - IW * s, left));
+  top = Math.min(0, Math.max(vh - IH * s, top));
+  return { s, left, top };
+}
+
+function EnquiryForm({ onClose }) {
+  const [state, setState] = useState('idle');
+  async function submit(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    if (data.get('website')) return;
+    setState('sending');
+    try {
+      if (FORM_ENDPOINT) {
+        const response = await fetch(FORM_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ name: data.get('name'), phone: data.get('phone'), matter: data.get('matter') }),
+        });
+        if (!response.ok) throw new Error('send failed');
+      }
+      setState('sent');
+    } catch {
+      setState('error');
+    }
+  }
+  return (
+    <div className={styles.modal} role="dialog" aria-modal="true" aria-label="Book a consultation">
+      <button className={styles.scrim} type="button" aria-label="Close" onClick={onClose} />
+      <div className={styles.sheet}>
+        <button className={styles.close} type="button" onClick={onClose} aria-label="Close">Close</button>
+        {state === 'sent' ? (
+          <div role="status">
+            <span className={styles.kicker}>Request received</span>
+            <h3 className={styles.sheetTitle}>Thank you.</h3>
+            <p className={styles.sheetText}>A member of the firm will call you back.</p>
+            <button className={styles.primary} type="button" onClick={onClose}>Done</button>
+          </div>
+        ) : (
+          <form onSubmit={submit}>
+            <span className={styles.kicker}>Book a consultation</span>
+            <h3 className={styles.sheetTitle}>Tell us briefly what you need.</h3>
+            <label>Name<input name="name" type="text" autoComplete="name" required maxLength={80} /></label>
+            <label>Phone<input name="phone" type="tel" inputMode="tel" autoComplete="tel" required maxLength={20} /></label>
+            <label>What is it about?<textarea name="matter" rows={3} required maxLength={600} /></label>
+            <input className={styles.trap} name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
+            <button className={styles.primary} type="submit" disabled={state === 'sending'}>{state === 'sending' ? 'Sending' : 'Request a call back'}</button>
+            {state === 'error' && <p className={styles.sheetText} role="alert">That did not send. Please try WhatsApp or call.</p>}
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function FinalScene() {
+  const section = useRef(null);
+  const stage = useRef(null);
+  const orbitCv = useRef(null);
+  const doorCv = useRef(null);
+  const imgs = useRef({});
+  const [open, setOpen] = useState(false);
+  const [reduced, setReduced] = useState(false);
+
+  useEffect(() => {
+    setReduced(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }, []);
+
+  useEffect(() => {
+    if (reduced) return undefined;
+    const root = stage.current, sec = section.current;
+    if (!root || !sec) return undefined;
+
+    const loadSeq = (cfg) => {
+      const frames = new Array(cfg.n).fill(null);
+      let next = 0, active = 0, dead = false;
+      const pump = () => {
+        while (!dead && active < 6 && next < cfg.n) {
+          const i = next++;
+          const img = new Image();
+          active++;
+          img.onload = () => { frames[i] = img; active--; pump(); };
+          img.onerror = () => { active--; pump(); };
+          img.src = cfg.dir + String(i + 1).padStart(4, '0') + '.webp';
+        }
+      };
+      pump();
+      return { frames, stop: () => { dead = true; } };
+    };
+    const orbit = loadSeq(ORBIT), door = loadSeq(DOOR);
+
+    let vw = 0, vh = 0, dpr = 1, top0 = 0, total = 1;
+    const layers = {
+      orbit: orbitCv.current, door: doorCv.current,
+      p1: imgs.current.p1, p2: imgs.current.p2, p3: imgs.current.p3, page: imgs.current.page, doorStill: imgs.current.door,
+    };
+    const bloom = root.querySelector('[data-bloom]');
+    const back = root.querySelector('[data-back]');
+    const cta = root.querySelector('[data-cta]');
+    const eyeP = root.querySelector('[data-eye-partners]');
+    const eyeI = root.querySelector('[data-eye-insights]');
+    const count = root.querySelector('[data-count]');
+    const last = { orbit: -1, door: -1, key: '' };
+
+    const measure = () => {
+      vw = root.clientWidth; vh = root.clientHeight; dpr = Math.min(1.5, window.devicePixelRatio || 1);
+      for (const cv of [layers.orbit, layers.door]) { cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr); }
+      last.orbit = last.door = -1;
+      const rect = sec.getBoundingClientRect();
+      top0 = rect.top + window.scrollY;
+      total = Math.max(1, sec.offsetHeight - vh);
+    };
+    const drawSeq = (cv, seq, cfg, index, slot) => {
+      let k = Math.round(index), f = null;
+      for (let g = 0; g < 10 && k - g >= 0 && !f; g++) f = seq.frames[k - g];
+      if (!f) return;
+      const key = k + ':' + cv.width;
+      if (last[slot] === key) return;
+      last[slot] = key;
+      const ctx = cv.getContext('2d');
+      const sc = Math.max(cv.width / cfg.w, cv.height / cfg.h);
+      const dw = cfg.w * sc, dh = cfg.h * sc;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(f, (cv.width - dw) / 2, (cv.height - dh) / 2, dw, dh);
+    };
+
+    let target = 0, current = 0, lastNow = 0, raf = 0;
+    const onScroll = () => {
+      target = ((window.scrollY - top0) / vh) * 100;
+      if (!raf) raf = requestAnimationFrame(tick);
+    };
+    const place = (name, def, u, op, portrait) => {
+      const el = layers[name];
+      if (!el) return;
+      el.style.opacity = op.toFixed(3);
+      el.style.visibility = op < .002 ? 'hidden' : 'visible';
+      if (op < .002) return;
+      const t = clamp01((u - def.a) / (def.b - def.a));
+      const v = viewAt(def, t, vw, vh, portrait);
+      el.style.transform = `translate3d(${v.left.toFixed(1)}px,${v.top.toFixed(1)}px,0) scale(${v.s.toFixed(4)})`;
+    };
+    function tick(now) {
+      raf = 0;
+      const dt = Math.min(.05, (now - (lastNow || now - 16)) / 1000); lastNow = now;
+      const d = target - current;
+      current = Math.abs(d) < .02 ? target : current + d * (1 - Math.exp(-dt * 9));
+      const u = current, portrait = vw < vh;
+
+      back.style.opacity = smooth(10, 70, u).toFixed(3);
+      const oOp = smooth(0, 60, u) * (1 - smooth(190, 215, u));
+      layers.orbit.style.opacity = oOp.toFixed(3);
+      layers.orbit.style.visibility = oOp < .002 ? 'hidden' : 'visible';
+      if (oOp >= .002) drawSeq(layers.orbit, orbit, ORBIT, clamp01((u - ORBIT_FROM) / (ORBIT_TO - ORBIT_FROM)) * (ORBIT.n - 1), 'orbit');
+
+      place('p1', STILLS.p1, u, smooth(190, 215, u) * (1 - smooth(285, 310, u)), portrait);
+      place('p2', STILLS.p2, u, smooth(285, 310, u) * (1 - smooth(375, 400, u)), portrait);
+      place('p3', STILLS.p3, u, smooth(375, 400, u) * (1 - smooth(465, 490, u)), portrait);
+      place('page', STILLS.page, u, smooth(465, 490, u) * (1 - smooth(615, 640, u)), portrait);
+      place('doorStill', STILLS.door, u, smooth(615, 640, u) * (1 - smooth(715, 735, u)), portrait);
+
+      const dOp = smooth(715, 735, u);
+      layers.door.style.opacity = dOp.toFixed(3);
+      layers.door.style.visibility = dOp < .002 ? 'hidden' : 'visible';
+      if (dOp >= .002) drawSeq(layers.door, door, DOOR, DOOR_START_FRAME + clamp01((u - DOOR_FROM) / (DOOR_TO - DOOR_FROM)) * (DOOR.n - 1 - DOOR_START_FRAME), 'door');
+
+      const b = Math.max(bump(u, 30, 26), bump(u, 203, 18), bump(u, 297, 18), bump(u, 388, 18), bump(u, 477, 18), bump(u, 627, 18), bump(u, 725, 16));
+      bloom.style.opacity = (b * .6).toFixed(3);
+
+      const inP = smooth(205, 225, u) * (1 - smooth(455, 480, u));
+      eyeP.style.opacity = inP.toFixed(3);
+      const stop = u < 300 ? 1 : u < 392 ? 2 : 3;
+      if (count.dataset.n !== String(stop)) { count.dataset.n = String(stop); count.textContent = '0' + stop + ' / 03'; }
+      eyeI.style.opacity = (smooth(485, 510, u) * (1 - smooth(600, 630, u))).toFixed(3);
+      const c = smooth(790, 830, u);
+      cta.style.setProperty('--c', c.toFixed(3));
+      cta.style.pointerEvents = c > .6 ? 'auto' : 'none';
+      cta.style.visibility = c < .002 ? 'hidden' : 'visible';
+
+      if (Math.abs(target - current) > .02) raf = requestAnimationFrame(tick);
+    }
+    const onResize = () => { measure(); onScroll(); };
+    measure();
+    onScroll();
+    current = target;
+    raf = requestAnimationFrame(tick);
+    const ready = setInterval(() => { last.orbit = last.door = -1; if (!raf) raf = requestAnimationFrame(tick); }, 700);
+    setTimeout(() => clearInterval(ready), 9000);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onResize);
+    return () => {
+      orbit.stop(); door.stop();
+      clearInterval(ready);
+      cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [reduced]);
+
+  const setImg = (name) => (el) => { imgs.current[name] = el; };
+  const wa = 'https://wa.me/91' + CONTACT.phone;
+  const cta = (
+    <div className={styles.ctaInner}>
+      <span className={styles.kicker}>Contact Lexora.</span>
+      <h2 className={styles.title}>Tell us what you are facing.</h2>
+      <div className={styles.actions}>
+        <button type="button" className={styles.primary} onClick={() => setOpen(true)}>Book a consultation</button>
+        <a className={styles.secondary} href={wa} target="_blank" rel="noreferrer">WhatsApp</a>
+        <a className={styles.secondary} href={'tel:+91' + CONTACT.phone}>Call {CONTACT.phoneShown}</a>
+      </div>
+      <p className={styles.address}>{CONTACT.address}</p>
+    </div>
+  );
+
+  if (reduced) {
+    return (
+      <section className={styles.reduced} aria-label="The partners, insights and contact">
+        <img src="/cinematic/final/p1.webp" alt="Brass plate for Adv. Shahid Raza, Senior Partner" />
+        <img src="/cinematic/final/page.webp" alt="An open law journal" />
+        <div className={styles.reducedCta}>{cta}</div>
+        {open && <EnquiryForm onClose={() => setOpen(false)} />}
+        <footer className={styles.footer}>Lexora Advocates &amp; Consultants, Nagpur</footer>
+      </section>
+    );
+  }
+
+  return (
+    <>
+      <section ref={section} className={styles.section} aria-label="The partners, insights and contact">
+        <div ref={stage} className={styles.stage}>
+          <div data-back className={styles.back} aria-hidden="true" />
+          <canvas ref={orbitCv} className={styles.cv} aria-hidden="true" />
+          {['p1', 'p2', 'p3', 'page'].map((k) => (
+            <img key={k} ref={setImg(k)} className={styles.still} src={'/cinematic/final/' + STILLS[k].src} width={IW} height={IH} alt="" draggable={false} />
+          ))}
+          <img ref={setImg('door')} className={styles.still} src="/cinematic/final/door.webp" width={IW} height={IH} alt="" draggable={false} />
+          <canvas ref={doorCv} className={styles.cv} aria-hidden="true" />
+          <div className={styles.shade} aria-hidden="true" />
+          <div data-bloom className={styles.bloom} aria-hidden="true" />
+          <div className={styles.grain} aria-hidden="true" />
+          <header className={styles.header}>
+            <a href="/" aria-label="Lexora home"><img className={styles.headLogo} src="/media/logo.png" alt="Lexora Advocates & Consultants" /></a>
+            <a className={styles.pill} href="/#contact">Speak with us</a>
+          </header>
+          <p data-eye-partners className={styles.eyebrow}><span>The partners</span><span data-count data-n="1">01 / 03</span></p>
+          <p data-eye-insights className={styles.eyebrow}><span>Insights</span></p>
+          <div data-cta className={styles.cta}>{cta}</div>
+        </div>
+      </section>
+      {open && <EnquiryForm onClose={() => setOpen(false)} />}
+      <footer className={styles.footer}>
+        <span>Lexora Advocates &amp; Consultants, Nagpur</span>
+        <span>{CONTACT.address}</span>
+      </footer>
+    </>
+  );
+}

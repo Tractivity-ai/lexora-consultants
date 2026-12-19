@@ -1,4 +1,5 @@
 import Walkthrough from '../../components/Walkthrough';
+import FinalScene from '../../components/FinalScene';
 
 export const metadata = {
   title: 'Litigation | Lexora Advocates & Consultants',
@@ -7,5 +8,10 @@ export const metadata = {
 };
 
 export default function Page() {
-  return <Walkthrough />;
+  return (
+    <>
+      <Walkthrough />
+      <FinalScene />
+    </>
+  );
 }
