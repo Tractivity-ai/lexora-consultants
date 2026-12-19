@@ -521,7 +521,7 @@ export default function Walkthrough() {
       // Warm light bloom that peaks halfway through the swap to the seated figure and is gone at both ends.
       const bloom = swapT > 0 && swapT < 1 ? Math.sin(Math.PI * swapT) : 0;
       if (bloom > 0 && !still.matches) {
-        const cx = dx + dw * .42, cy = dy + dh * .66, r = Math.max(dw, dh) * .75;
+        const cx = dx + dw * .59, cy = dy + dh * .7, r = Math.max(dw, dh) * .75;
         const g = context.createRadialGradient(cx, cy, 0, cx, cy, r);
         g.addColorStop(0, `rgba(255,236,200,${(.95 * bloom).toFixed(3)})`);
         g.addColorStop(.45, `rgba(255,226,180,${(.7 * bloom).toFixed(3)})`);
