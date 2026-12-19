@@ -18,7 +18,7 @@ const CONTACT = {
 // The enquiry form is not wired yet. Leave null to show the sent state without posting anywhere.
 const FORM_ENDPOINT = null;
 
-const SEQ = { dir: '/cinematic/final2/', n: 601, w: 854, h: 480 };
+const SEQ = { dir: '/cinematic/final3/', n: 601, w: 1920, h: 1080 };
 // Scroll (svh) to frame. Slow where the words must be read (plates, open ledger), quicker on the pure camera moves.
 const PACE = [[0, 0], [80, 80], [130, 100], [230, 120], [300, 170], [340, 205], [440, 240], [560, 360], [660, 480], [760, 600], [800, 600]];
 const END_U = 800;
