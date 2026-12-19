@@ -85,3 +85,5 @@
 .list a{color:inherit;text-decoration:none}
 .lead{margin:0 0 1.2rem;color:#f2e6d6;font-size:1rem;line-height:1.45;max-width:28rem}
 @media(min-width:768px){.copy{left:4vw;right:auto;bottom:9vh;width:31rem}}
+
+.plateName{position:absolute;left:0;top:0;visibility:hidden;white-space:nowrap;pointer-events:none;font-family:FinalManrope,sans-serif;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#2a1a05;text-shadow:0 1px 0 rgba(255,238,196,.55),0 -1px 0 rgba(0,0,0,.3);will-change:transform;z-index:1}

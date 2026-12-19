@@ -1,4 +1,5 @@
 'use client';
+import { PLATES } from './plateTrack';
 
 import { useEffect, useRef, useState } from 'react';
 import styles from './FinalScene.module.css';
@@ -125,6 +126,7 @@ export default function FinalScene() {
     const cta = root.querySelector('[data-cta]');
     const copies = [...root.querySelectorAll('[data-copy]')].map((el) => ({ el, w: el.dataset.copy.split(',').map(Number) }));
     const last = { clip: '', door: '' };
+    const plateEls = [...root.querySelectorAll('[data-plate]')];
 
     const measure = () => {
       vw = root.clientWidth; vh = root.clientHeight;
@@ -168,6 +170,22 @@ export default function FinalScene() {
       doorCv.current.style.opacity = dOp.toFixed(3);
       doorCv.current.style.visibility = dOp < .002 ? 'hidden' : 'visible';
       if (dOp >= .002) drawSeq(doorCv.current, door, DOOR, doorFrame(u), 'door');
+
+      const fi = clipFrame(u);
+      const psc = Math.max(vw / CLIP.w, vh / CLIP.h), pox = (vw - CLIP.w * psc) / 2, poy = (vh - CLIP.h * psc) / 2;
+      plateEls.forEach((el, i) => {
+        const P = PLATES[i], n = P.pts.length - 1;
+        const vis = a * (1 - smooth(n - 6, n, fi));
+        if (vis < .02) { el.style.visibility = 'hidden'; return; }
+        const q = Math.min(fi, n), q0 = Math.floor(q), q1 = Math.min(n, q0 + 1), m = q - q0;
+        const A = P.pts[q0], B = P.pts[q1];
+        const cx = A[0] + (B[0] - A[0]) * m, cy = A[1] + (B[1] - A[1]) * m, pw = (A[2] + (B[2] - A[2]) * m) * psc;
+        const fs = Math.max(6, Math.min(pw * .3, (pw * .66) / (P.name.length * .82)));
+        el.style.visibility = 'visible';
+        el.style.opacity = vis.toFixed(3);
+        el.style.fontSize = fs.toFixed(2) + 'px';
+        el.style.transform = `translate(${(pox + cx * psc).toFixed(1)}px, ${(poy + cy * psc).toFixed(1)}px) translate(-50%,-50%)`;
+      });
 
       bloom.style.opacity = (Math.max(bump(u, 20, 24) * .8, bump(u, 468, 16) * .8)).toFixed(3);
 
@@ -238,6 +256,7 @@ export default function FinalScene() {
           <div data-back className={styles.back} aria-hidden="true" />
           <canvas ref={clipCv} className={styles.cv} aria-hidden="true" />
           <canvas ref={doorCv} className={styles.cv} aria-hidden="true" />
+          {PLATES.map((P) => <span key={P.name} data-plate className={styles.plateName} aria-hidden="true">{P.name}</span>)}
           <div className={styles.shade} aria-hidden="true" />
           <div className={styles.dust} aria-hidden="true">{Array.from({ length: 22 }, (_, i) => <i key={i} style={{ '--x': ((i * 47) % 100) + '%', '--d': (9 + (i * 7) % 9) + 's', '--s': (i * 1.3) % 9 + 's', '--z': 1 + (i % 4) }} />)}</div>
           <div data-bloom className={styles.bloom} aria-hidden="true" />
