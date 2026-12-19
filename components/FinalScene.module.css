@@ -86,4 +86,4 @@
 .lead{margin:0 0 1.2rem;color:#f2e6d6;font-size:1rem;line-height:1.45;max-width:28rem}
 @media(min-width:768px){.copy{left:4vw;right:auto;bottom:9vh;width:31rem}}
 
-.plateName{text-align:center;line-height:1.35;position:absolute;left:0;top:0;visibility:hidden;white-space:nowrap;pointer-events:none;font-family:FinalManrope,sans-serif;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#2a1a05;text-shadow:0 1px 0 rgba(255,238,196,.55),0 -1px 0 rgba(0,0,0,.3);will-change:transform;z-index:1}
+.plateName{text-align:center;line-height:1.38;position:absolute;left:0;top:0;visibility:hidden;white-space:nowrap;pointer-events:none;font-family:FinalManrope,sans-serif;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:transparent;background:linear-gradient(104deg,#1e1204 0%,#3c280a 38%,#4e350f 52%,#33220a 70%,#1e1204 100%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 .055em 0 rgba(255,228,160,.42)) drop-shadow(0 -.03em 0 rgba(20,10,0,.35)) blur(.4px) saturate(.9);will-change:transform;z-index:1}
