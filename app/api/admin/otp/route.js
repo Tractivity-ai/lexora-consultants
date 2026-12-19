@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { changeState, event } from '../../../../lib/admin-state';
 import { createClient } from '@supabase/supabase-js';
-import { allowedEmail, makeSession, equal, localPreview, SESSION_COOKIE, cookieOptions, sameOrigin } from '../../../../lib/admin-auth';
+import { allowedEmail, makeSession, makeDemoSession, equal, localPreview, SESSION_COOKIE, cookieOptions, sameOrigin } from '../../../../lib/admin-auth';
 
 const challenges = new Map();
 const response = (message, status = 200) => NextResponse.json({ message }, { status });
@@ -14,6 +14,13 @@ export async function POST(request) {
   let body;
   try { body = await request.json(); } catch { return response('Invalid request.', 400); }
   const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
+  if (body?.action === 'demo') {
+    const token = makeDemoSession(email, body.code);
+    if (!token) return response('Invalid demo credentials or demo access is unavailable.', 401);
+    const result = response('Signed in.');
+    result.cookies.set(SESSION_COOKIE, token, cookieOptions);
+    return result;
+  }
   if (!['send', 'verify'].includes(body?.action)) return response('Invalid request.', 400);
   const code = typeof body.code === 'string' ? body.code.trim() : '';
   const isLocal = localPreview && ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(request.url).hostname) && /^\d{6}$/.test(process.env.ADMIN_DEV_OTP || '');

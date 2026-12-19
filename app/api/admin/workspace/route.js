@@ -11,7 +11,7 @@ function identity(request) { return sessionIdentity(request.cookies.get(SESSION_
 const error = (message,status=400) => Response.json({message},{status});
 export async function GET(request) {
   const user=identity(request); if(!user)return error('Authentication required',401);
-  const state=readState(),records=await seoAudit();
+  const state=user.role==='demo'?{pending:{},history:[],events:[],members:{}}:readState(),records=await seoAudit();
   const allowed= user.role==='writer'?records.filter(r=>r.kind==='blogs'):records;
   const pending=Object.values(state.pending).filter(p=>user.role==='admin'||p.email===user.email).map(p=>({...p,changes:p.changes.map(c=>{
     const match=c.path.match(/^content\/(pages|practices|blogs|landings)\/([^/]+)\.json$/);
@@ -19,11 +19,12 @@ export async function GET(request) {
     return {path:c.path,route};
   })}));
   const history=state.history.filter(item=>user.role==='admin'||item.email===user.email).map(item=>({...item,changes:item.changes.map(c=>({path:c.path}))}));
-  return Response.json({user,records:allowed,pending,history,events:state.events.filter(e=>user.role==='admin'||e.email===user.email),members:user.role==='admin'?state.members:{},redirects:await getRedirects(),google:googleSettings(),localPreview});
+  return Response.json({user,records:allowed,pending,history,events:state.events.filter(e=>user.role==='admin'||e.email===user.email),members:user.role==='admin'?state.members:{},redirects:await getRedirects(),google:user.role==='demo'?{searchConsole:false,analytics:false}:googleSettings(),localPreview});
 }
 export async function POST(request) {
   const user=identity(request); if(!user)return error('Authentication required',401);
   if(!sameOrigin(request))return error('Invalid origin',403);
+  if(user.role==='demo')return error('Demo access is read-only.',403);
   let body; try{body=await request.json();}catch{return error('Invalid request');}
   try {
     if(body.action==='links') {

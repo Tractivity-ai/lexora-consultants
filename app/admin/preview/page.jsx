@@ -14,7 +14,7 @@ export default async function Preview({searchParams}) {
   const {route,editor}=await searchParams;
   const owner=editor||user.email;
   if(owner!==user.email&&user.role!=='admin')notFound();
-  const proposed=readState().pending[owner]?.changes||[];
+  const proposed=user.role==='demo'?[]:readState().pending[owner]?.changes||[];
   let record=(await inventory()).find(r=>r.route===route);
   if(!record && /^\/(blogs|pages)\/[a-z0-9_-]+$/i.test(route||'')) {
     const slug=route.split('/').at(-1), kind=route.startsWith('/pages/')?'landings':'blogs',file='content/'+kind+'/'+slug+'.json';
