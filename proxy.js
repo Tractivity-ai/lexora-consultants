@@ -12,7 +12,16 @@ export async function proxy(request) {
   if (path === '/admin/login' || path === '/admin/demo') return NextResponse.next();
   const user = sessionIdentity(request.cookies.get(SESSION_COOKIE)?.value);
   if (user?.role === 'demo' && path.startsWith('/keystatic')) return NextResponse.redirect(new URL('/admin', request.url));
-  if (user) return NextResponse.next();
+  if (user) {
+    // GitHub storage: always edit and commit on the publishing branch, never the default branch.
+    if (process.env.NEXT_PUBLIC_KEYSTATIC_MODE !== 'local' && /^\/keystatic(?:\/|$)/.test(path) && !/^\/keystatic\/branch\//.test(path)) {
+      const rest = path.replace(/^\/keystatic\/?/, '');
+      const target = new URL('/keystatic/branch/' + (process.env.CONTENT_BRANCH || 'cinematic-3d-walkthrough') + (rest ? '/' + rest : ''), request.url);
+      target.search = request.nextUrl.search;
+      return NextResponse.redirect(target);
+    }
+    return NextResponse.next();
+  }
   if (path.startsWith('/api/')) return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
   return NextResponse.redirect(new URL('/admin/login', request.url));
 }
