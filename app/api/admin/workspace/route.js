@@ -8,6 +8,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 function identity(request) { return sessionIdentity(request.cookies.get(SESSION_COOKIE)?.value); }
+const isPro = () => process.env.ADMIN_PRO_FEATURES === 'true';
+const proError = () => Response.json({message:'SEO audit and analytics are Pro features. Contact Tractive Digital to enable them.'},{status:403});
 const error = (message,status=400) => Response.json({message},{status});
 export async function GET(request) {
   const user=identity(request); if(!user)return error('Authentication required',401);
@@ -19,7 +21,7 @@ export async function GET(request) {
     return {path:c.path,route};
   })}));
   const history=state.history.filter(item=>user.role==='admin'||item.email===user.email).map(item=>({...item,changes:item.changes.map(c=>({path:c.path}))}));
-  return Response.json({user,records:allowed,pending,history,events:state.events.filter(e=>user.role==='admin'||e.email===user.email),members:user.role==='admin'?state.members:{},redirects:await getRedirects(),google:user.role==='demo'?{searchConsole:false,analytics:false}:googleSettings(),localPreview});
+  return Response.json({user,pro:isPro(),records:allowed,pending,history,events:state.events.filter(e=>user.role==='admin'||e.email===user.email),members:user.role==='admin'?state.members:{},redirects:await getRedirects(),google:user.role==='demo'?{searchConsole:false,analytics:false}:googleSettings(),localPreview});
 }
 export async function POST(request) {
   const user=identity(request); if(!user)return error('Authentication required',401);
@@ -27,6 +29,7 @@ export async function POST(request) {
   if(user.role==='demo')return error('Demo access is read-only.',403);
   let body; try{body=await request.json();}catch{return error('Invalid request');}
   try {
+    if(['links','analytics','inspect'].includes(body.action)&&!isPro())return proError();
     if(body.action==='links') {
       const record=(await seoAudit()).find(r=>r.route===body.route);
       if(!record || (user.role==='writer' && record.kind!=='blogs'))return error('Unknown page',404);
