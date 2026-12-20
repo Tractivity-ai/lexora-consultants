@@ -25,12 +25,13 @@ export const getPrinciples = cache(async () => {
   const entry = await reader.singletons.principles.read();
   return { title: entry.title, items: entry.items.map(({ heading, copy }) => ({ title: heading, copy })) };
 });
+const byNewest = (a, b) => (Date.parse(b.publishAt) || 0) - (Date.parse(a.publishAt) || 0);
 export const getAllPosts = cache(async () => {
   const [entries, authors] = await Promise.all([reader.collections.posts.all(), reader.collections.authors.all()]);
   const authorMap = new Map(authors.map(({slug,entry})=>[slug,entry]));
   return entries.map(({ slug, entry }) => ({
     ...entry, slug, author:entry.author||authorMap.get(entry.authorProfile)?.name||'', reviewer:entry.reviewer||authorMap.get(entry.reviewerProfile)?.name||'', authorDetails:authorMap.get(entry.authorProfile)||null, reviewerDetails:authorMap.get(entry.reviewerProfile)||null, image: entry.cover || entry.image || '/cinematic/plates/insights.jpg',
-  }));
+  })).sort(byNewest);
 });
 
 export function isPublished(post) {
