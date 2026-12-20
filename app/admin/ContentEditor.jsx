@@ -4,8 +4,8 @@ import s from './Editor.module.css';
 
 const slugify = v => v.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
 const human = k => k.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase());
-const toLocal = iso => { if (!iso) return ''; const d = new Date(iso); if (Number.isNaN(d.getTime())) return ''; const p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()); };
-const fromLocal = v => v ? new Date(v).toISOString() : '';
+const toLocal = iso => { if (!iso) return ''; const d = new Date(/Z$|[+-]\d\d:?\d\d$/.test(iso) ? iso : iso + 'Z'); if (Number.isNaN(d.getTime())) return ''; const p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()); };
+const fromLocal = v => v ? new Date(v).toISOString().slice(0, 16) : '';
 const SITE = typeof window === 'undefined' ? '' : window.location.host;
 
 function Field({ label, hint, children, count, max }) {

@@ -25,7 +25,8 @@ export const getPrinciples = cache(async () => {
   const entry = await reader.singletons.principles.read();
   return { title: entry.title, items: entry.items.map(({ heading, copy }) => ({ title: heading, copy })) };
 });
-const byNewest = (a, b) => (Date.parse(b.publishAt) || 0) - (Date.parse(a.publishAt) || 0);
+const when = v => (v ? Date.parse(/Z$|[+-]\d\d:?\d\d$/.test(v) ? v : v + 'Z') : 0) || 0;
+const byNewest = (a, b) => when(b.publishAt) - when(a.publishAt);
 export const getAllPosts = cache(async () => {
   const [entries, authors] = await Promise.all([reader.collections.posts.all(), reader.collections.authors.all()]);
   const authorMap = new Map(authors.map(({slug,entry})=>[slug,entry]));
@@ -35,7 +36,7 @@ export const getAllPosts = cache(async () => {
 });
 
 export function isPublished(post) {
-  return post.status === 'published' && (!post.publishAt || new Date(post.publishAt).getTime() <= Date.now());
+  return post.status === 'published' && (!post.publishAt || when(post.publishAt) <= Date.now());
 }
 export const getPosts = cache(async () => (await getAllPosts()).filter(isPublished));
 
