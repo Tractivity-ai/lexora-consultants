@@ -8,6 +8,29 @@ const toLocal = iso => { if (!iso) return ''; const d = new Date(/Z$|[+-]\d\d:?\
 const fromLocal = v => v ? new Date(v).toISOString().slice(0, 16) : '';
 const SITE = typeof window === 'undefined' ? '' : window.location.host;
 
+
+const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function inline(t) {
+  return esc(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/\[([^\]]+)\]\(((?:\/|https?:\/\/)[^)\s]*)\)/g, '<a href="$2">$1</a>');
+}
+function renderMarkdown(src) {
+  const out = []; let list = [];
+  const flush = () => { if (list.length) { out.push('<ul>' + list.map(i => '<li>' + inline(i) + '</li>').join('') + '</ul>'); list = []; } };
+  for (const block of String(src || '').split(/\n{2,}/)) {
+    const lines = block.split('\n');
+    for (const line of lines) {
+      if (/^\s*[-*] /.test(line)) { list.push(line.replace(/^\s*[-*] /, '')); continue; }
+      flush();
+      const h = line.match(/^(#{1,3}) (.*)$/);
+      if (h) out.push('<h' + (h[1].length + 1) + '>' + inline(h[2]) + '</h' + (h[1].length + 1) + '>');
+      else if (line.trim()) out.push('<p>' + inline(line) + '</p>');
+    }
+    flush();
+  }
+  return out.join('');
+}
+
 function Field({ label, hint, children, count, max }) {
   return <div className={s.field}><label>{label}</label>{children}{(hint || max) && <div className={s.hint}><span>{hint}</span>{max && <b className={count > max ? s.over : ''}>{count}/{max}</b>}</div>}</div>;
 }
@@ -18,6 +41,7 @@ export default function ContentEditor({ target, user, practices, onClose, onSave
   const [form, setForm] = useState({}), [original, setOriginal] = useState('{}');
   const [slug, setSlug] = useState(initialSlug || ''), [slugTouched, setSlugTouched] = useState(false);
   const [msg, setMsg] = useState(''), [bad, setBad] = useState(false), [busy, setBusy] = useState(false);
+  const [showPrev, setShowPrev] = useState(false), [wide, setWide] = useState(false);
   const body = useRef(null), fileInput = useRef(null);
 
   useEffect(() => {
@@ -58,10 +82,10 @@ export default function ContentEditor({ target, user, practices, onClose, onSave
     } catch (e) { setBad(true); setMsg(e.message); } finally { setBusy(false); }
   }
 
-  async function save() {
-    setBusy(true); setBad(false); setMsg('Saving…');
+  async function save(status) {
+    setBusy(true); setBad(false); setMsg(status === 'published' ? 'Publishing…' : 'Saving…');
     try {
-      const data = { ...form }; delete data.schemaEnabled;
+      const data = { ...form }; delete data.schemaEnabled; if (status) data.status = status;
       if (isBlog && form.publishAt !== undefined) data.publishAt = form.publishAt || '';
       const r = await fetch('/api/admin/content', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'save', kind, slug, isNew, sha: state.sha, data }) });
       const j = await r.json(); if (!r.ok) throw new Error(j.message || 'Unable to save.');
@@ -129,6 +153,29 @@ export default function ContentEditor({ target, user, practices, onClose, onSave
         {isBlog && !isNew && user.role === 'admin' && <div><button type="button" className={s.danger} onClick={remove} disabled={busy}>Delete article</button></div>}
       </div>}
     </div>
-    {!state.loading && !state.error && <div className={s.bar}><span className={s.msg + (bad ? ' ' + s.err : '')} role="status">{msg || (dirty ? 'Unsaved changes' : '')}</span><button className={s.save} disabled={!canSave} onClick={save}>{busy ? 'Working…' : isBlog && form.status === 'published' ? 'Publish' : 'Save'}</button></div>}
+    {!state.loading && !state.error && <div className={s.bar}><span className={s.msg + (bad ? ' ' + s.err : '')} role="status">{msg || (dirty ? 'Unsaved changes' : '')}</span>
+      <button className={s.ghost} disabled={busy} onClick={() => setShowPrev(true)}>Preview</button>
+      {isBlog && <button className={s.ghost} disabled={!canSave} onClick={() => save(form.status === 'published' ? 'published' : (form.status === 'review' ? 'review' : 'draft'))}>{form.status === 'published' ? 'Save' : 'Save draft'}</button>}
+      <button className={s.save} disabled={isBlog ? (busy || !form.title || !slug || state.configured === false) : !canSave} onClick={() => isBlog ? save(user.role === 'writer' ? 'review' : 'published') : save()}>{busy ? 'Working…' : isBlog ? (user.role === 'writer' ? 'Submit for review' : form.status === 'published' ? 'Update live' : 'Publish') : 'Publish changes'}</button>
+    </div>}
+    {showPrev && <div className={s.prevWrap} role="dialog" aria-label="Preview">
+      <div className={s.prevTop}><strong>Preview</strong><span className={s.prevNote}>Your unsaved draft, shown in site styling</span>
+        <div className={s.prevTools}><button className={wide ? s.tool : s.toolOn} onClick={() => setWide(false)}>Phone</button><button className={wide ? s.toolOn : s.tool} onClick={() => setWide(true)}>Desktop</button><button className={s.close} onClick={() => setShowPrev(false)}>Back to editing</button></div></div>
+      <div className={s.prevScroll}><article className={s.prevPage + (wide ? ' ' + s.prevWide : '')}>
+        {isBlog ? <>
+          {form.category && <p className={s.prevKicker}>{form.category}</p>}
+          <h1>{form.title || 'Untitled article'}</h1>
+          <p className={s.prevBy}>{[user.name || user.email, form.publishAt ? new Date(/Z$/.test(form.publishAt) ? form.publishAt : form.publishAt + 'Z').toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' }) : new Date().toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' })].filter(Boolean).join(' · ')}</p>
+          {form.image && <img src={form.image} alt={form.imageAlt || ''}/>}
+          {form.intro && <p className={s.prevLead}>{form.intro}</p>}
+          <div className={s.prevBody} dangerouslySetInnerHTML={{ __html: renderMarkdown(form.body) }}/>
+          {(form.tags || []).filter(Boolean).length > 0 && <div className={s.prevTags}>{form.tags.filter(Boolean).map(t => <span key={t}>{t.trim()}</span>)}</div>}
+        </> : <>
+          <h1>{form.title || initialSlug}</h1>
+          {state.fields.filter(k => k !== 'title' && form[k]).map(k => <section key={k}><h4>{human(k)}</h4><p>{form[k]}</p></section>)}
+        </>}
+        <div className={s.prevSeo}><small>Search result</small><div className={s.preview}><small>{'https://' + SITE + (isBlog ? '/blogs/' + slug : '/' + (kind === 'practices' ? 'practice-areas/' : '') + initialSlug)}</small><strong>{seoTitle || form.title}</strong><p>{seoDesc || form.intro || form.description}</p></div></div>
+      </article></div>
+    </div>}
   </div>;
 }
