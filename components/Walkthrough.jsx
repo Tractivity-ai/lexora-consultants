@@ -401,9 +401,18 @@ export default function Walkthrough() {
     try { sessionStorage.setItem('lx_ok', '1'); } catch {}
     if (reduced) { setPhase('film'); return; }
     setPhase('leaving');
-    setTimeout(() => setPhase('intro'), GATE_OUT);
-    setTimeout(() => setHeld(true), GATE_OUT + LOGO_HOLD);
   }
+
+  useEffect(() => {
+    if (phase !== 'leaving') return;
+    const timer = setTimeout(() => setPhase('intro'), GATE_OUT);
+    return () => clearTimeout(timer);
+  }, [phase]);
+  useEffect(() => {
+    if (phase !== 'intro') return;
+    const timer = setTimeout(() => setHeld(true), LOGO_HOLD);
+    return () => clearTimeout(timer);
+  }, [phase]);
 
   // Once the logo has held and the opening frames are ready, it travels to the header corner, then hands over to the real header logo.
   useEffect(() => {
@@ -420,6 +429,9 @@ export default function Walkthrough() {
     const timer = setTimeout(() => setPhase('film'), TRAVEL + 150);
     return () => clearTimeout(timer);
   }, [phase]);
+  useEffect(() => {
+    if (reduced && (phase === 'leaving' || phase === 'intro' || phase === 'travel')) setPhase('film');
+  }, [phase, reduced]);
 
   // The film engine. It starts as soon as the page mounts, so the opening frames load while the disclaimer is being read.
   useEffect(() => {
@@ -428,7 +440,7 @@ export default function Walkthrough() {
     const surface = canvas.current;
     const stage = screen.current;
     const context = surface.getContext('2d', { alpha: false });
-    if (!context) { setReady(true); return; }
+    if (!context || typeof createImageBitmap !== 'function') { setReduced(true); return; }
 
     const narrow = matchMedia('(max-width: 767px)');
     const connection = navigator.connection || {};
@@ -441,6 +453,7 @@ export default function Walkthrough() {
     let set = setFor();
     let blobs = [], fetching = new Set(), failed = new Set(), attempts = new Map();
     let bitmaps = new Map(), decoding = new Map();
+    let requests = new Map();
     let disposed = false, work = 0, lastTick = 0, generation = 0;
     let target = 0, current = 0, wanted = 0, seekWanted = 0, direction = 1, displayed = -1;
     let crop = null, size = [0, 0], dest = [0, 0, 0, 0], budget = 40;
@@ -453,11 +466,13 @@ export default function Walkthrough() {
     const write = (name, value) => { if (written[name] !== value) { written[name] = value; stage.style.setProperty(name, value); } };
     const flag = (name, value) => { if (stage.dataset[name] !== value) stage.dataset[name] = value; };
 
-    // Network: all frames are kept as compressed blobs (about 41 MB desktop, 28 MB mobile), nearest to the playhead first.
+    // Keep compressed frames near the playhead, fetching nearby frames first.
     // Coarse to fine: every 8th frame near the playhead first, then the gaps, so on a slow link the scrub
     // still moves through the whole scene (at a lower frame rate) instead of stalling at the last loaded frame.
     function nextToFetch() {
       if (!started) for (let i = 0; i < 8; i++) { const k = i * stride; if (k <= LAST && !blobs[k] && !fetching.has(k) && !failed.has(k)) return k; }
+      const destination = stride === 2 && seekWanted !== LAST ? Math.floor(seekWanted / 2) * 2 : seekWanted;
+      if (started && Math.abs(destination - wanted) > 24 && !blobs[destination] && !fetching.has(destination) && !failed.has(destination)) return destination;
       let best = -1, score = 1e9;
       for (let k = 0; k <= LAST; k++) {
         if (!wants(k) || blobs[k] || fetching.has(k) || failed.has(k)) continue;
@@ -475,19 +490,22 @@ export default function Walkthrough() {
     }
     function begin() { started = true; setReady(true); }
     function pump() {
+      if (started && scrollY > trackTop + trackSpan + innerHeight) return;
       // The first frame travels alone so it lands as early as possible; then several lanes in parallel.
       const lanes = started ? 6 : blobs[0] || (attempts.get(0) || 0) >= 3 ? 4 : 1;
       while (!disposed && pending() < lanes) {
         const index = nextToFetch();
         if (index < 0) return;
         const mine = generation;
+        const request = new AbortController();
+        requests.set(index, request);
         fetching.add(index);
-        fetch(url(set, index), { priority: index < 8 || Math.abs(index - wanted) < 16 || Math.abs(index - seekWanted) < 8 ? 'high' : 'low', credentials: 'same-origin' })
+        fetch(url(set, index), { priority: index < 8 || Math.abs(index - wanted) < 16 || Math.abs(index - seekWanted) < 8 ? 'high' : 'low', credentials: 'same-origin', signal: request.signal })
           .then((response) => { if (!response.ok) throw new Error(response.status); return response.blob(); })
           .then((blob) => { if (mine === generation) blobs[index] = blob; })
           .catch((error) => {
+            if (mine !== generation || error.name === 'AbortError') return;
             if (debug) console.warn('frame', index, String(error));
-            if (mine !== generation) return;
             // Retry a failed frame twice with a short backoff before giving up on it.
             const tries = (attempts.get(index) || 0) + 1;
             attempts.set(index, tries);
@@ -497,6 +515,7 @@ export default function Walkthrough() {
           .finally(() => {
             if (mine !== generation) return;
             fetching.delete(index);
+            requests.delete(index);
             if (!started) {
               let have = 0;
               for (let i = 0; i < 8; i++) if (blobs[i * stride] || (attempts.get(i * stride) || 0) >= 3) have++;
@@ -526,13 +545,21 @@ export default function Walkthrough() {
           bitmaps.set(index, { bitmap, rect });
           if (index === 0 && displayed < 0) drawnKey = '';
         })
-        .catch(() => {})
+        .catch((error) => {
+          if (disposed || mine !== generation || c !== crop) return;
+          if (debug) console.warn('frame decode', index, String(error));
+          failed.add(index);
+          blobs[index] = undefined;
+        })
         .finally(() => { if (decoding.get(index) === job) decoding.delete(index); schedule(); });
       decoding.set(index, job);
     }
     function decodeAround() {
       const ahead = Math.round(budget * .65), behind = budget - ahead;
+      const seekFrame = stride === 2 && seekWanted !== LAST ? Math.floor(seekWanted / 2) * 2 : seekWanted;
       let queued = 0;
+      // Prepare the destination as well as the current playhead after a large scroll.
+      if (Math.abs(seekFrame - wanted) > 8) decode(seekFrame);
       for (let step = 0; step <= ahead && decoding.size < 6; step++) {
         for (const k of step <= behind ? [wanted + direction * step, wanted - direction * step] : [wanted + direction * step]) {
           if (k >= 0 && k <= LAST && wants(k) && !bitmaps.has(k)) { decode(k); queued++; }
@@ -542,7 +569,7 @@ export default function Walkthrough() {
         const far = [...bitmaps.keys()].sort((a, b) => Math.abs(b - wanted) - Math.abs(a - wanted));
         for (const k of far) {
           if (bitmaps.size <= budget) break;
-          if (k === displayed) continue;
+          if (k === displayed || k === seekFrame) continue;
           bitmaps.get(k).bitmap.close();
           bitmaps.delete(k);
         }
@@ -631,7 +658,14 @@ export default function Walkthrough() {
     }
     function onScroll() {
       target = clamp01((scrollY - trackTop) / trackSpan);
-      seekWanted = Math.round(frameAt(target));
+      const nextSeek = Math.round(frameAt(target));
+      if (started && Math.abs(nextSeek - seekWanted) > 72) {
+        direction = nextSeek > seekWanted ? 1 : -1;
+        current = target;
+        wanted = nextSeek;
+        for (const [index, request] of requests) if (Math.abs(index - nextSeek) > 48) request.abort();
+      }
+      seekWanted = nextSeek;
       schedule();
     }
 
@@ -737,6 +771,8 @@ export default function Walkthrough() {
 
     function switchSet() {
       generation++;
+      for (const request of requests.values()) request.abort();
+      requests = new Map();
       set = setFor();
       for (const entry of bitmaps.values()) entry.bitmap.close();
       blobs = []; fetching = new Set(); failed = new Set(); attempts = new Map(); bitmaps = new Map(); decoding = new Map();
@@ -756,6 +792,7 @@ export default function Walkthrough() {
     return () => {
       disposed = true;
       generation++;
+      for (const request of requests.values()) request.abort();
       cancelAnimationFrame(work);
       clearTimeout(resizeTimer);
       for (const entry of bitmaps.values()) entry.bitmap.close();

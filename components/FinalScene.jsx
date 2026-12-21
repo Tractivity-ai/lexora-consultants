@@ -57,6 +57,35 @@ function frameAt(u) {
 
 function EnquiryForm({ onClose }) {
   const [state, setState] = useState('idle');
+  const dialog = useRef(null);
+  useEffect(() => {
+    const previous = document.activeElement;
+    const element = dialog.current;
+    element.querySelector('input[name="name"]')?.focus();
+    function onKeyDown(event) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const controls = [...element.querySelectorAll('button:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([tabindex="-1"]), textarea:not([disabled]), a[href]')];
+      if (!controls.length) { event.preventDefault(); element.focus(); return; }
+      const first = controls[0], last = controls[controls.length - 1];
+      if (!element.contains(document.activeElement) || (event.shiftKey ? document.activeElement === first : document.activeElement === last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    }
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true });
+    };
+  }, []);
+  useEffect(() => {
+    if (state === 'sent') dialog.current?.querySelector('[data-done]')?.focus();
+  }, [state]);
   async function submit(event) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -78,8 +107,8 @@ function EnquiryForm({ onClose }) {
     }
   }
   return (
-    <div className={styles.modal} role="dialog" aria-modal="true" aria-label="Book a consultation">
-      <button className={styles.scrim} type="button" aria-label="Close" onClick={onClose} />
+    <div ref={dialog} className={styles.modal} role="dialog" aria-modal="true" aria-label="Book a consultation" tabIndex={-1}>
+      <button className={styles.scrim} type="button" aria-label="Close" tabIndex={-1} onClick={onClose} />
       <div className={styles.sheet}>
         <button className={styles.close} type="button" onClick={onClose} aria-label="Close">Close</button>
         {state === 'sent' ? (
@@ -87,7 +116,7 @@ function EnquiryForm({ onClose }) {
             <span className={styles.kicker}>Request received</span>
             <h3 className={styles.sheetTitle}>Thank you.</h3>
             <p className={styles.sheetText}>A member of the firm will call you back.</p>
-            <button className={styles.primary} type="button" onClick={onClose}>Done</button>
+            <button data-done className={styles.primary} type="button" onClick={onClose}>Done</button>
           </div>
         ) : (
           <form onSubmit={submit}>
@@ -115,16 +144,22 @@ export default function FinalScene() {
   const [reduced, setReduced] = useState(false);
 
   useEffect(() => {
-    setReduced(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => setReduced(preference.matches);
+    sync();
+    preference.addEventListener('change', sync);
+    return () => preference.removeEventListener('change', sync);
   }, []);
 
   useEffect(() => {
     if (reduced) return undefined;
     const root = stage.current, sec = section.current, canvas = cv.current;
     if (!root || !sec || !canvas) return undefined;
+    if (typeof createImageBitmap !== 'function' || !canvas.getContext('2d')) { setReduced(true); return undefined; }
 
     // Decode a bounded window ahead and behind the current frame. Start with the handoff frame.
     const frames = new Map(), compressed = new Map(), pending = new Set(), decoding = new Set(), failed = new Map();
+    const controller = new AbortController();
     let wanted = 0, shown = -1, active = 0, dead = false, direction = 1;
     let vw = 0, vh = 0, top0 = 0, lastKey = '';
     let wake = () => {};
@@ -159,7 +194,7 @@ export default function FinalScene() {
         const i = downloadOrder.find(eligible);
         if (i === undefined) break;
         pending.add(i); active++;
-        fetch(frameUrl(i), {priority: Math.abs(i-wanted)<12 || Math.abs(i-desired)<8 ? 'high' : 'low', credentials:'same-origin'})
+        fetch(frameUrl(i), {priority: Math.abs(i-wanted)<12 || Math.abs(i-desired)<8 ? 'high' : 'low', credentials:'same-origin', signal: controller.signal})
           .then(r => { if (!r.ok) throw Error(r.status); return r.blob(); })
           .then(blob => { if (!dead) compressed.set(i, blob); })
           .catch(() => { failed.set(i,(failed.get(i)||0)+1); })
@@ -303,6 +338,7 @@ export default function FinalScene() {
     window.addEventListener('resize', onResize);
     return () => {
       dead = true;
+      controller.abort();
       for (const frame of frames.values()) frame.close();
       frames.clear();
       compressed.clear();
