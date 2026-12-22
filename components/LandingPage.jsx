@@ -4,9 +4,11 @@ import { practices } from './practiceContent';
 import { getPage, getPractices, getPrinciples, getPosts } from '../content/read';
 import { SITE_URL, firmContact, firmSchema } from './siteInfo';
 import LandingButton from './LandingButton';
+import SiteImage from './SiteImage';
 import RichContent, { plainText, getRichHeadings } from './RichContent';
 import LandingContactForm from './LandingContactForm';
 import styles from './Landing.module.css';
+import '../public/cinematic/cinematic.css';
 
 export { practices };
 const metadataBase = new URL(SITE_URL);
@@ -37,15 +39,15 @@ export function postMetadata(article) {
 
 const Button = LandingButton;
 
-function Media({ src, alt = '', className = '', position, priority = false, reveal = false, scroll = false }) {
+function Media({ src, alt = '', className = '', position, priority = false, reveal = false, scroll = false, sizes = '(max-width: 767px) 100vw, 75vw' }) {
   return <div className={[styles.media, className].filter(Boolean).join(' ')} data-reveal={reveal ? 'image' : undefined} data-scroll-image={scroll || undefined}>
-    <img src={src} alt={alt} style={position ? { objectPosition: position } : undefined} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} decoding="async" />
+    <SiteImage src={src} alt={alt} position={position} eager={priority} sizes={sizes} />
   </div>;
 }
 
 function Hero({ page }) {
   return <section className={styles.hero} aria-labelledby="page-title">
-    <Media src={page.image} alt={page.imageAlt || ""} position={page.position} className={styles.heroImage} priority />
+    <Media src={page.image} alt={page.imageAlt || ""} position={page.position} className={styles.heroImage} priority sizes="max(100vw, 179vh)" />
     <div className={styles.heroShade} />
     <div className={styles.heroCopy}>
       <p className={styles.eyebrow}>{page.label}</p>
@@ -59,7 +61,7 @@ function Hero({ page }) {
 
 function SectionBackdrop({ src, placement = 'right' }) {
   return <div className={styles.sectionBackdrop} data-placement={placement} aria-hidden="true">
-    <img src={src} alt="" loading="lazy" decoding="async" />
+    <SiteImage src={src} sizes="100vw" />
   </div>;
 }
 
@@ -95,7 +97,7 @@ function PracticeAreas({ page, practices, principles }) {
       <nav className={styles.anchorNav} aria-label="Practice area index" data-reveal>{practices.map(({ slug, title }) => <a key={slug} href={'#' + slug}>{title}</a>)}</nav>
       <div className={styles.practiceGrid}>
         {practices.map(({ slug, title, image, imageAlt, work }, index) => <article id={slug} key={slug} className={styles.practiceCard} data-reveal style={{ '--delay': (index % 3) * 85 + 'ms' }}>
-          <Media src={image} alt={imageAlt || ""} />
+          <Media src={image} alt={imageAlt || ""} sizes="(max-width: 767px) 100vw, 33vw" />
           <div className={styles.cardContent}><h3>{title}</h3><p>{work}</p><Button href={'/practice-areas/' + slug} secondary>Explore {title}</Button></div>
         </article>)}
       </div>
@@ -152,7 +154,7 @@ function Team({ page }) {
       <SectionTitle label="The partners" title={page.partnersTitle} description={page.partnersDescription} />
       <div className={styles.partnerGrid}>
         {page.partners.map(({ slug, name, role, image, quote, bio, education }, index) => <article key={slug} id={slug} className={styles.partnerCard} data-reveal style={{ '--delay': index * 110 + 'ms' }}>
-          <Media src={image} alt={name} position="center top" />
+          <Media src={image} alt={name} position="center top" sizes="(max-width: 767px) 200vw, 64vw" />
           <div className={styles.partnerInfo}><p className={styles.eyebrow}>{role}</p><h3>{name}</h3><RichContent value={bio} className={styles.partnerBio + " " + styles.richContent} /><p className={styles.partnerEducation}>{education}</p>{quote && <blockquote>“{quote}”</blockquote>}</div>
         </article>)}
       </div>
@@ -170,7 +172,7 @@ function Team({ page }) {
 function Article({ article, featured = false }) {
   const { slug, category, title, image, intro, body, practice } = article;
   return <article id={slug} className={featured ? styles.featuredArticle : styles.blogCard} data-reveal>
-    <Media src={image} alt={article.imageAlt || ""} />
+    <Media src={image} alt={article.imageAlt || ""} sizes="(max-width: 767px) 100vw, 50vw" />
     <div className={styles.articleCopy}>
       <p className={styles.eyebrow}>{category}</p><h3>{title}</h3><p>{intro}</p>
       <Button href={'/blogs/' + slug} secondary>Read the insight</Button>
@@ -303,7 +305,7 @@ function PracticeDetail({ practice, practices }) {
       <SectionTitle label="Practice areas" title="Explore other areas of work." />
       <div className={styles.practiceGrid}>
         {related.map(item => <article className={styles.practiceCard} key={item.slug} data-reveal>
-          <Media src={item.image} alt={item.imageAlt || ""} /><div className={styles.cardContent}><h3>{item.title}</h3><p>{item.work}</p><Button href={'/practice-areas/' + item.slug} secondary>Explore {item.title}</Button></div>
+          <Media src={item.image} alt={item.imageAlt || ""} sizes="(max-width: 767px) 100vw, 33vw" /><div className={styles.cardContent}><h3>{item.title}</h3><p>{item.work}</p><Button href={'/practice-areas/' + item.slug} secondary>Explore {item.title}</Button></div>
         </article>)}
       </div>
     </section>
@@ -455,7 +457,7 @@ function AdditionalLanding({ page, practices }) {
     {related.length > 0 && <section id="landing-related" className={styles.section + ' ' + styles.ambientSection}>
       <SectionBackdrop src="/cinematic/plates/hero.jpg" placement="full"/>
       <SectionTitle label="Practice areas" title="Explore other areas of work."/>
-      <div className={styles.practiceGrid}>{related.map(item=><article className={styles.practiceCard} key={item.slug} data-reveal><Media src={item.image} alt={item.imageAlt || ''}/><div className={styles.cardContent}><h3>{item.title}</h3><p>{item.work}</p><Button href={'/practice-areas/' + item.slug} secondary>Explore {item.title}</Button></div></article>)}</div>
+      <div className={styles.practiceGrid}>{related.map(item=><article className={styles.practiceCard} key={item.slug} data-reveal><Media src={item.image} alt={item.imageAlt || ''} sizes="(max-width: 767px) 100vw, 33vw" /><div className={styles.cardContent}><h3>{item.title}</h3><p>{item.work}</p><Button href={'/practice-areas/' + item.slug} secondary>Explore {item.title}</Button></div></article>)}</div>
     </section>}
   </>;
 }
@@ -468,7 +470,7 @@ function Footer({ contactPage }) {
       <div data-reveal><p className={styles.eyebrow}>Ganeshpeth, Nagpur</p><h2>Contact Lexora.</h2><p>56, Opposite of Kumbhalkar College<br />Ganeshpeth, Nagpur 440018</p><Button href="/contact">Contact the firm</Button></div>
     </div>}
     <div className={styles.footerLinks}>
-      <a href={cinematicHome} className={styles.footerBrand}><img src="/media/logo.png" alt="Lexora Advocates and Consultants" width="200" height="42" loading="lazy" /></a>
+      <a href={cinematicHome} className={styles.footerBrand}><img src="/cinematic/web/logo.webp" alt="Lexora Advocates and Consultants" width="200" height="42" loading="lazy" /></a>
       <nav aria-label="Footer navigation">{landingLinks.map(({ href, label }) => <a key={href} href={href}>{label}</a>)}</nav>
       <div><a href="tel:+917304916240">+91 73049 16240</a><a href="mailto:lexoraconsultants@gmail.com">lexoraconsultants@gmail.com</a><a href="https://www.google.com/maps/dir/?api=1&destination=56%2C+Opposite+Kumbhalkar+College%2C+Ganeshpeth%2C+Nagpur+440018" target="_blank" rel="noreferrer">Get directions</a></div>
     </div>
@@ -482,10 +484,9 @@ export default async function LandingPage({ path, practice, article, pageOverrid
   const page = practice ? { label: 'Practice areas / ' + practice.title, title: practice.heroHeading || practice.title + ' in Nagpur.', description: practice.work, image: practice.image, imageAlt: practice.imageAlt, position: 'center', action: 'Explore this practice', anchor: 'practice-overview', practice: true } : article ? { label: article.category, title: article.title, description: article.intro, image: article.image, imageAlt: article.imageAlt, action: "Read the article", anchor: "blog-article" } : pageData;
   const Content = { '/practice-areas': PracticeAreas, '/firm': Firm, '/team': Team, '/blogs': Blogs, '/contact': Contact }[path];
   return <div className={'cine ' + styles.page} id="top" data-lexora-landing>
-    <link rel="stylesheet" href="/cinematic/cinematic.css" />
     <StructuredData path={path} practice={practice} page={pageData} article={article} customPage={customPage} />
     <header className={styles.header}>
-      <a href={cinematicHome} className={styles.brand}><img src="/media/logo.png" alt="Lexora Advocates and Consultants" width="200" height="42" /></a>
+      <a href={cinematicHome} className={styles.brand}><img src="/cinematic/web/logo.webp" alt="Lexora Advocates and Consultants" width="200" height="42" /></a>
       <LandingNavigation active={path} />
       <a href={path === '/contact' ? '#contact-form' : '/contact'} className={styles.headerContact}>Speak with us</a>
     </header>

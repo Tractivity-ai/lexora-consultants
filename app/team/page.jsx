@@ -1,6 +1,7 @@
 import LandingPage, { pageMetadata } from '../../components/LandingPage';
 
-export const dynamic = 'force-dynamic';
+// Served ready-made and refreshed at most every five minutes, so that scheduled posts still appear on time.
+export const revalidate = 300;
 export async function generateMetadata() { return pageMetadata('/team'); }
 
 export default function Page() {

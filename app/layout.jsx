@@ -1,3 +1,8 @@
+import '../public/brief.css';
+import '../public/cinema.css';
+import '../public/exhibits.css';
+import '../public/firm.css';
+import '../public/gloss.css';
 import { SITE_URL, firmSchema } from '../components/siteInfo';
 
 export const metadata = {
@@ -7,12 +12,9 @@ export const metadata = {
   description: 'Lexora Advocates & Consultants in Ganeshpeth, Nagpur.',
 };
 
+// Fetch a page when its link is hovered or touched, so that it opens at once. Browsers without support ignore this.
+const prefetchRules = { prefetch: [{ where: { and: [{ href_matches: '/*' }, { not: { href_matches: ['/admin*', '/keystatic*', '/api/*', '/*.*'] } }] }, eagerness: 'moderate' }] };
+
 export default function RootLayout({ children }) {
-  return <html lang="en"><head>
-    <link rel="stylesheet" href="/brief.css" />
-    <link rel="stylesheet" href="/cinema.css" />
-    <link rel="stylesheet" href="/exhibits.css" />
-    <link rel="stylesheet" href="/firm.css" />
-    <link rel="stylesheet" href="/gloss.css" />
-  </head><body><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(firmSchema).replace(/</g, '\\u003c') }} />{children}</body></html>;
+  return <html lang="en"><body><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(firmSchema).replace(/</g, '\\u003c') }} />{children}<script type="speculationrules" dangerouslySetInnerHTML={{ __html: JSON.stringify(prefetchRules) }} /></body></html>;
 }

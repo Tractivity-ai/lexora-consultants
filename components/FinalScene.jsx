@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import styles from './FinalScene.module.css';
 import LandingNavigation, { cinematicHome } from './LandingNavigation';
 import { gradeMissionIncoming, HANDOFF_BAKED } from './missionTransition';
-import { advance, pickFrame, createDip, createCopyFade, nearestTo, handoff, LEAP } from './filmPlayback';
+import { advance, pickFrame, createDip, createCopyFade, nearestTo, handoff, detail, LEAP } from './filmPlayback';
 
 /*
   The last scene: one unbroken camera shot. The lady dissolves while the seated statue builds, the partners' plates rise,
@@ -165,6 +165,7 @@ export default function FinalScene() {
     // Compressed frames wait in memory and only a small window around the playhead is decoded. Everything counts in frames of this scene.
     const LAST = SEQ.n - 1;
     const frames = new Map(), compressed = new Map(), pending = new Map(), decoding = new Set(), tries = new Map();
+    let fullWidth = 0, fullHeight = 0, restTimer = 0;
     let target = 0, goal = 0, head = 0, wanted = 0, shown = -1, direction = 1, painted = false;
     let vw = 0, vh = 0, top0 = 0, lastKey = '', scrolledAt = 0, lastChange = 0, leapSince = 0, lastNow = 0, raf = 0, dead = false;
     const context = canvas.getContext('2d', { alpha: false });
@@ -188,6 +189,8 @@ export default function FinalScene() {
     const wake = () => { if (!raf && !dead && (target >= -650 || handoff.owner === 'final')) raf = requestAnimationFrame(tick); };
 
     function nextToFetch() {
+      // Far from this scene: nothing yet, many visitors never get here.
+      if (target < -1200 && handoff.owner !== 'final') return -1;
       const missing = (i) => i >= 0 && i <= LAST && !compressed.has(i) && !pending.has(i) && !hasFailed(i) && !(waiting.get(i) > performance.now());
       if (missing(0)) return 0;
       const end = Math.round(goal), way = end === wanted ? direction : Math.sign(end - wanted), distance = Math.abs(end - wanted);
@@ -225,14 +228,15 @@ export default function FinalScene() {
           .finally(() => { pending.delete(i); if (!dead) { wake(); pump(); } });
       }
     };
-    function decode(i) {
-      if (i < 0 || i > LAST || frames.has(i) || decoding.has(i) || !compressed.has(i)) return;
+    function decode(i, sharp = false) {
+      if (i < 0 || i > LAST || (frames.has(i) && !sharp) || decoding.has(i) || !compressed.has(i)) return;
       decoding.add(i);
+      const width = fullWidth;
       // Once a phone shows the whole width, a frame is only as wide as the screen. Decoding it at that size takes a fifth of the memory.
-      const wide = canvas.width, reduce = vh > vw * 1.1 && i >= 68 && wide < SEQ.w;
+      const wide = Math.round(fullWidth * (sharp ? 1 : detail.scale(true))), reduce = vh > vw * 1.1 && i >= 68 && wide < SEQ.w;
       const options = reduce ? { resizeWidth: wide, resizeHeight: Math.round(wide * SEQ.h / SEQ.w), resizeQuality: 'high' } : null;
       (options ? createImageBitmap(compressed.get(i), options).catch(() => createImageBitmap(compressed.get(i))) : createImageBitmap(compressed.get(i)))
-        .then((bitmap) => { if (dead || (reduce && wide !== canvas.width)) bitmap.close(); else frames.set(i, bitmap); })
+        .then((bitmap) => { if (dead || (reduce && width !== fullWidth)) bitmap.close(); else { frames.get(i)?.close(); frames.set(i, bitmap); if (sharp) lastKey = ''; } })
         .catch(() => { compressed.delete(i); tries.set(i, 3); corrupt.add(i); })
         .finally(() => { decoding.delete(i); if (!dead) wake(); });
     }
@@ -262,16 +266,22 @@ export default function FinalScene() {
       vw = root.clientWidth; vh = root.clientHeight;
       const dpr = Math.min(vw < 768 ? 2 : 1.5, window.devicePixelRatio || 1);
       const cw = Math.round(vw * dpr), ch = Math.round(vh * dpr);
-      if (canvas.width !== cw || canvas.height !== ch) {
+      if (fullWidth !== cw || fullHeight !== ch) {
         const old = document.createElement('canvas'); old.width = canvas.width; old.height = canvas.height;
         if (painted) old.getContext('2d').drawImage(canvas, 0, 0);
-        canvas.width = cw; canvas.height = ch;
+        fullWidth = canvas.width = cw; fullHeight = canvas.height = ch;
         if (painted) context.drawImage(old, 0, 0, cw, ch);
         lastKey = '';
         if (width !== vw) { for (const bitmap of frames.values()) bitmap.close(); frames.clear(); }
       }
       top0 = sec.getBoundingClientRect().top + window.scrollY;
     };
+    // Changing the canvas size clears it, so this is only called right before a paint.
+    function setSharpness(scale) {
+      const width = Math.round(fullWidth * scale), height = Math.round(fullHeight * scale);
+      if (canvas.width === width && canvas.height === height) return;
+      canvas.width = width; canvas.height = height; lastKey = '';
+    }
     function paint(index) {
       const key = index + ':' + canvas.width + 'x' + canvas.height + ':' + dip.shade.toFixed(2);
       if (key === lastKey) return;
@@ -323,6 +333,7 @@ export default function FinalScene() {
     };
     function tick(now) {
       raf = 0;
+      const elapsed = lastNow ? now - lastNow : 0;
       const dt = Math.min(.05, Math.max(.001, (now - (lastNow || now - 16)) / 1000)); lastNow = now;
       if (handoff.owner !== 'final') {
         // Waiting behind the Walkthrough with the first frame drawn and ready.
@@ -353,7 +364,16 @@ export default function FinalScene() {
       pump();
       decodeAround();
       const best = pickFrame(frames, shown, wanted);
-      if (best >= 0 && frames.has(best)) { if (best !== shown) lastChange = now; shown = best; paint(best); }
+      if (best >= 0 && frames.has(best)) {
+        if (best !== shown) lastChange = now;
+        shown = best;
+        const moving = head !== goal || shown !== wanted || dip.busy || now - scrolledAt < 140;
+        if (moving) detail.sample(elapsed);
+        // At rest the picture is decoded once more at full size, and the canvas follows when it arrives.
+        if (!moving && frames.get(best).width < fullWidth && frames.get(best).width < SEQ.w) decode(best, true);
+        else setSharpness(detail.scale(moving));
+        paint(best);
+      }
       if (shown === wanted) lastChange = now;
 
       const at = Math.max(0, shown);
@@ -367,7 +387,11 @@ export default function FinalScene() {
       showCopy();
       if (leaving && !dip.busy && atStart() && (!handoff.walkthrough || handoff.walkthrough.atEnd())) { copy.set(0); showCopy(); handoff.give('walk'); return; }
       if (leaving) handoff.walkthrough?.wake();
-      if (head !== goal || fading || dip.busy || leaving || (shown !== wanted && !hasFailed(wanted))) wake(); else lastNow = 0;
+      if (head !== goal || fading || dip.busy || leaving || (shown !== wanted && !hasFailed(wanted))) wake();
+      else {
+        lastNow = 0;
+        if (canvas.width < fullWidth) { clearTimeout(restTimer); restTimer = setTimeout(wake, 160); }
+      }
     }
     handoff.final = {
       atStart,
@@ -400,6 +424,7 @@ export default function FinalScene() {
       frames.clear();
       compressed.clear();
       cancelAnimationFrame(raf);
+      clearTimeout(restTimer);
       handoff.final = null;
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
@@ -453,7 +478,7 @@ export default function FinalScene() {
           <div className={styles.shade} aria-hidden="true" />
           <div className={styles.grain} aria-hidden="true" />
           <header className={styles.header}>
-            <a href={cinematicHome} aria-label="Lexora home"><img className={styles.headLogo} src="/media/logo.png" alt="Lexora Advocates & Consultants" /></a>
+            <a href={cinematicHome} aria-label="Lexora home"><img className={styles.headLogo} src="/cinematic/web/logo.webp" alt="Lexora Advocates & Consultants" /></a>
             <LandingNavigation active={cinematicHome} /><a className={styles.pill} href="/contact">Speak with us</a>
           </header>
           <article data-copy className={`${styles.copy} ${styles.missCopy}`}>

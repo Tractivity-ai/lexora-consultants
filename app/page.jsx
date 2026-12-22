@@ -19,7 +19,7 @@ export default function HomePage() {
   return <>
     <dialog id="notice" className="notice" aria-labelledby="notice-title">
       <header className="notice-header">
-        <img className="lockup" src="/media/logo.png" alt={disclaimer.firm} />
+        <img className="lockup" src="/cinematic/web/logo.webp" alt={disclaimer.firm} />
         <h2 id="notice-title">{disclaimer.title}</h2>
       </header>
       <div className="notice-document" role="region" aria-label="Full disclaimer" tabIndex={0}>
@@ -39,13 +39,13 @@ export default function HomePage() {
     </dialog>
   <div className="opening" id="opening" aria-hidden="true">
     <div className="opening-letters"><span></span><span></span><span></span><span></span><span></span><span></span></div>
-    <img className="opening-logo lockup" src="/media/logo.png" width="960" height="200" alt="" />
+    <img className="opening-logo lockup" src="/cinematic/web/logo.webp" width="960" height="200" alt="" />
   </div>
   <header className="site-head" id="site-head">
-    <div className="head-main"><a href="#home" className="brand"><img className="lockup" src="/media/logo.png" width="960" height="200" alt="Lexora Advocates & Consultants" /></a><button className="menu-toggle plain" id="menu-open" aria-controls="menu">Menu <span className="menu-mark" aria-hidden="true"></span></button></div>
+    <div className="head-main"><a href="#home" className="brand"><img className="lockup" src="/cinematic/web/logo.webp" width="960" height="200" alt="Lexora Advocates & Consultants" /></a><button className="menu-toggle plain" id="menu-open" aria-controls="menu">Menu <span className="menu-mark" aria-hidden="true"></span></button></div>
   </header>
   <dialog className="menu" id="menu" aria-label="Main menu">
-    <div className="menu-top"><img className="lockup" src="/media/logo.png" alt="Lexora" /><button className="plain" id="menu-close">Close <span aria-hidden="true">×</span></button></div>
+    <div className="menu-top"><img className="lockup" src="/cinematic/web/logo.webp" alt="Lexora" /><button className="plain" id="menu-close">Close <span aria-hidden="true">×</span></button></div>
     <div className="menu-content"><nav aria-label="Main"><a href="#home">Home</a><a href="#practice">Practice areas</a><a href="#about">The firm</a><a href="#mission">Mission and Vision</a><a href="#partners">The partners</a><a href="#blogs">Blogs</a><a href="#contact">Contact</a></nav><img src="/media/chamber.jpg" loading="lazy" alt="" /></div>
   </dialog>
   <main id="main">
@@ -118,7 +118,7 @@ export default function HomePage() {
       <nav aria-label="Lexora social media"><span className="label">Follow</span><div><a className="footer-external footer-social" href="https://www.instagram.com/lexora_adv/" target="_blank" rel="noreferrer"><FooterIcon name="instagram" /> Instagram</a><a className="footer-external footer-social" href="https://in.linkedin.com/in/lexora-advocates-and-consultants" target="_blank" rel="noreferrer"><FooterIcon name="linkedin" /> LinkedIn</a></div></nav>
       <nav aria-label="Footer navigation"><span className="label">Explore</span><div><a href="#practice">Practice Areas</a><a href="#about">The Firm</a><a href="#mission">Mission and Vision</a><a href="#partners">Meet the Partners</a><a href="#blogs">Blogs</a></div></nav>
     </div>
-    <div className="footer-base"><a href="#home" aria-label="Lexora home"><img className="footer-logo lockup" src="/media/logo.png" loading="lazy" alt="Lexora Advocates & Consultants" /></a><a href="#home" className="label">Back to top <span aria-hidden="true">↑</span></a></div>
+    <div className="footer-base"><a href="#home" aria-label="Lexora home"><img className="footer-logo lockup" src="/cinematic/web/logo.webp" loading="lazy" alt="Lexora Advocates & Consultants" /></a><a href="#home" className="label">Back to top <span aria-hidden="true">↑</span></a></div>
   </footer>
   <span className="view-cursor" aria-hidden="true">View</span>
     <BriefMotion />

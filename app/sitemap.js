@@ -1,6 +1,7 @@
 import { getPage, getPractices, getPosts, getLandingPages } from '../content/read';
 import { SITE_URL } from '../components/siteInfo';
-export const dynamic = 'force-dynamic';
+// Served ready-made and refreshed at most every five minutes, so that scheduled posts still appear on time.
+export const revalidate = 300;
 export default async function sitemap() {
   const routes = ['/practice-areas', '/firm', '/team', '/blogs', '/contact'];
   const pages = await Promise.all(routes.map(getPage));

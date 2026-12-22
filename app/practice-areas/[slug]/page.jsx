@@ -2,7 +2,8 @@ import { notFound } from 'next/navigation';
 import LandingPage, { practices, practiceMetadata } from '../../../components/LandingPage';
 
 import { getPractices } from '../../../content/read';
-export const dynamic = 'force-dynamic';
+// Served ready-made and refreshed at most every five minutes, so that scheduled posts still appear on time.
+export const revalidate = 300;
 export const dynamicParams = false;
 
 export function generateStaticParams() {

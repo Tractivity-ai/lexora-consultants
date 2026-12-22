@@ -1,9 +1,10 @@
 @font-face{font-family:LxManrope;src:url('/media/manrope-latin-600-normal.woff2') format('woff2');font-weight:600;font-display:swap}
 @font-face{font-family:LxManrope;src:url('/media/manrope-latin-400-normal.woff2') format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:LxMono;src:url('/media/dm-mono-latin-400-normal.woff2') format('woff2');font-weight:400;font-display:swap}
-.cine{--ink:#f6f1e7;--gutter:clamp(20px,5vw,84px);color:var(--ink);background:#090807;font-family:LxManrope,sans-serif}
+/* .cine.cine and a:not(x) are a step more specific than they look: they win over the page module whatever order the files are bundled in. */
+.cine.cine{--ink:#f6f1e7;--gutter:clamp(20px,5vw,84px);color:var(--ink);background:#090807;font-family:LxManrope,sans-serif}
 .cine *:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
-.cine a{color:inherit}
+.cine a:not(x){color:inherit}
 .cine [hidden]{display:none!important}
 
 .cine #site-tools{position:fixed;z-index:15;inset:0 0 auto;display:flex;justify-content:space-between;align-items:flex-start;padding:clamp(16px,3vh,30px) var(--gutter);pointer-events:none}
