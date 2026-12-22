@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lexora | Stage 3b review</title>
+<style>
+  :root { color-scheme: dark; font: 15px/1.45 "Trebuchet MS", system-ui, sans-serif; background:#101010; color:#f6f2e9 }
+  * { box-sizing:border-box }
+  body { margin:0; min-height:100svh; display:grid; place-items:center; padding:clamp(.7rem,2.7vw,2rem) }
+  main { width:min(100%, 1450px, max(340px,calc((100svh - 9rem)*1.777))); min-width:0 }
+  header, nav { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem }
+  header { justify-content:space-between; margin-bottom:.65rem }
+  h1 { margin:0; font:normal clamp(1.35rem,3vw,2rem) Georgia, serif }
+  nav { margin-top:.75rem }
+  #frame { position:relative; aspect-ratio:1672/941; overflow:hidden; background:#080807; outline:1px solid #393631 }
+  canvas { display:block; width:100%; height:100%; cursor:grab; touch-action:none }
+  canvas:active { cursor:grabbing }
+  button { background:#171615; border:1px solid #5b554c; padding:.48rem .75rem; color:inherit; font:inherit; cursor:pointer }
+  button[aria-pressed="true"] { background:#e4d9c7; color:#161311; border-color:#e4d9c7 }
+  button:disabled { opacity:.5; cursor:default }
+  button:focus-visible, canvas:focus-visible { outline:2px solid #dfbc87; outline-offset:3px }
+  #status { color:#d7c6a9; margin:0; font-size:.86rem }
+  #status:empty { display:none }
+  #help { color:#bdb6ab; margin:.55rem 0 0; font-size:.85rem }
+  #stats { display:flex; flex-wrap:wrap; gap:.25rem .9rem; margin:.6rem 0 0;
+    color:#ddcfbb; font:12px/1.5 ui-monospace,monospace }
+  #stats b { color:#fff; font-weight:normal }
+  @media (orientation:portrait) and (max-width:800px) {
+    body { padding:0; overflow:hidden }
+    main { position:fixed; inset:0; width:100%; height:100dvh; pointer-events:none }
+    #frame { position:absolute; inset:0; width:100%; height:100%; aspect-ratio:auto; outline:none; pointer-events:auto }
+    header, nav, #stats, #help { position:absolute; z-index:1; left:0; right:0; padding-inline:1rem; margin:0 }
+    header { top:0; padding-top:max(1rem,env(safe-area-inset-top)); padding-bottom:2rem;
+      background:linear-gradient(#000c,transparent) }
+    nav { bottom:calc(2.55rem + env(safe-area-inset-bottom)); pointer-events:auto; gap:.25rem }
+    nav button { min-height:32px; padding:.22rem .4rem; font-size:.72rem }
+    #stats { font-size:10px; gap:.15rem .55rem }
+    nav, #stats { transition:opacity .2s ease }
+    main[data-dragging] nav, main[data-dragging] #stats { opacity:.06; pointer-events:none }
+    #stats { bottom:0; padding-top:.45rem; padding-bottom:max(.85rem,env(safe-area-inset-bottom)); background:#111d }
+    #help { width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+    button { background:#171615ed }
+  }
+  @media(max-width:580px) { button { min-height:42px; padding:.35rem .52rem } }
+</style>
+<main>
+  <header><h1>Lexora <span aria-hidden="true">/</span> <span id="room-title">Hero room</span></h1><p id="status" role="status">Loading room…</p></header>
+  <div id="frame"><canvas tabindex="0" aria-label="Interactive library walkthrough" aria-describedby="help"></canvas></div>
+  <nav aria-label="Room controls">
+    <button data-view="fixed" aria-pressed="true" disabled>Fixed view</button>
+    <button data-view="left" aria-pressed="false" disabled>Left</button>
+    <button data-view="right" aria-pressed="false" disabled>Right</button>
+    <button data-view="forward" aria-pressed="false" disabled>Forward</button>
+    <button id="litigation" disabled>Enter Litigation</button>
+    <button id="doors" aria-pressed="false" disabled>Open doors</button>
+    <button id="reflection" aria-pressed="false" disabled>Floor reflection</button>
+  </nav>
+  <p id="help">Drag to look. Use two fingers, WASD, or the arrow keys to move.</p>
+  <div id="stats" aria-label="Rendering performance">
+    <span>FPS <b id="fps">…</b></span>
+    <span>Draw calls <b id="calls">…</b></span>
+    <span>Triangles <b id="triangles">…</b></span>
+    <span>Texture memory <b id="memory">…</b></span>
+  </div>
+</main>
+<script>
+  if (location.protocol === 'file:') document.querySelector('#status').textContent =
+    'Serve this folder over HTTP to load the room.';
+</script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
+
+const frame = document.querySelector('#frame');
+const main = frame.closest('main');
+const portraitPhone = matchMedia('(orientation:portrait) and (max-width:800px)');
+const canvas = frame.querySelector('canvas');
+const status = document.querySelector('#status');
+const controls = [...document.querySelectorAll('button')];
+const presets = controls.filter(button => button.dataset.view);
+const roomButton = document.querySelector('#litigation');
+const doorButton = document.querySelector('#doors');
+const reflectionButton = document.querySelector('#reflection');
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const narrow = matchMedia('(max-width: 700px), (pointer: coarse)');
+const clamp = THREE.MathUtils.clamp;
+const up = new THREE.Vector3(0, 1, 0);
+const heading = new THREE.Euler(0, 0, 0, 'YXZ');
+const keys = new Set();
+const navKeys = new Set(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright']);
+const viewport = [1672,941];
+const poses = {fixed:[0,1.75,0],left:[-.8,1.75,0],right:[.8,1.75,0],forward:[0,1.75,-1.2]};
+const atlasStats = document.querySelector('#memory');
+const fpsLabel = document.querySelector('#fps');
+const callsLabel = document.querySelector('#calls');
+const trisLabel = document.querySelector('#triangles');
+
+function makeReflection(marker) {
+  // Use the exported footprint, rather than reflecting into the adjacent room.
+  marker.updateWorldMatrix(true, false);
+  const positions = marker.geometry.attributes.position;
+  const corners = [];
+  for (let index = 0; index < positions.count; index++) {
+    const point = new THREE.Vector3().fromBufferAttribute(positions, index).applyMatrix4(marker.matrixWorld);
+    if (!corners.some(other => other.distanceToSquared(point) < 1e-8)) corners.push(point);
+  }
+  const center = corners.reduce((sum, point) => sum.add(point), new THREE.Vector3()).multiplyScalar(1 / corners.length);
+  const shape = new THREE.Shape(corners.map(point => new THREE.Vector2(point.x-center.x, center.z-point.z))
+    .sort((a,b) => Math.atan2(a.y,a.x)-Math.atan2(b.y,b.x)));
+  const shader = { ...Reflector.ReflectorShader,
+    vertexShader: Reflector.ReflectorShader.vertexShader
+      .replace('varying vec4 vUv;', 'varying vec4 vUv; varying float vDepth;')
+      .replace('void main() {', 'void main() { vDepth = -(modelViewMatrix * vec4(position, 1.0)).z;'),
+    fragmentShader: Reflector.ReflectorShader.fragmentShader
+      .replace('varying vec4 vUv;', 'varying vec4 vUv; varying float vDepth;')
+      .replace('gl_FragColor = vec4( blendOverlay( base.rgb, color ), 1.0 );',
+        'gl_FragColor = vec4( blendOverlay( base.rgb, color ), 0.065 * (1.0 - smoothstep(2.4, 6.4, vDepth)) );')
+  };
+  const size = narrow.matches ? 192 : 384;
+  const reflector = new Reflector(new THREE.ShapeGeometry(shape), {
+    shader, textureWidth:size, textureHeight:size,
+    clipBias: .002, multisample: 0, color: 0xb4ada0
+  });
+  reflector.name = 'Live floor reflection';
+  reflector.material.transparent = true;
+  reflector.material.depthWrite = false;
+  reflector.rotation.x = -Math.PI/2;
+  reflector.position.copy(center);
+  reflector.visible = false;
+  marker.visible = false;
+  return reflector;
+}
+
+try {
+  if (location.protocol === 'file:') throw new Error('Serve this folder over HTTP to load the room.');
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:!narrow.matches, alpha:false, powerPreference:'high-performance'});
+  renderer.setPixelRatio(Math.min(devicePixelRatio, narrow.matches ? 1 : 2));
+  renderer.shadowMap.enabled = false;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.NoToneMapping;
+  renderer.info.autoReset = false;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#080807');
+  const [width,height] = viewport;
+  const fov = THREE.MathUtils.radToDeg(2*Math.atan(height*36/(2*width*35)));
+  const camera = new THREE.PerspectiveCamera(fov,width/height,.05,35);
+  camera.setViewOffset(width,height,0,.105*width,width,height);
+  const decoder = new DRACOLoader()
+    .setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/libs/draco/gltf/')
+    .setWorkerLimit(2);
+  const loader = new GLTFLoader().setDRACOLoader(decoder);
+  const imageLoader = new THREE.TextureLoader();
+  const [roomAsset,ladyAsset,env,contactTexture,litigationAsset] = await Promise.all([
+    loader.loadAsync('./hero_room.glb?rev=stage3b-final'), loader.loadAsync('./lady.glb'),
+    new HDRLoader().loadAsync('./library_environment.hdr'), imageLoader.loadAsync('./plinth_contact.png'), loader.loadAsync('./litigation_room.glb')
+  ]);
+  decoder.dispose();
+  const room = roomAsset.scene;
+  const bronze = ladyAsset.scene;
+  const maps = new Set([contactTexture]);
+  for (const model of [room,bronze]) model.traverse(object => {
+    if (!object.isMesh) return;
+    for (const material of [object.material].flat()) {
+      for (const key of ['map','normalMap']) if (material[key]) {
+        maps.add(material[key]);
+        material[key].anisotropy = Math.min(narrow.matches ? 2 : 4,renderer.capabilities.getMaxAnisotropy());
+      }
+      if (model === bronze && material.isMeshStandardMaterial) {
+        material.metalness = .9;
+        material.roughness = .30;
+      }
+    }
+  });
+  // Both rooms can be visible at the doorway. Limit their largest JPEGs
+  // before uploading them so crossing does not double GPU texture pressure.
+  for (const map of maps) {
+    if (!map.isTexture || map.image.width <= 1536) continue;
+    const downsample = document.createElement('canvas');
+    downsample.width = 1536;
+    downsample.height = Math.round(map.image.height * 1536 / map.image.width);
+    downsample.getContext('2d').drawImage(map.image,0,0,downsample.width,downsample.height);
+    map.image = downsample;
+    map.needsUpdate = true;
+  }
+  scene.add(room);
+  const courtX=2.3435, courtDepth=8.55;
+  const courtroom=litigationAsset.scene;
+  courtroom.position.set(courtX,0,-courtDepth);
+  scene.add(courtroom);
+  room.getObjectByName('Door_Alcove').visible=false;
+  const corridor=new THREE.MeshBasicMaterial({color:0x7c573c});
+  const boards=[
+    [[1.08,.07,1.34],[courtX,-.036,-8.07]],
+    [[1.08,.10,1.34],[courtX,2.27,-8.07]],
+    [[.045,2.24,1.34],[courtX-.54,1.12,-8.07]],
+    [[.045,2.24,1.34],[courtX+.54,1.12,-8.07]]
+  ];
+  for (const [size,position] of boards) {
+    const section=new THREE.Mesh(new THREE.BoxGeometry(...size),corridor);
+    section.position.set(...position);
+    scene.add(section);
+  }
+  courtroom.traverse(object => {
+    if (object.isMesh && object.material.map) maps.add(object.material.map);
+  });
+  env.mapping = THREE.EquirectangularReflectionMapping;
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const environmentTarget = pmrem.fromEquirectangular(env);
+  scene.environment = environmentTarget.texture;
+  scene.environmentIntensity = 1;
+  pmrem.dispose();
+  env.dispose();
+  const doorLeaves = [['Door_L',1.36],['Door_R',-1.36]].map(([name,angle]) => {
+    const node = room.getObjectByName(name);
+    if (!node) throw new Error('The room is missing a door hinge.');
+    return {node, closed:node.quaternion.clone(), angle};
+  });
+  const marker = room.getObjectByName('Floor_Reflection_Plane');
+  const anchor = room.getObjectByName('Statue_Anchor');
+  if (!marker?.isMesh || !anchor) throw new Error('The room is missing a placement marker.');
+  const statuePosition = anchor.getWorldPosition(new THREE.Vector3());
+  bronze.position.copy(statuePosition);
+  scene.add(bronze);
+  contactTexture.colorSpace = THREE.SRGBColorSpace;
+  const grounding = new THREE.Mesh(new THREE.PlaneGeometry(1.4,.7),
+    new THREE.MeshBasicMaterial({ map:contactTexture, transparent:true, depthWrite:false,
+      polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-1 }));
+  grounding.name = 'Plinth contact and fixed reflection';
+  grounding.rotation.x = -Math.PI/2;
+  grounding.position.copy(statuePosition).addScaledVector(up,.0015);
+  scene.add(grounding);
+  const reflector = makeReflection(marker);
+  scene.add(reflector);
+  reflectionButton.setAttribute('aria-pressed', String(reflector.visible));
+
+  const target = new THREE.Vector3();
+  const axisRotation = new THREE.Quaternion();
+  let currentPreset = 'fixed', opened = false, doorAmount = 0, court=false, crossing=[];
+  const pointers = new Map();
+  let last = performance.now(), request = 0, fps = 0, updateStats = 0, idle;
+  function draw() {
+    if (!request) request = requestAnimationFrame(tick);
+  }
+  function resize() {
+    const aspect = frame.clientWidth / frame.clientHeight;
+    renderer.setSize(frame.clientWidth, frame.clientHeight, false);
+    camera.fov=THREE.MathUtils.radToDeg(2*Math.atan((court?752/1344:height/width)*36/(2*35)));
+    camera.setViewOffset(width,height,0,(court?43/1344:.105)*width,width,height);
+    camera.updateProjectionMatrix();
+    const aspectScale = (width/height)/aspect;
+    camera.projectionMatrix.elements[0] *= aspectScale;
+    if (portraitPhone.matches) {
+      // Preserve the hero camera's vertical FOV and translate the crop to the plinth.
+      camera.projectionMatrix.elements[8] +=
+        camera.projectionMatrix.elements[0] * (-.06/5.627);
+      heading.x = 0;
+      heading.y = clamp(heading.y,-.16,.16);
+    }
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    draw();
+  }
+  function select(name, instant = false) {
+    currentPreset = name;
+    target.fromArray(poses[name]);
+    if (court) target.add(new THREE.Vector3(courtX,-.07,-courtDepth));
+    heading.set(0,0,0);
+    if (instant || reduceMotion.matches) camera.position.copy(target);
+    for (const button of presets) button.setAttribute('aria-pressed', String(button.dataset.view === name));
+    draw();
+  }
+  function move(sideways,forward) {
+    if (currentPreset) for (const button of presets) button.setAttribute('aria-pressed','false');
+    currentPreset = null;
+    crossing=[];
+    const bounds = portraitPhone.matches ? [.8,-1.2,0] : [2.15,-4.9,.38];
+    const origin = court ? courtX : 0;
+    target.x=clamp(target.x+sideways*Math.cos(heading.y)-forward*Math.sin(heading.y),origin-bounds[0],origin+bounds[0]);
+    target.z = clamp(target.z-forward*Math.cos(heading.y)-sideways*Math.sin(heading.y),bounds[1]-(court?courtDepth:0),bounds[2]-(court?courtDepth:0));
+  }
+  function diagnostics(now, elapsed) {
+    if (elapsed > 480) fps = 0;
+    else if (elapsed > 0) fps = fps ? fps*.82 + (1000/elapsed)*.18 : 1000/elapsed;
+    if (now >= updateStats) {
+      const target = reflector.getRenderTarget();
+      const mirroredBytes = target.width*target.height*12;
+      const textureBytes = [...maps].reduce((sum,tex) => {
+        const {width,height} = tex.image;
+        return sum+width*height*4*(tex.generateMipmaps ? 4/3 : 1);
+      },mirroredBytes + environmentTarget.width * environmentTarget.height * 8);
+      atlasStats.textContent = (textureBytes/1048576).toFixed(1)+' MiB est.';
+      fpsLabel.textContent = fps ? Math.round(fps) : '…';
+      callsLabel.textContent = renderer.info.render.calls;
+      trisLabel.textContent = renderer.info.render.triangles.toLocaleString();
+      updateStats = now+250;
+    }
+    clearTimeout(idle);
+    idle = setTimeout(() => { fpsLabel.textContent = 'idle'; },500);
+  }
+  function tick(now) {
+    request = 0;
+    const elapsed = now-last;
+    const dt = Math.min(elapsed/1000,.043);
+    last = now;
+    const motion = reduceMotion.matches ? 1 : 1-Math.exp(-9*dt);
+    const sideways = Number(keys.has('d') || keys.has('arrowright'))-Number(keys.has('a') || keys.has('arrowleft'));
+    const forward = Number(keys.has('w') || keys.has('arrowup'))-Number(keys.has('s') || keys.has('arrowdown'));
+    if (sideways || forward) move(sideways*1.24*dt,forward*1.24*dt);
+    camera.position.lerp(target,motion);
+    if (crossing.length && camera.position.distanceToSquared(target)<.008) {
+      const next=crossing.shift();
+      if (next) target.fromArray(next);
+    }
+    camera.quaternion.setFromEuler(heading);
+    doorAmount = THREE.MathUtils.lerp(doorAmount,Number(opened),motion);
+    for (const leaf of doorLeaves) {
+      leaf.node.quaternion.copy(leaf.closed).premultiply(axisRotation.setFromAxisAngle(up,leaf.angle*doorAmount));
+    }
+    renderer.info.reset();
+    renderer.render(scene,camera);
+    diagnostics(now,elapsed);
+    if (keys.size || crossing.length || camera.position.distanceToSquared(target)>1e-7 || Math.abs(doorAmount-Number(opened))>.001) draw();
+  }
+  for (const button of presets) button.addEventListener('click', () => select(button.dataset.view));
+  roomButton.addEventListener('click', () => {
+    court=!court;
+    roomButton.textContent=court?'Return to Hero room':'Enter Litigation';
+    document.querySelector('#room-title').textContent=court?'Litigation':'Hero room';
+    heading.set(0,0,0);
+    opened=true;
+    doorButton.textContent='Close doors';
+    doorButton.setAttribute('aria-pressed','true');
+    crossing=court
+      ? [[courtX,1.75,-7.12],[courtX,1.68,-courtDepth]]
+      : [[courtX,1.75,-6.82],[0,1.75,0]];
+    target.fromArray(court?[courtX,1.75,-6.28]:[courtX,1.75,-7.35]);
+    if (reduceMotion.matches) {
+      crossing=[];
+      select('fixed',true);
+    }
+    resize();
+    draw();
+  });
+  doorButton.addEventListener('click', () => {
+    opened = !opened;
+    doorButton.textContent = opened ? 'Close doors' : 'Open doors';
+    doorButton.setAttribute('aria-pressed',String(opened));
+    draw();
+  });
+  reflectionButton.addEventListener('click', () => {
+    reflector.visible = !reflector.visible;
+    reflectionButton.setAttribute('aria-pressed',String(reflector.visible));
+    updateStats = 0;
+    draw();
+  });
+  canvas.addEventListener('keydown', event => {
+    const key = event.key.toLowerCase();
+    if (navKeys.has(key)) {
+      event.preventDefault();
+      keys.add(key);
+      draw();
+    }
+  });
+  window.addEventListener('keyup', event => keys.delete(event.key.toLowerCase()));
+  canvas.addEventListener('blur', () => keys.clear());
+  canvas.addEventListener('pointerdown', event => {
+    canvas.focus({preventScroll:true});
+    canvas.setPointerCapture(event.pointerId);
+    pointers.set(event.pointerId,[event.clientX,event.clientY]);
+  });
+  canvas.addEventListener('pointermove', event => {
+    const before = pointers.get(event.pointerId);
+    if (!before) return;
+    const dx = event.clientX-before[0], dy = event.clientY-before[1];
+    pointers.set(event.pointerId,[event.clientX,event.clientY]);
+    if (dx || dy) main.dataset.dragging = '';
+    if (pointers.size===1) {
+      const yaw = portraitPhone.matches ? .16 : .68;
+      heading.y = clamp(heading.y-dx*.004,-yaw,yaw);
+      heading.x = portraitPhone.matches ? 0 : clamp(heading.x-dy*.003,-.27,.27);
+    } else if (pointers.size===2) {
+      move(-dx*.007,dy*.009);
+    }
+    draw();
+  });
+  for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+    canvas.addEventListener(type,event => {
+      pointers.delete(event.pointerId);
+      if (!pointers.size) delete main.dataset.dragging;
+    });
+  }
+  new ResizeObserver(resize).observe(frame);
+  select('fixed',true);
+  resize();
+  controls.forEach(button => { button.disabled = false; });
+  status.textContent = '';
+  document.documentElement.dataset.room = 'ready';
+} catch(error) {
+  status.textContent = error.message || 'The room could not load.';
+  document.documentElement.dataset.room = 'error';
+}
+</script>
+</html>

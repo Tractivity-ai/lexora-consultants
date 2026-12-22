@@ -1,0 +1,83 @@
+{
+  "title": "Litigation",
+  "headline": "Prepared for the hearing long before it.",
+  "work": "Civil, commercial and criminal litigation, writ petitions, and representation before courts and tribunals in Nagpur.",
+  "image": "/cinematic/court2.jpg",
+  "detailImage": "/cinematic/plates/firm.jpg",
+  "faqImage": "/cinematic/plates/hero.jpg",
+  "overview": "Litigation can arise from business relationships, disputes over property, questions of individual rights or proceedings involving public authorities. The first step is to understand the underlying facts, the available records and the relief being sought.\n\nLexora’s litigation practice combines research, drafting and court representation. Its existing areas of work include matters before the Bombay High Court, Nagpur Bench, district courts and tribunals, subject to the nature and jurisdiction of each matter.",
+  "services": [
+    {
+      "heading": "Civil and property disputes",
+      "copy": "Review of pleadings, ownership records, agreements and correspondence relating to civil disputes. The work may include identifying the issues for determination, examining evidence and preparing the documents required for the proceedings."
+    },
+    {
+      "heading": "Commercial litigation",
+      "copy": "Disputes arising from business contracts, obligations, payments and commercial relationships. The scope may involve reviewing the underlying transaction, clarifying the contested terms and assessing available dispute resolution options."
+    },
+    {
+      "heading": "Criminal litigation",
+      "copy": "Review of the complaint, allegations, procedural history and relevant material in criminal matters. The appropriate representation and documentation depend on the stage and circumstances of the proceedings."
+    },
+    {
+      "heading": "Writ and statutory matters",
+      "copy": "Research and representation in matters involving decisions of public authorities, statutory processes and jurisdictional questions. The relevant forum and available remedies are assessed in the context of the particular dispute."
+    }
+  ],
+  "process": [
+    {
+      "heading": "Understand the record",
+      "copy": "Identify the parties, chronology, existing notices and orders, relevant agreements and the relief sought."
+    },
+    {
+      "heading": "Prepare the matter",
+      "copy": "Review possible issues, forum and evidence, and develop pleadings or submissions suited to the proceedings."
+    },
+    {
+      "heading": "Review the next stage",
+      "copy": "Track procedural developments, orders and further documentation, with clear communication about the next steps."
+    }
+  ],
+  "checklist": [
+    "Notices, summons or copies of existing orders",
+    "Agreements and correspondence relevant to the dispute",
+    "A dated chronology and details of the parties involved",
+    "Documents supporting the issues and relief sought"
+  ],
+  "faq": [
+    {
+      "heading": "What types of litigation does Lexora handle?",
+      "copy": "The practice includes civil, commercial and criminal litigation, writ petitions and statutory matters. The nature of the dispute determines the forum, applicable procedure and scope of representation."
+    },
+    {
+      "heading": "Which courts and tribunals does the firm cover?",
+      "copy": "The firm’s stated practice includes the Bombay High Court, Nagpur Bench, district courts and tribunals. The appropriate court or tribunal depends on the jurisdiction and subject matter."
+    },
+    {
+      "heading": "What is involved in preparing a civil case?",
+      "copy": "Preparation may include reviewing the facts, documents, available evidence, applicable civil procedure and relief sought. The requirements vary with the case and its procedural stage."
+    },
+    {
+      "heading": "Can a commercial dispute be resolved through arbitration?",
+      "copy": "Arbitration or another dispute resolution process may be relevant depending on the agreement and circumstances. The applicable clause and nature of the dispute require review."
+    },
+    {
+      "heading": "Can an existing court order be reviewed for next steps?",
+      "copy": "An existing order and the record of proceedings can be examined to understand its effect and any applicable procedural options. The available route depends on the order and relevant law."
+    },
+    {
+      "heading": "What information is useful for an initial discussion?",
+      "copy": "The broad subject, dates, stage of the proceedings and whether any notice or order has been received are useful. The firm can advise on the appropriate way to provide the documents."
+    }
+  ],
+  "reference": {
+    "heading": "Code of Civil Procedure, 1908",
+    "copy": "https://www.indiacode.nic.in/indiacode/handle/123456789/2191?view_type=browse"
+  },
+  "seoTitle": "Litigation and Dispute Resolution in Nagpur | Lexora Advocates & Consultants",
+  "seoDescription": "Civil, commercial and criminal litigation, writ petitions, and representation before courts and tribunals in Nagpur.",
+  "noindex": false,
+  "schemaEnabled": true,
+  "focusKeyword": "litigation and dispute resolution in Nagpur",
+  "imageAlt": "Wood-panelled courtroom with a judge's bench, bar and public benches"
+}

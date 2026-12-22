@@ -1,0 +1,84 @@
+{
+  "title": "Arbitration & ADR",
+  "seoTitle": "Arbitration, Mediation and Dispute Resolution in Nagpur | Lexora Advocates & Consultants",
+  "image": "/cinematic/plates/arbitration.jpg",
+  "detailImage": "/cinematic/office2.jpg",
+  "faqImage": "/cinematic/plates/firm.jpg",
+  "headline": "Arbitration, mediation and conciliation.",
+  "work": "Arbitration clauses, proceedings and hearings, mediation, settlement, and enforcement or challenge of awards.",
+  "overview": "Alternative dispute resolution involves processes that may be relevant to disagreements arising from contracts or other legal relationships. The suitability and availability of a particular process depend on the dispute, the parties’ agreement and the applicable framework.\n\nLexora’s arbitration and ADR practice includes reviewing arbitration clauses, supporting proceedings and hearings, mediation and settlement, and matters concerning arbitral awards. The contract and record of the dispute help establish the scope of work.",
+  "services": [
+    {
+      "heading": "Arbitration agreements and clauses",
+      "copy": "Review of dispute resolution provisions in agreements and the circumstances in which the parties may seek to invoke them. The wording, transaction documents and applicable legal framework inform the assessment."
+    },
+    {
+      "heading": "Arbitral proceedings",
+      "copy": "Review of the claim or response, relevant contractual documents, correspondence and procedural orders. The work may include preparing submissions and supporting representation during the proceedings."
+    },
+    {
+      "heading": "Mediation and conciliation",
+      "copy": "Consideration of the issues and possible areas of agreement where the parties are exploring a resolution. The scope may include preparation of relevant records and examination of proposed settlement terms."
+    },
+    {
+      "heading": "Enforcement and challenge of awards",
+      "copy": "Review of the arbitral award, proceeding record and circumstances in which enforcement or a challenge is being considered. The applicable rules, jurisdiction and procedural requirements need to be examined for each matter."
+    }
+  ],
+  "process": [
+    {
+      "heading": "Review the dispute agreement",
+      "copy": "Identify the contract, resolution clause, parties and the matters in dispute."
+    },
+    {
+      "heading": "Prepare the record",
+      "copy": "Clarify claims, defences, relevant documents and the procedural stage before the selected forum."
+    },
+    {
+      "heading": "Review resolution options",
+      "copy": "Consider developments, settlement terms or award-related issues in the context of the applicable process."
+    }
+  ],
+  "checklist": [
+    "Contract and dispute resolution clause",
+    "Notices and communications concerning the dispute",
+    "Claims, responses and supporting transaction records",
+    "Procedural directions or an existing award, if applicable"
+  ],
+  "faq": [
+    {
+      "heading": "What is the scope of Lexora’s arbitration practice?",
+      "copy": "The stated practice includes arbitration clauses, proceedings and hearings, mediation, settlement and award-related work. The scope depends on the agreement and circumstances of the dispute."
+    },
+    {
+      "heading": "Can an arbitration clause be reviewed before a dispute?",
+      "copy": "Dispute resolution provisions in a proposed or existing contract can be examined to understand the process recorded by the parties and associated legal issues."
+    },
+    {
+      "heading": "What is the difference between arbitration and mediation?",
+      "copy": "Arbitration involves a tribunal determining the issues submitted to it, while mediation seeks to assist the parties in reaching an agreed resolution. The processes and their legal effects depend on the applicable framework."
+    },
+    {
+      "heading": "Does the firm consider settlement options during a dispute?",
+      "copy": "Mediation, conciliation and settlement are included in the stated practice. Any proposed terms can be reviewed in the context of the dispute and parties’ arrangements."
+    },
+    {
+      "heading": "Can an existing arbitral award be reviewed?",
+      "copy": "Yes. The practice covers enforcement and challenge of awards. The award, procedural record and relevant facts require examination to identify the applicable options."
+    },
+    {
+      "heading": "What documents are useful for arbitration matters?",
+      "copy": "The agreement, dispute resolution clause, notices, correspondence, claims, responses and any orders or award provide a useful starting point for review."
+    }
+  ],
+  "reference": {
+    "heading": "Arbitration and Conciliation Act, 1996",
+    "copy": "https://www.indiacode.nic.in/indiacode/handle/123456789/1978?view_type=browse"
+  },
+  "seoDescription": "Arbitration clauses, proceedings and hearings, mediation, settlement, and enforcement or challenge of awards.",
+  "noindex": false,
+  "socialImage": "",
+  "schemaEnabled": true,
+  "focusKeyword": "arbitration, mediation and dispute resolution",
+  "imageAlt": "Round arbitration table with document folders and water glasses in a wood-panelled room"
+}

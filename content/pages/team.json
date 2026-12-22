@@ -1,0 +1,48 @@
+{
+  "label": "The team",
+  "title": "Meet the partners.",
+  "description": "Experienced leadership and direct partner involvement in significant matters.",
+  "image": "/cinematic/plates/firm.jpg",
+  "position": "center 45%",
+  "action": "Meet our partners",
+  "seoTitle": "Our Advocates and Partners in Nagpur | Lexora Advocates & Consultants",
+  "seoDescription": "Experienced leadership and direct partner involvement in significant matters.",
+  "socialImage": "",
+  "noindex": false,
+  "partnersTitle": "Partner-led responsibilities.",
+  "partnersDescription": "The firm brings together senior litigation experience and professionals trained in research, drafting, compliance and execution.",
+  "partners": [
+    {
+      "slug": "shahid",
+      "name": "Adv. Shahid Raza",
+      "role": "Senior Partner",
+      "image": "/media/shahid.webp",
+      "quote": "Every opinion is argued against first.",
+      "education": "LL.B., Dr. Babasaheb Ambedkar Law College (1994). M.A. Sociology, Nagpur University (1998).",
+      "bio": "Adv. Shahid Raza has practised since 1994. His work includes banking and recovery law, property disputes, land acquisition, civil litigation, contractual documentation, conveyancing and legal opinions. He has advised and represented banks, insurance companies, statutory authorities, trusts and corporate bodies."
+    },
+    {
+      "slug": "shreyash",
+      "name": "Adv. Shreyash Kumbhalkar",
+      "role": "Founding Partner",
+      "image": "/media/shreyash.webp",
+      "quote": "Advice built to hold when challenged.",
+      "education": "B.A. LL.B., Dr. Babasaheb Ambedkar College of Law, RTMNU (2023).",
+      "bio": "Adv. Shreyash R. Kumbhalkar practises in litigation and dispute resolution before the Bombay High Court, Nagpur Bench, and other courts and tribunals. His work includes civil and criminal litigation, writ petitions, negotiable instrument matters, public interest litigation, appeals, arbitration and legal drafting."
+    },
+    {
+      "slug": "adesh",
+      "name": "Adv. Adesh Thakur",
+      "role": "Founding Partner",
+      "image": "/media/adesh.webp",
+      "education": "LL.M. in Business and Corporate Law, Symbiosis Law School, Pune (2024).",
+      "bio": "Adv. Adesh M. Thakur focuses on corporate, banking and commercial advisory. His work includes contract drafting and vetting, banking and securities law, investment advisory, compliance structuring and arbitration support. He participated in the Youth Parliament (2022) and a Legal Literacy Camp (2018), contributing to legal awareness and rural development research in Maharashtra.",
+      "quote": ""
+    }
+  ],
+  "approachTitle": "Direct involvement in significant matters.",
+  "approachCopy": "Responsibilities are defined across practice areas, with senior partner involvement in critical matters and clear communication throughout the work.",
+  "schemaEnabled": true,
+  "focusKeyword": "advocates and partners in Nagpur",
+  "imageAlt": "Two-storey law library with a leather chair, brass lamp and writing desk"
+}
