@@ -4,6 +4,7 @@ import styles from './FinalScene.module.css';
 import LandingNavigation, { cinematicHome } from './LandingNavigation';
 import { gradeMissionIncoming, HANDOFF_BAKED } from './missionTransition';
 import { advance, pickFrame, createDip, createCopyFade, nearestTo, handoff, detail, LEAP } from './filmPlayback';
+import { canPlayFilm, openFilm } from './filmVideo';
 
 /*
   The last scene: one unbroken camera shot. The lady dissolves while the seated statue builds, the partners' plates rise,
@@ -141,7 +142,7 @@ function EnquiryForm({ onClose }) {
 }
 
 
-export default function FinalScene() {
+export default function FinalScene({ video = false }) {
   const section = useRef(null);
   const stage = useRef(null);
   const cv = useRef(null);
@@ -166,6 +167,8 @@ export default function FinalScene() {
     const LAST = SEQ.n - 1;
     const frames = new Map(), compressed = new Map(), pending = new Map(), decoding = new Set(), tries = new Map();
     let fullWidth = 0, fullHeight = 0, restTimer = 0;
+    let film = video && innerWidth < 768 && canPlayFilm() ? openFilm('final', SEQ.n) : null;
+    root.dataset.source = film ? 'video' : 'pictures';
     let target = 0, goal = 0, head = 0, wanted = 0, shown = -1, direction = 1, painted = false;
     let vw = 0, vh = 0, top0 = 0, lastKey = '', scrolledAt = 0, lastChange = 0, leapSince = 0, lastNow = 0, raf = 0, dead = false;
     const context = canvas.getContext('2d', { alpha: false });
@@ -209,52 +212,77 @@ export default function FinalScene() {
     const waiting = new Map();
     const pump = () => {
       if (dead) return;
-      while (pending.size < (target >= 0 ? 6 : 2)) {
+      while (new Set(pending.values()).size < (target >= 0 ? 6 : 2)) {
         const i = nextToFetch();
         if (i < 0) break;
         const request = new AbortController();
-        pending.set(i, request);
-        fetch(frameUrl(i), { priority: target >= 0 && Math.abs(i - wanted) < 24 ? 'high' : 'low', credentials: 'same-origin', signal: request.signal })
+        const source = film, group = film ? film.piece(i) : [i];
+        for (const k of group) pending.set(k, request);
+        const options = { priority: target >= 0 && Math.abs(i - wanted) < 24 ? 'high' : 'low', credentials: 'same-origin', signal: request.signal };
+        (film ? film.load(i, options) : fetch(frameUrl(i), options)
           .then((response) => { if (!response.ok) throw new Error(response.status); return response.blob(); })
-          .then((blob) => { if (!dead) compressed.set(i, blob); })
+          .then((blob) => [blob]))
+          .then((parts) => { if (!dead && source === film) group.forEach((k, at) => compressed.set(k, parts[at])); })
           .catch((error) => {
-            if (dead || error.name === 'AbortError') return;
+            if (dead || source !== film || error.name === 'AbortError') return;
             const gone = /^4(04|10)$/.test(error.message);
             if (gone) corrupt.add(i);
             const count = gone ? 3 : (tries.get(i) || 0) + 1;
+            if (film && (count >= 3 || error.message === 'unsupported')) { dropVideo(); return; }
             tries.set(i, count); waiting.set(i, performance.now() + 700 * count);
             if (count < 3) setTimeout(() => { if (!dead) pump(); }, 720 * count);
           })
-          .finally(() => { pending.delete(i); if (!dead) { wake(); pump(); } });
+          .finally(() => { for (const k of group) if (pending.get(k) === request) pending.delete(k); if (!dead) { wake(); pump(); } });
       }
     };
-    function decode(i, sharp = false) {
+    function decode(i, sharp = false, urgent = false) {
       if (i < 0 || i > LAST || (frames.has(i) && !sharp) || decoding.has(i) || !compressed.has(i)) return;
       decoding.add(i);
       const width = fullWidth;
       // Once a phone shows the whole width, a frame is only as wide as the screen. Decoding it at that size takes a fifth of the memory.
       const wide = Math.round(fullWidth * (sharp ? 1 : detail.scale(true))), reduce = vh > vw * 1.1 && i >= 68 && wide < SEQ.w;
       const options = reduce ? { resizeWidth: wide, resizeHeight: Math.round(wide * SEQ.h / SEQ.w), resizeQuality: 'high' } : null;
-      (options ? createImageBitmap(compressed.get(i), options).catch(() => createImageBitmap(compressed.get(i))) : createImageBitmap(compressed.get(i)))
-        .then((bitmap) => { if (dead || (reduce && width !== fullWidth)) bitmap.close(); else { frames.get(i)?.close(); frames.set(i, bitmap); if (sharp) lastKey = ''; } })
-        .catch(() => { compressed.delete(i); tries.set(i, 3); corrupt.add(i); })
+      const source = film;
+      (film ? film.bitmap(compressed.get(i), null, options?.resizeWidth, options?.resizeHeight, urgent)
+        : options ? createImageBitmap(compressed.get(i), options).catch(() => createImageBitmap(compressed.get(i))) : createImageBitmap(compressed.get(i)))
+        .then((bitmap) => { if (dead || source !== film || (reduce && width !== fullWidth)) bitmap.close(); else { frames.get(i)?.close(); frames.set(i, bitmap); if (sharp) lastKey = ''; } })
+        .catch(() => {
+          if (dead || source !== film) return;
+          if (film) { dropVideo(); return; }
+          compressed.delete(i); tries.set(i, 3); corrupt.add(i);
+        })
         .finally(() => { decoding.delete(i); if (!dead) wake(); });
     }
     const corrupt = new Set();
+    // The video could not be loaded or decoded: carry on with the pictures from the same place.
+    function dropVideo() {
+      const failed = film;
+      film = null;
+      root.dataset.source = 'pictures';
+      failed.close();
+      for (const request of pending.values()) request.abort();
+      pending.clear(); compressed.clear(); tries.clear(); waiting.clear(); corrupt.clear();
+      wake(); pump();
+    }
     function decodeAround() {
-      const limit = phone() ? 16 : 36, lanes = 4;
+      const limit = phone() ? 16 : 36, lanes = film ? 12 : 4;
       const end = Math.round(goal), distance = Math.abs(end - wanted), way = distance ? Math.sign(end - wanted) : direction;
       const line = [];
       if (dip.busy) for (let d = 0; d <= 3; d++) line.push(end + d * way, end - d * way);
+      // See decodeAround in the Walkthrough.
+      const racing = film && distance > 24;
+      if (racing) for (let from = shown < 0 ? wanted : shown, i = way > 0 ? Math.floor(from / 8) * 8 + 8 : Math.ceil(from / 8) * 8 - 8, n = 0; n < 4 && (end - i) * way >= 0; i += 8 * way, n++) line.push(i);
+      // Once the scroll has come to rest, the stretch it will slow down over is prepared while the film is still on its way there.
+      if (racing && performance.now() - scrolledAt > 80) for (let d = 24; d >= 0; d--) line.push(end - d * way);
       line.push(wanted);
-      if (distance > 40) for (let i = way > 0 ? Math.ceil((wanted + 1) / 3) * 3 : Math.floor((wanted - 1) / 3) * 3, n = 0; n < 8 && (end - i) * way >= 0; i += 3 * way, n++) line.push(i);
-      for (let d = 1; d <= limit; d++) { line.push(wanted + d * way); if (d <= 4) line.push(wanted - d * way); }
+      if (!film && distance > 40) for (let i = way > 0 ? Math.ceil((wanted + 1) / 3) * 3 : Math.floor((wanted - 1) / 3) * 3, n = 0; n < 8 && (end - i) * way >= 0; i += 3 * way, n++) line.push(i);
+      if (!racing) for (let d = 1; d <= limit; d++) { line.push(wanted + d * way); if (d <= 4) line.push(wanted - d * way); }
       const first = opening(), keep = new Set(shown >= 0 ? [shown, first] : [first]);
       if (decoding.size < lanes) decode(first);
       for (const i of target < -100 && handoff.owner !== 'final' ? [first] : line) {
         if (i < 0 || i > LAST) continue;
         if (keep.size < limit) keep.add(i); else break;
-        if (decoding.size < lanes) decode(i);
+        if (decoding.size < (racing ? lanes * 2 : lanes)) decode(i, false, racing && i % 8 === 0);
       }
       for (const [i, bitmap] of frames) if (!keep.has(i)) { bitmap.close(); frames.delete(i); }
       const reach = phone() ? 110 : 160;
@@ -419,6 +447,7 @@ export default function FinalScene() {
     window.addEventListener('online', onOnline);
     return () => {
       dead = true;
+      film?.close();
       for (const request of pending.values()) request.abort();
       for (const frame of frames.values()) frame.close();
       frames.clear();

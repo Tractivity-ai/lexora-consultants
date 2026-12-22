@@ -7,6 +7,7 @@ import { DIS_TITLE, DIS_BODY, DIS_ACK } from './disclaimerText';
 import LandingNavigation, { cinematicHome } from './LandingNavigation';
 import { missionCrop, gradeMissionOutgoing } from './missionTransition';
 import { advance, pickFrame, createDip, createCopyFade, nearestTo, handoff, detail, LEAP } from './filmPlayback';
+import { canPlayFilm, openFilm } from './filmVideo';
 
 const ROOT = '/cinematic/film4';
 // Phones in portrait use their own set: a 640x1080 centre cut of the desktop frames with a light sharpen,
@@ -326,7 +327,8 @@ function Still({ index }) {
   );
 }
 
-export default function Walkthrough() {
+// video: play the phone film from video pieces instead of pictures (the /film-test page).
+export default function Walkthrough({ video = false }) {
   const [checked, setChecked] = useState(false);
   const [reduced, setReduced] = useState(false);
   // gate: disclaimer open. leaving: disclaimer fading out. intro: logo reveal. travel: logo flies to the header. film: free to scroll.
@@ -415,6 +417,8 @@ export default function Walkthrough() {
     if (debug) { window.__lx = stats; stats.state = () => ({ blobs: blobs.map((b, i) => b ? i : -1).filter((i) => i >= 0), failed: [...failed], fetching: [...fetching], started }); }
 
     let set = setFor();
+    const openVideo = () => video && set === 'portrait' && canPlayFilm() ? openFilm('portrait', LAST + 1) : null;
+    let film = openVideo();
     let blobs = [], fetching = new Set(), failed = new Set(), attempts = new Map();
     let bitmaps = new Map(), decoding = new Map();
     let requests = new Map();
@@ -441,7 +445,7 @@ export default function Walkthrough() {
     const destination = () => pastEnd || handoff.owner === 'final' ? terminal() : goal;
     const written = {}, shown = [], corrupt = new Set();
 
-    const pending = () => fetching.size;
+    const pending = () => requests.size;
     const wants = (index) => index % stride === 0 || index === LAST;
     const schedule = () => { if (!disposed && !work) work = requestAnimationFrame(tick); };
     const write = (name, value) => { if (written[name] !== value) { written[name] = value; stage.style.setProperty(name, value); } };
@@ -480,10 +484,13 @@ export default function Walkthrough() {
         const mine = generation;
         const request = new AbortController();
         requests.set(index, request);
-        fetching.add(index);
-        fetch(url(set, index), { priority: index < 8 || Math.abs(index - wanted) < 24 || Math.abs(index - destination()) < 8 ? 'high' : 'low', credentials: 'same-origin', signal: request.signal })
+        const group = film ? film.piece(index) : [index];
+        for (const k of group) fetching.add(k);
+        const options = { priority: index < 8 || Math.abs(index - wanted) < 24 || Math.abs(index - destination()) < 8 ? 'high' : 'low', credentials: 'same-origin', signal: request.signal };
+        (film ? film.load(index, options) : fetch(url(set, index), options)
           .then((response) => { if (!response.ok) throw new Error(response.status); return response.blob(); })
-          .then((blob) => { if (mine === generation) blobs[index] = blob; })
+          .then((blob) => [blob]))
+          .then((parts) => { if (mine === generation) group.forEach((k, i) => { blobs[k] = parts[i]; }); })
           .catch((error) => {
             if (mine !== generation || error.name === 'AbortError') return;
             if (debug) console.warn('frame', index, String(error));
@@ -491,13 +498,14 @@ export default function Walkthrough() {
             const gone = /^4(04|10)$/.test(error.message);
             if (gone) corrupt.add(index);
             const tries = gone ? 3 : (attempts.get(index) || 0) + 1;
+            if (film && (tries >= 3 || error.message === 'unsupported')) { dropVideo(); return; }
             attempts.set(index, tries);
             failed.add(index);
             if (tries < 3) setTimeout(() => { if (mine === generation) { failed.delete(index); pump(); } }, 700 * tries);
           })
           .finally(() => {
             if (mine !== generation) return;
-            fetching.delete(index);
+            for (const k of group) fetching.delete(k);
             requests.delete(index);
             if (!started) {
               let have = 0;
@@ -516,12 +524,14 @@ export default function Walkthrough() {
     // Decoding: only a window of frames around the playhead is held decoded, cropped and scaled to the canvas,
     // so a draw is a near 1:1 copy and memory stays bounded.
     // sharp: at full size even on a slow screen, for a picture that has come to rest.
-    function decode(index, sharp = false) {
+    function decode(index, sharp = false, urgent = false) {
       const scale = sharp ? 1 : detail.scale(true);
       if ((bitmaps.has(index) && !(sharp && bitmaps.get(index).scale < 1)) || decoding.has(index) || !blobs[index] || !crop) return;
       const mine = generation, c = crop, [bw, bh] = size;
-      const job = createImageBitmap(blobs[index], Math.round(c.x), Math.round(c.y), Math.round(c.w), Math.round(c.h), { resizeWidth: Math.round(bw * scale), resizeHeight: Math.round(bh * scale), resizeQuality: scale < 1 ? 'medium' : 'high' })
-        .catch(() => createImageBitmap(blobs[index]).then((full) => ({ full })))
+      const area = { x: Math.round(c.x), y: Math.round(c.y), w: Math.round(c.w), h: Math.round(c.h) }, width = Math.round(bw * scale), height = Math.round(bh * scale);
+      const job = (film ? film.bitmap(blobs[index], area, width, height, urgent)
+        : createImageBitmap(blobs[index], area.x, area.y, area.w, area.h, { resizeWidth: width, resizeHeight: height, resizeQuality: scale < 1 ? 'medium' : 'high' })
+          .catch(() => createImageBitmap(blobs[index]).then((full) => ({ full }))))
         .then((result) => {
           const full = result && result.full;
           const bitmap = full || result;
@@ -535,6 +545,7 @@ export default function Walkthrough() {
         .catch((error) => {
           if (disposed || mine !== generation || c !== crop) return;
           if (debug) console.warn('frame decode', index, String(error));
+          if (film) { dropVideo(); return; }
           // A corrupt image will not get better: never ask for it again, and let playback step over it.
           attempts.set(index, 3);
           corrupt.add(index);
@@ -545,15 +556,22 @@ export default function Walkthrough() {
       decoding.set(index, job);
     }
     function decodeAround() {
-      const lanes = narrow.matches ? 4 : 6;
+      // One pass through a video piece gives up to 8 frames, so ask for whole pieces at a time.
+      const lanes = film ? 16 : narrow.matches ? 4 : 6;
       const end = Math.round(destination()), distance = Math.abs(end - wanted);
       const way = distance ? Math.sign(end - wanted) : direction;
       const line = [];
       if (dip.busy) for (let d = 0; d <= 4; d++) line.push(end + d * way, end - d * way);
+      // Racing through video: only the first frame of each piece, by far the quickest to reach, counted from the picture on screen so
+      // that the next one is never beyond how far the playhead may run ahead of it.
+      const racing = film && distance > 24;
+      if (racing) for (let from = displayed < 0 ? wanted : displayed, k = way > 0 ? Math.floor(from / 8) * 8 + 8 : Math.ceil(from / 8) * 8 - 8, n = 0; n < 12 && (end - k) * way >= 0; k += 8 * way, n++) line.push(k);
+      // Once the scroll has come to rest, the stretch it will slow down over is prepared while the film is still on its way there.
+      if (racing && performance.now() - scrolledAt > 80) for (let d = 24; d >= 0; d--) line.push(end - d * way);
       line.push(wanted);
       // Racing to catch up shows about every sixth frame, so decode every fourth and spend the time further ahead.
-      if (distance > 40) for (let k = way > 0 ? Math.ceil((wanted + 1) / 4) * 4 : Math.floor((wanted - 1) / 4) * 4, n = 0; n < 12 && (end - k) * way >= 0; k += 4 * way, n++) line.push(k);
-      const front = Math.min(Math.round(budget * .6), budget - 6), back = Math.min(8, budget - front - 2);
+      if (!film && distance > 40) for (let k = way > 0 ? Math.ceil((wanted + 1) / 4) * 4 : Math.floor((wanted - 1) / 4) * 4, n = 0; n < 12 && (end - k) * way >= 0; k += 4 * way, n++) line.push(k);
+      const front = racing ? 0 : Math.min(Math.round(budget * .6), budget - 6), back = Math.min(8, budget - front - 2);
       for (let d = 1; d <= front; d++) { line.push(wanted + d * way); if (d <= back) line.push(wanted - d * way); }
       // The last frames settle onto LAST, so it has to be there with them.
       if (LAST - wanted < 24) line.splice(1, 0, LAST);
@@ -561,7 +579,7 @@ export default function Walkthrough() {
       for (const k of line) {
         if (k < 0 || k > LAST) continue;
         if (keep.size < budget) keep.add(k); else break;
-        if (decoding.size < lanes) decode(k);
+        if (decoding.size < (racing ? lanes * 2 : lanes)) decode(k, false, racing && k % 8 === 0);
       }
       if (bitmaps.size > budget) for (const k of [...bitmaps.keys()]) if (!keep.has(k)) { bitmaps.get(k).bitmap.close(); bitmaps.delete(k); }
     }
@@ -784,11 +802,16 @@ export default function Walkthrough() {
     // Frames given up on while the connection was down are worth another try once it is back.
     const onOnline = () => { for (const k of [...failed]) if (!corrupt.has(k)) { failed.delete(k); attempts.delete(k); } schedule(); };
 
+    // The video could not be loaded or decoded: carry on with the pictures from the same place.
+    function dropVideo() { video = false; switchSet(); }
     function switchSet() {
       generation++;
       for (const request of requests.values()) request.abort();
       requests = new Map();
+      film?.close();
       set = setFor();
+      film = openVideo();
+      stage.dataset.source = film ? 'video' : 'pictures';
       for (const entry of bitmaps.values()) entry.bitmap.close();
       corrupt.clear();
       blobs = []; fetching = new Set(); failed = new Set(); attempts = new Map(); bitmaps = new Map(); decoding = new Map();
@@ -799,6 +822,7 @@ export default function Walkthrough() {
 
     let resizeTimer = 0;
     const onResize = () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => setFor() !== set ? switchSet() : measure(), 120); };
+    stage.dataset.source = film ? 'video' : 'pictures';
     measure();
     head = destination();
     pump();
@@ -811,6 +835,7 @@ export default function Walkthrough() {
       disposed = true;
       generation++;
       for (const request of requests.values()) request.abort();
+      film?.close();
       cancelAnimationFrame(work);
       clearTimeout(resizeTimer);
       for (const entry of bitmaps.values()) entry.bitmap.close();
