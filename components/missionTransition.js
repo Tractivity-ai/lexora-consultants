@@ -3,6 +3,9 @@ const clamp = x => Math.min(1, Math.max(0, x));
 const ease = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
 export const MISSION_JOIN = 1387;
+// The first frames of the final scene, and the Walkthrough's last frame, carry their grade in the file.
+// scripts/repair-mission-handoff.py writes them.
+export const HANDOFF_BAKED = 40;
 const CAMERA_START = 1349;
 const MAIN_GRADE = {
   multiply: [[0, 1, 1, 1], [.55, 1, 1, 1], [.72, 1, 1, 1], [.82, .94, .93, .93], [.93, .82, .80, .81], [1, .78, .76, .77]],
@@ -57,19 +60,16 @@ function grade(context, values, amount, top, bottom, dest) {
   context.globalCompositeOperation = 'source-over';
 }
 
-export function gradeMissionOutgoing(context, index, sourceHeight, y, h, dest) {
+export function gradeMissionOutgoing(context, index, dest) {
   if (index < CAMERA_START) return;
+  if (index === MISSION_JOIN) return; // Graded in the file.
   const [, dy, , dh] = dest;
-  if (index === MISSION_JOIN) {
-    const top = dy - y * dh / h;
-    grade(context, NEXT_GRADE, 1, top, top + sourceHeight * dh / h, dest);
-  } else {
-    // Match the corrected incoming frame in output space as the camera comes into alignment.
-    grade(context, MAIN_GRADE, missionCameraAmount(index), dy, dy + dh, dest);
-  }
+  // Match the incoming frame in output space as the camera comes into alignment.
+  grade(context, MAIN_GRADE, missionCameraAmount(index), dy, dy + dh, dest);
 }
 
 export function gradeMissionIncoming(context, index, dest) {
+  if (index < HANDOFF_BAKED) return;
   const amount = 1 - ease(12, 64, index);
   grade(context, NEXT_GRADE, amount, dest[1], dest[1] + dest[3], dest);
 }

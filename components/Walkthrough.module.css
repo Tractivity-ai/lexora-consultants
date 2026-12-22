@@ -2,10 +2,13 @@
 @font-face{font-family:WalkthroughMono;src:url('/media/dm-mono-latin-400-normal.woff2') format('woff2');font-display:swap}
 
 /* Shared motion curves. Out-expo for arrivals, a symmetric ease for the logo's flight. */
-.page{--arrive:cubic-bezier(.16,1,.3,1);--fly:cubic-bezier(.76,0,.24,1);--cream:#f5ede2;--sand:#e3c8a9;background:#080706;color:var(--cream);min-height:100svh;font-family:WalkthroughManrope,system-ui,sans-serif}
+/* flow-root keeps the timeline's negative margin from merging with the final scene's own. */
+.page{display:flow-root;--arrive:cubic-bezier(.16,1,.3,1);--fly:cubic-bezier(.76,0,.24,1);--cream:#f5ede2;--sand:#e3c8a9;background:#080706;color:var(--cream);min-height:100svh;font-family:WalkthroughManrope,system-ui,sans-serif}
 
 /* Phone first. */
-.timeline{position:relative;height:2570svh}
+/* The film runs for 2555svh. The section is 800svh longer and gives that back as a negative margin, so its stage is still pinned
+   behind the final scene and either one can hold the screen until the other is ready. */
+.timeline{position:relative;height:calc(2555svh + 800svh);margin-bottom:-800svh}
 .screen{--hero:1;--court:0;--court-out:1;--arb:0;--arb-out:1;--prop:0;--prop-out:1;--bank:0;--bank-out:1;--corp:0;--corp-out:1;--fam:0;--fam-out:1;--firm:0;--firm-out:1;--mis:0;--mid:0;--mid-out:1;--glow:0;position:sticky;top:0;height:100svh;isolation:isolate;overflow:hidden;background:#080706}
 .film{position:absolute;inset:0;width:100%;height:100%;display:block;transform:scale(1.035);transition:transform 2.8s var(--arrive)}
 .screen[data-phase=travel] .film,.screen[data-phase=film] .film{transform:none}
@@ -122,7 +125,7 @@
   .title{font-size:clamp(2.2rem,3.5vw,3.4rem)}
   .court li,.arb li,.prop li,.bank li,.corp li,.fam li,.firm li,.mis li,.stillCopy li{font-size:.95rem}
   .stillCopy{padding:4vw 4vw 7vh}
-  .timeline{height:2938svh}
+  .timeline{height:calc(2921svh + 800svh)}
 }
 /* Short landscape screens (ultra-wide monitors, laptops with toolbars): keep the copy compact. */
 @media(min-width:768px) and (max-height:960px){.title{font-size:clamp(2.1rem,5.4vh,3.1rem)}.hero,.mid,.court,.arb,.prop,.bank,.corp,.fam,.firm,.mis{bottom:8vh}}
