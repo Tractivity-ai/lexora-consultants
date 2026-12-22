@@ -77,6 +77,19 @@ export function nearestTo(decoded, end, waited) {
   return best;
 }
 
+// A screen that cannot keep up draws the moving film with fewer pixels and returns to full sharpness when it rests.
+// The threshold sits below 30 pictures a second, so a phone that caps itself there to save power stays sharp.
+const SLOW_MS = 36, MOVING_DETAIL = .6;
+let pace = 16, paced = 0, slow = false;
+export const detail = {
+  sample(ms) {
+    if (slow || !(ms > 0 && ms < 250)) return;
+    pace += (ms - pace) * .1;
+    if (++paced >= 24 && pace > SLOW_MS) slow = true;
+  },
+  scale: (moving) => slow && moving ? MOVING_DETAIL : 1,
+};
+
 // One block of copy at a time: the old one leaves, then the new one arrives. It is timed rather than tied to scroll,
 // so wherever the scroll rests the copy ends up complete, and nothing pops or overlaps.
 const COPY_OUT = .14, COPY_IN = .26;

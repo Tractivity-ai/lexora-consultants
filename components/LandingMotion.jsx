@@ -92,7 +92,7 @@ export default function LandingMotion() {
   return <dialog ref={gate} id="gate" className={styles.gate} aria-labelledby="landing-disclaimer-title"
     aria-modal="true" onCancel={event => event.preventDefault()}>
     <div className="gbox">
-      <img className="glogo" src="/media/logo.png" alt="Lexora Advocates and Consultants" />
+      <img className="glogo" src="/cinematic/web/logo.webp" alt="Lexora Advocates and Consultants" />
       <h2 id="landing-disclaimer-title">{DIS_TITLE}</h2>
       <div className="gscroll" tabIndex={0}>
         {DIS_BODY.map(([kind, line], i) => kind === 'h'

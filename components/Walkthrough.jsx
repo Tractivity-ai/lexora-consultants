@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 import styles from './Walkthrough.module.css';
+import '../public/cinematic/cinematic.css';
 import { DIS_TITLE, DIS_BODY, DIS_ACK } from './disclaimerText';
 import LandingNavigation, { cinematicHome } from './LandingNavigation';
 import { missionCrop, gradeMissionOutgoing } from './missionTransition';
-import { advance, pickFrame, createDip, createCopyFade, nearestTo, handoff, LEAP } from './filmPlayback';
+import { advance, pickFrame, createDip, createCopyFade, nearestTo, handoff, detail, LEAP } from './filmPlayback';
 
 const ROOT = '/cinematic/film4';
 // Phones in portrait use their own set: a 640x1080 centre cut of the desktop frames with a light sharpen,
@@ -169,7 +170,7 @@ function Gate({ onAgree, leaving }) {
   return (
     <div id="gate" ref={gate} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Disclaimer and user acknowledgement" data-leaving={leaving || undefined}>
       <div className="gbox">
-        <img className="glogo" src="/media/logo.png" alt="Lexora Advocates and Consultants" />
+        <img className="glogo" src="/cinematic/web/logo.webp" alt="Lexora Advocates and Consultants" />
         <h1>{DIS_TITLE}</h1>
         <div className="gscroll" tabIndex={0}>
           {DIS_BODY.map((r, i) => r[0] === 'h' ? <h3 key={i}>{r[1]}</h3> : <p key={i} className={r[0] === 'c' ? undefined : 'gn'}>{r[1]}</p>)}
@@ -417,6 +418,7 @@ export default function Walkthrough() {
     let blobs = [], fetching = new Set(), failed = new Set(), attempts = new Map();
     let bitmaps = new Map(), decoding = new Map();
     let requests = new Map();
+    let engaged = scrollY > 0, full = null, sharpness = 1, restTimer = 0;
     let disposed = false, work = 0, lastTick = 0, generation = 0;
     // goal: the film frame the scroll asks for. head: where playback is. displayed: the frame on screen. All in film frames.
     let goal = 0, head = 0, wanted = 0, direction = 1, displayed = -1;
@@ -459,7 +461,8 @@ export default function Walkthrough() {
         return -1;
       };
       if (missing(at)) return at;
-      const plan = distance > 48
+      // Until the visitor moves, only the opening is fetched. Many never scroll, and the rest would be wasted on them.
+      const plan = !engaged ? [[1, 0, 24, way], [8, 0, 96, way]] : distance > 48
         ? [[8, 0, Math.min(distance, 240), way], [4, 0, Math.min(distance, 160), way], [1, 0, 24, way]]
         : [[1, 0, 24, way], [8, 0, 240, way], [1, 0, 10, -way], [8, 0, 96, -way], [1, 0, ahead(), way], [1, 0, 30, -way]];
       for (const [step, from, to, toward] of plan) { const k = sweep(step, from, to, toward); if (k >= 0) return k; }
@@ -512,17 +515,21 @@ export default function Walkthrough() {
 
     // Decoding: only a window of frames around the playhead is held decoded, cropped and scaled to the canvas,
     // so a draw is a near 1:1 copy and memory stays bounded.
-    function decode(index) {
-      if (bitmaps.has(index) || decoding.has(index) || !blobs[index] || !crop) return;
+    // sharp: at full size even on a slow screen, for a picture that has come to rest.
+    function decode(index, sharp = false) {
+      const scale = sharp ? 1 : detail.scale(true);
+      if ((bitmaps.has(index) && !(sharp && bitmaps.get(index).scale < 1)) || decoding.has(index) || !blobs[index] || !crop) return;
       const mine = generation, c = crop, [bw, bh] = size;
-      const job = createImageBitmap(blobs[index], Math.round(c.x), Math.round(c.y), Math.round(c.w), Math.round(c.h), { resizeWidth: bw, resizeHeight: bh, resizeQuality: 'high' })
+      const job = createImageBitmap(blobs[index], Math.round(c.x), Math.round(c.y), Math.round(c.w), Math.round(c.h), { resizeWidth: Math.round(bw * scale), resizeHeight: Math.round(bh * scale), resizeQuality: scale < 1 ? 'medium' : 'high' })
         .catch(() => createImageBitmap(blobs[index]).then((full) => ({ full })))
         .then((result) => {
           const full = result && result.full;
           const bitmap = full || result;
           const rect = full ? { x: 0, y: 0, w: SOURCE[set][0], h: SOURCE[set][1] } : c;
           if (disposed || mine !== generation || c !== crop) { bitmap.close(); return; }
-          bitmaps.set(index, { bitmap, rect });
+          bitmaps.get(index)?.bitmap.close();
+          bitmaps.set(index, { bitmap, rect, scale: full ? 1 : scale });
+          if (sharp) drawnKey = '';
           if (index === 0 && displayed < 0) drawnKey = '';
         })
         .catch((error) => {
@@ -582,7 +589,7 @@ export default function Walkthrough() {
       const endpoint = index >= LAST - 3 && index < LAST ? bitmaps.get(LAST) : null;
       if (endpoint) {
         if (!joinCanvas) joinCanvas = document.createElement('canvas');
-        const key = crop.key + ':' + generation;
+        const key = crop.key + ':' + generation + ':' + surface.width;
         if (joinKey !== key) {
           joinCanvas.width = surface.width; joinCanvas.height = surface.height;
           const joinContext = joinCanvas.getContext('2d', { alpha: false });
@@ -618,12 +625,13 @@ export default function Walkthrough() {
         const old = document.createElement('canvas');
         old.width = surface.width; old.height = surface.height;
         if (displayed >= 0) old.getContext('2d').drawImage(surface, 0, 0);
-        surface.width = width; surface.height = height;
+        surface.width = width; surface.height = height; sharpness = 1;
         if (displayed >= 0) context.drawImage(old, 0, 0, width, height);
         context.imageSmoothingEnabled = true;
         context.imageSmoothingQuality = 'high';
         const dw = pillar ? Math.round(height * next.w / next.h) : width;
         dest = [Math.round((width - dw) / 2), 0, dw, height];
+        full = { width, height, dest };
         size = [Math.min(dw, Math.round(next.w)), Math.min(height, Math.round(next.h))];
         crop = { ...next, key };
         // A frame budget of about 300 MB decoded on desktop and 140 MB on phones.
@@ -649,10 +657,21 @@ export default function Walkthrough() {
       schedule();
     }
 
+    // Changing the canvas size clears it, so this is only called right before a paint.
+    function setSharpness(scale) {
+      if (scale === sharpness) return;
+      sharpness = scale;
+      surface.width = Math.round(full.width * scale); surface.height = Math.round(full.height * scale);
+      dest = [Math.round(full.dest[0] * scale), 0, Math.round(full.dest[2] * scale), surface.height];
+      context.imageSmoothingEnabled = true;
+      context.imageSmoothingQuality = scale < 1 ? 'medium' : 'high';
+      drawnKey = '';
+    }
     function blackout() { context.fillStyle = '#080706'; context.fillRect(0, 0, surface.width, surface.height); drawnKey = ''; }
 
     function tick(now) {
       work = 0;
+      const elapsed = lastTick ? now - lastTick : 0;
       const dt = Math.min(.05, Math.max(.001, (now - (lastTick || now - 16)) / 1000)); lastTick = now;
       if (handoff.owner === 'final') {
         // Out of sight. Keep the last frame, and stay warm only while the visitor is close enough to come back.
@@ -687,6 +706,11 @@ export default function Walkthrough() {
 
       const best = pickFrame(bitmaps, displayed, wanted);
       if (best >= 0 && crop && bitmaps.has(best)) {
+        const moving = head !== end || displayed !== wanted || dip.busy || now - scrolledAt < 140;
+        if (moving) detail.sample(elapsed);
+        // At rest the picture is decoded once more at full size, and the canvas follows when it arrives.
+        if (!moving && bitmaps.get(best).scale < 1) decode(best, true);
+        else setSharpness(detail.scale(moving));
         const joinReady = best >= LAST - 3 && best < LAST && bitmaps.has(LAST);
         const key = best + ':' + zoom.toFixed(4) + ':' + crop.key + ':' + joinReady + ':' + dip.shade.toFixed(2);
         if (key !== drawnKey) {
@@ -723,7 +747,11 @@ export default function Walkthrough() {
 
       if (pastEnd && !dip.busy && atEnd() && (!handoff.final || handoff.final.atStart())) { copy.set(SCENES.length - 1); showCopy(); handoff.give('final'); return; }
       if (pastEnd) handoff.final?.wake();
-      if (head !== end || fading || dip.busy || (displayed !== wanted && !hasFailed(wanted))) schedule(); else lastTick = 0;
+      if (head !== end || fading || dip.busy || (displayed !== wanted && !hasFailed(wanted))) schedule();
+      else {
+        lastTick = 0;
+        if (sharpness < 1) { clearTimeout(restTimer); restTimer = setTimeout(schedule, 160); }
+      }
     }
     function showCopy() {
       for (let i = 0; i < SCENES.length; i++) {
@@ -774,7 +802,8 @@ export default function Walkthrough() {
     measure();
     head = destination();
     pump();
-    window.addEventListener('scroll', onScroll, { passive: true });
+    const onUserScroll = () => { engaged = true; onScroll(); };
+    window.addEventListener('scroll', onUserScroll, { passive: true });
     window.addEventListener('resize', onResize);
     window.addEventListener('online', onOnline);
     narrow.addEventListener('change', onResize);
@@ -785,7 +814,8 @@ export default function Walkthrough() {
       cancelAnimationFrame(work);
       clearTimeout(resizeTimer);
       for (const entry of bitmaps.values()) entry.bitmap.close();
-      window.removeEventListener('scroll', onScroll);
+      clearTimeout(restTimer);
+      window.removeEventListener('scroll', onUserScroll);
       window.removeEventListener('resize', onResize);
       window.removeEventListener('online', onOnline);
       stage.inert = false;
@@ -800,7 +830,6 @@ export default function Walkthrough() {
 
   return (
     <div className="cine">
-      <link rel="stylesheet" href="/cinematic/cinematic.css" />
       {/* No preload tag: the engine starts fetching on mount, behind the disclaimer, which is earlier than the film is ever shown. */}
       {showGate && <Gate onAgree={agree} leaving={phase === 'leaving'} />}
       <main className={styles.page} inert={!ok}>
@@ -809,7 +838,7 @@ export default function Walkthrough() {
             <section className={styles.still} aria-label="Lexora introduction">
               <Still index={0} />
               <header className={styles.header}>
-                <a href={cinematicHome} aria-label="Lexora home"><img className={styles.headLogo} src="/media/logo.png" alt="Lexora Advocates & Consultants" /></a>
+                <a href={cinematicHome} aria-label="Lexora home"><img className={styles.headLogo} src="/cinematic/web/logo.webp" alt="Lexora Advocates & Consultants" /></a>
                 <LandingNavigation active={cinematicHome} />
                 <a className={styles.pill} href="/contact">Speak with us</a>
               </header>
@@ -855,7 +884,7 @@ export default function Walkthrough() {
               <div className={styles.glow} aria-hidden="true" />
               <div className={styles.grain} aria-hidden="true" />
               <header className={styles.header} inert={phase !== "travel" && phase !== "film"}>
-                <a href={cinematicHome} aria-label="Lexora home"><img ref={headLogo} className={styles.headLogo} data-landed={landed} src="/media/logo.png" alt="Lexora Advocates & Consultants" /></a>
+                <a href={cinematicHome} aria-label="Lexora home"><img ref={headLogo} className={styles.headLogo} data-landed={landed} src="/cinematic/web/logo.webp" alt="Lexora Advocates & Consultants" /></a>
                 <LandingNavigation active={cinematicHome} />
                 <a className={styles.pill} href="/contact">Speak with us</a>
               </header>
@@ -873,8 +902,8 @@ export default function Walkthrough() {
                 <i className={styles.veil} />
                 <i className={styles.aura} />
                 <span ref={loadLogo} className={styles.loadLogo}>
-                  <img className={styles.logoBase} src="/media/logo.png" alt="" />
-                  <img className={styles.logoShine} src="/media/logo.png" alt="" />
+                  <img className={styles.logoBase} src="/cinematic/web/logo.webp" alt="" />
+                  <img className={styles.logoShine} src="/cinematic/web/logo.webp" alt="" />
                 </span>
                 <i className={styles.bar} style={{ '--p': progress / 100 }} />
               </div>
