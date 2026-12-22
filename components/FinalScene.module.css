@@ -120,7 +120,7 @@
 }
 @media(max-height:600px) and (min-width:768px){.copy,.missCopy{top:20%}.copy .title,.cta .title{font-size:clamp(1.65rem,4.7vh,2.5rem)}}
 
-.back{background:#080706 url("/cinematic/mission-handoff/final/0001.webp") center center / cover no-repeat}
+.back{background:#080706 url("/cinematic/join-repair/final/0001.webp?v=1") center center / cover no-repeat}
 
 .copy::before,.ctaInner::before{inset:-4rem -4.8rem;background:radial-gradient(ellipse closest-side at center,#110c08c9 0%,#110c08ad 47%,#110c0866 71%,transparent 100%)}
 @media(max-width:767px){.copy::before,.ctaInner::before{display:none}}
@@ -145,4 +145,26 @@
   .shade {background:linear-gradient(#09070577,transparent 16%)}
   .shade::after {content:"";position:absolute;inset:0;background:linear-gradient(0deg,#090705dd 0%,#09070591 30%,transparent 62%);opacity:var(--mission-shade,1);pointer-events:none}
   .missCopy {bottom:max(1.3rem,env(safe-area-inset-bottom))}
+}
+
+/* The section lies over the end of the Walkthrough. Until the final scene takes the screen, taps belong to the film behind it. */
+.section{pointer-events:none}
+.stage{pointer-events:auto;visibility:hidden}
+
+/* The Mission copy is on screen in both films when they change over, so its type and spacing are the Walkthrough's to the pixel. */
+.missCopy .kicker{font-size:.73rem}
+.missCopy .list li{border-top:0;box-shadow:inset 0 1px #e2c6a463}
+.missCopy .actions{margin-top:1.05rem}
+.missCopy .primary{line-height:1.55}
+@media(max-width:767px){
+  .missCopy .title{font-size:clamp(1.6rem,7.2vw,2.35rem)}
+  .missCopy .list li{font-size:.86rem;padding:.38rem 0}
+  .missCopy .actions{margin-top:.65rem}
+  .missCopy .primary{font-size:.78rem;padding:0 .95rem;min-height:2.65rem}
+}
+@media(max-width:520px){.missCopy .title{margin:.45rem 0 .65rem}}
+@media(max-height:500px) and (orientation:landscape){
+  .missCopy .title{margin:.35rem 0 .5rem}
+  .missCopy .list li{padding:.25rem 0}
+  .missCopy .primary{min-height:2.25rem;font-size:.75rem}
 }

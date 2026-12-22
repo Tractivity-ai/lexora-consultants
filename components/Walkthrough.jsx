@@ -5,6 +5,7 @@ import styles from './Walkthrough.module.css';
 import { DIS_TITLE, DIS_BODY, DIS_ACK } from './disclaimerText';
 import LandingNavigation, { cinematicHome } from './LandingNavigation';
 import { missionCrop, gradeMissionOutgoing } from './missionTransition';
+import { advance, pickFrame, createDip, createCopyFade, nearestTo, handoff, LEAP } from './filmPlayback';
 
 const ROOT = '/cinematic/film4';
 // Phones in portrait use their own set: a 640x1080 centre cut of the desktop frames with a light sharpen,
@@ -22,8 +23,13 @@ const SHARP_LAST = 508;
 const SOURCE_LAST = 1387;
 const BANK_EXIT_FRAME = 868;
 const CORPORATE_RESUME_FRAME = 934;
-const LAST = SOURCE_LAST;
-const sourceFrame = (index) => index;
+// The clip that starts at source frame 1027 first repeats a stretch of walk already seen: 1041 is the frame that follows on from 1026.
+// The player counts in film frames, with the repeat left out. File names, grades and scene marks use source frames.
+const REPEAT_FROM = 1027, REPEAT_COUNT = 14;
+const LAST = SOURCE_LAST - REPEAT_COUNT;
+const sourceFrame = (index) => index < REPEAT_FROM ? index : index + REPEAT_COUNT;
+// Frames after a clip join, moved onto the last frame before it by scripts/repair-film-joins.py, and the frame shared with the final scene.
+const JOIN_REPAIRS = [[288, 317], [509, 538], [1041, 1056], [1196, 1255], [SOURCE_LAST, SOURCE_LAST]];
 const COURT_STILL = 287;
 // Source frame sizes of the two sets.
 const SOURCE = { desktop: [1920, 1080], mobile: [1600, 900], portrait: [896, 1512] };
@@ -31,25 +37,28 @@ const SOURCE = { desktop: [1920, 1080], mobile: [1600, 900], portrait: [896, 151
 // slow again at the doors and the courtroom reveal, then a short hold on her final turn. The walk after the doors gets the longest scroll so each step reads.
 // Up to frame 287 this is the old map with its scroll positions scaled by OLD_H / NEW_H, so the opening feels exactly as before.
 // After it, each new scene gets its own run of scroll: the walk to the side door, Arbitration, Property.
-const OLD_H = 560, NEW_H = 2570;
+const OLD_H = 560, NEW_H = 2555;
 const K = NEW_H / OLD_H;
-const SOURCE_PACE = [[0, 0], [.28 / K, 66], [.58 / K, 168], [(.66 * OLD_H + 35) / NEW_H, 186], [.88 / K, 241], [.95 / K, 287],
+const PACE = [[0, 0], [.28 / K, 66], [.58 / K, 168], [(.66 * OLD_H + 35) / NEW_H, 186], [.88 / K, 241], [.95 / K, 287],
   [737 / NEW_H, 395], [929 / NEW_H, 508], [1133 / NEW_H, 628],
   // Banking and Corporate: the scroll spent on each frame follows how fast the camera is actually moving, so the walk reads at an even pace
   // instead of easing in and out at the start and end of each clip.
   [1139.8 / NEW_H, 634], [1146.5 / NEW_H, 640], [1153.4 / NEW_H, 646], [1161.9 / NEW_H, 652], [1173.2 / NEW_H, 658], [1186.7 / NEW_H, 664],
-  [1201.5 / NEW_H, 670], [1216.4 / NEW_H, 676], [1231.0 / NEW_H, 682], [1247.1 / NEW_H, 688], [1264.0 / NEW_H, 694], [1275.1 / NEW_H, 700],
-  [1281.9 / NEW_H, 706], [1289.8 / NEW_H, 712], [1302.0 / NEW_H, 718], [1309.3 / NEW_H, 724], [1316.1 / NEW_H, 730], [1322.9 / NEW_H, 736],
-  [1329.6 / NEW_H, 742], [1336.4 / NEW_H, 748], [1343.2 / NEW_H, 754], [1350.0 / NEW_H, 760], [1356.7 / NEW_H, 766], [1363.6 / NEW_H, 772],
+  [1201.5 / NEW_H, 670], [1216.4 / NEW_H, 676], [1231 / NEW_H, 682], [1247.1 / NEW_H, 688], [1264 / NEW_H, 694], [1275.1 / NEW_H, 700],
+  [1281.9 / NEW_H, 706], [1289.8 / NEW_H, 712], [1302 / NEW_H, 718], [1309.3 / NEW_H, 724], [1316.1 / NEW_H, 730], [1322.9 / NEW_H, 736],
+  [1329.6 / NEW_H, 742], [1336.4 / NEW_H, 748], [1343.2 / NEW_H, 754], [1350 / NEW_H, 760], [1356.7 / NEW_H, 766], [1363.6 / NEW_H, 772],
   [1371.2 / NEW_H, 778], [1379.7 / NEW_H, 784], [1389.6 / NEW_H, 790], [1402.2 / NEW_H, 796], [1417.2 / NEW_H, 802], [1434.1 / NEW_H, 808],
-  [1451.0 / NEW_H, 814], [1467.9 / NEW_H, 820], [1484.9 / NEW_H, 826], [1499.6 / NEW_H, 832], [1507.1 / NEW_H, 838], [1513.9 / NEW_H, 844],
-  [1520.7 / NEW_H, 850], [1527.5 / NEW_H, 856], [1534.2 / NEW_H, 862], [1541.0 / NEW_H, 868],
+  [1451 / NEW_H, 814], [1467.9 / NEW_H, 820], [1484.9 / NEW_H, 826], [1499.6 / NEW_H, 832], [1507.1 / NEW_H, 838], [1513.9 / NEW_H, 844],
+  [1520.7 / NEW_H, 850], [1527.5 / NEW_H, 856], [1534.2 / NEW_H, 862], [1541 / NEW_H, 868],
   // Family law (office door, through to its room) and The firm (door out of Family law into the partners' chamber), paced by camera speed like Banking and Corporate.
-  [1551.2 / NEW_H, 874], [1560.9 / NEW_H, 880], [1571.1 / NEW_H, 886], [1581.9 / NEW_H, 892], [1592.3 / NEW_H, 898], [1602.7 / NEW_H, 904], [1612.9 / NEW_H, 910], [1623.0 / NEW_H, 916], [1633.1 / NEW_H, 922], [1643.2 / NEW_H, 928], [1653.2 / NEW_H, 934], [1662.9 / NEW_H, 940], [1673.0 / NEW_H, 946], [1683.4 / NEW_H, 952], [1694.3 / NEW_H, 958], [1706.1 / NEW_H, 964], [1718.3 / NEW_H, 970], [1730.9 / NEW_H, 976], [1743.4 / NEW_H, 982], [1755.6 / NEW_H, 988], [1768.7 / NEW_H, 994], [1782.6 / NEW_H, 1000], [1795.3 / NEW_H, 1006], [1805.6 / NEW_H, 1012], [1813.7 / NEW_H, 1018], [1821.6 / NEW_H, 1024], [1829.4 / NEW_H, 1030], [1835.4 / NEW_H, 1036], [1841.6 / NEW_H, 1042], [1848.1 / NEW_H, 1048], [1855.1 / NEW_H, 1054], [1862.6 / NEW_H, 1060], [1870.5 / NEW_H, 1066], [1878.9 / NEW_H, 1072], [1887.9 / NEW_H, 1078], [1897.5 / NEW_H, 1084], [1907.8 / NEW_H, 1090], [1919.1 / NEW_H, 1096], [1932.3 / NEW_H, 1102], [1947.7 / NEW_H, 1108], [1965.9 / NEW_H, 1114], [1986.6 / NEW_H, 1120], [2007.9 / NEW_H, 1126], [2024.0 / NEW_H, 1132], [2036.3 / NEW_H, 1138], [2047.3 / NEW_H, 1144], [2058.7 / NEW_H, 1150], [2070.0 / NEW_H, 1156], [2079.9 / NEW_H, 1162], [2087.7 / NEW_H, 1168], [2094.0 / NEW_H, 1174], [2099.8 / NEW_H, 1180], [2105.4 / NEW_H, 1186], [2110.6 / NEW_H, 1192], [2113.0 / NEW_H, 1195],
+  [1551.2 / NEW_H, 874], [1560.9 / NEW_H, 880], [1571.1 / NEW_H, 886], [1581.9 / NEW_H, 892], [1592.3 / NEW_H, 898], [1602.7 / NEW_H, 904], [1612.9 / NEW_H, 910], [1623 / NEW_H, 916], [1633.1 / NEW_H, 922], [1643.2 / NEW_H, 928], [1653.2 / NEW_H, 934], [1662.9 / NEW_H, 940], [1673 / NEW_H, 946], [1683.4 / NEW_H, 952], [1694.3 / NEW_H, 958], [1706.1 / NEW_H, 964], [1718.3 / NEW_H, 970], [1730.9 / NEW_H, 976], [1743.4 / NEW_H, 982], [1755.6 / NEW_H, 988], [1768.7 / NEW_H, 994], [1782.6 / NEW_H, 1000], [1795.3 / NEW_H, 1006], [1805.6 / NEW_H, 1012], [1813.7 / NEW_H, 1018], [1821.6 / NEW_H, 1024], [1826.6 / NEW_H, 1028], [1833.1 / NEW_H, 1034], [1840.1 / NEW_H, 1040], [1847.6 / NEW_H, 1046], [1855.5 / NEW_H, 1052], [1863.9 / NEW_H, 1058], [1872.9 / NEW_H, 1064], [1882.5 / NEW_H, 1070], [1892.8 / NEW_H, 1076], [1904.1 / NEW_H, 1082], [1917.3 / NEW_H, 1088], [1932.7 / NEW_H, 1094], [1950.9 / NEW_H, 1100], [1971.6 / NEW_H, 1106], [1992.9 / NEW_H, 1112], [2009 / NEW_H, 1118], [2021.3 / NEW_H, 1124], [2032.3 / NEW_H, 1130], [2043.7 / NEW_H, 1136], [2055 / NEW_H, 1142], [2064.9 / NEW_H, 1148], [2072.7 / NEW_H, 1154], [2079 / NEW_H, 1160], [2084.8 / NEW_H, 1166], [2090.4 / NEW_H, 1172], [2095.6 / NEW_H, 1178], [2098 / NEW_H, 1181],
   // The Mission and vision walk (chamber door into the rotunda), paced by picture change so the door pass keeps an even speed.
-  [2127.10 / NEW_H, 1201], [2140.93 / NEW_H, 1207], [2155.03 / NEW_H, 1213], [2169.69 / NEW_H, 1219], [2184.49 / NEW_H, 1225], [2198.73 / NEW_H, 1231], [2212.69 / NEW_H, 1237], [2226.94 / NEW_H, 1243], [2242.57 / NEW_H, 1249], [2258.91 / NEW_H, 1255], [2275.25 / NEW_H, 1261], [2291.30 / NEW_H, 1267], [2306.10 / NEW_H, 1273], [2320.63 / NEW_H, 1279], [2335.01 / NEW_H, 1285], [2349.53 / NEW_H, 1291], [2363.91 / NEW_H, 1297], [2378.15 / NEW_H, 1303], [2393.23 / NEW_H, 1309], [2409.43 / NEW_H, 1315], [2426.18 / NEW_H, 1321], [2443.78 / NEW_H, 1327], [2460.11 / NEW_H, 1333], [2475.05 / NEW_H, 1339], [2489.02 / NEW_H, 1345], [2501.58 / NEW_H, 1351], [2513.03 / NEW_H, 1357], [2524.34 / NEW_H, 1363], [2535.79 / NEW_H, 1369], [2547.24 / NEW_H, 1375], [2558.55 / NEW_H, 1381], [1, SOURCE_LAST]];
-// The dedicated bridge restores every sequential position through the original interval.
-const PACE = SOURCE_PACE;
+  [2112.1 / NEW_H, 1187], [2125.93 / NEW_H, 1193], [2140.03 / NEW_H, 1199], [2154.69 / NEW_H, 1205], [2169.49 / NEW_H, 1211], [2183.73 / NEW_H, 1217], [2197.69 / NEW_H, 1223], [2211.94 / NEW_H, 1229], [2227.57 / NEW_H, 1235], [2243.91 / NEW_H, 1241], [2260.25 / NEW_H, 1247], [2276.3 / NEW_H, 1253], [2291.1 / NEW_H, 1259], [2305.63 / NEW_H, 1265], [2320.01 / NEW_H, 1271], [2334.53 / NEW_H, 1277], [2348.91 / NEW_H, 1283], [2363.15 / NEW_H, 1289], [2378.23 / NEW_H, 1295], [2394.43 / NEW_H, 1301], [2411.18 / NEW_H, 1307], [2428.78 / NEW_H, 1313], [2445.11 / NEW_H, 1319], [2460.05 / NEW_H, 1325], [2474.02 / NEW_H, 1331], [2486.58 / NEW_H, 1337], [2498.03 / NEW_H, 1343], [2509.34 / NEW_H, 1349], [2520.79 / NEW_H, 1355], [2532.24 / NEW_H, 1361], [2543.55 / NEW_H, 1367], [1, LAST]];
+// Copy blocks and the source frame from which each one belongs to the room on screen.
+const SCENES = [
+  ['hero', 0], ['mid', 76], ['court', 240], ['arb', 416], ['prop', 572],
+  ['bank', 700], ['corp', 835], ['fam', 974], ['firm', 1145], ['mis', 1326],
+];
 // Door-light moments: the courtroom doors, the side door out of the courtroom, the bloom between Arbitration and Property.
 const DOORS = [168, 387];
 // Client asked for darker rooms: every frame is multiplied by this before it reaches the screen (1 = as filmed).
@@ -80,58 +89,11 @@ const shadeFill = (index) => {
   // Through the bloom the multiply is also tinted amber, so the white haze reads as warm light and not grey.
   return `rgb(${Math.round(v)} ${Math.round(v * (1 - .1 * warm))} ${Math.round(v * (1 - .26 * warm))})`;
 };
-// The firm is filmed in two clips. Their floor exposure and walnut/plaster colour differ,
-// even though the overall frame brightness is similar. Match the upper room and floor separately.
-const FIRM_GRADE = {
-  start: 1157,
-  full: 1192,
-  cut: 1196,
-  release: 1240,
-  end: 1293,
-  before: { multiply: [[.985, .985, .985], [1, 1, 1]], lift: [[.045, .055, .050], [0, 0, 0]], tone: [[.5, .5, .5], [.29, .29, .33]] },
-  after: { multiply: [[.98, .96, .95], [.95, 1, 1]], tone: [[.43, .4, .36], [.73, .69, .66]] },
-};
-function firmGradeAt(index) {
-  if (index <= FIRM_GRADE.start || index >= FIRM_GRADE.end) return null;
-  const before = index < FIRM_GRADE.cut;
-  const strength = before
-    ? easeStep(FIRM_GRADE.start, FIRM_GRADE.full, index)
-    : 1 - easeStep(FIRM_GRADE.release, FIRM_GRADE.end, index);
-  return { ...FIRM_GRADE[before ? 'before' : 'after'], strength };
-}
-function gradeFirmFrame(context, index, sourceHeight, sourceY, sourceCropHeight, dest) {
-  const grade = firmGradeAt(index);
-  if (!grade) return;
-  const [dx, dy, dw, dh] = dest;
-  // Anchor the gradual colour correction to the full image, including responsive crops.
-  const top = dy - sourceY * dh / sourceCropHeight;
-  const bottom = top + sourceHeight * dh / sourceCropHeight;
-  const fill = (operation, colours, neutral) => {
-    const gradient = context.createLinearGradient(0, top, 0, bottom);
-    for (const stop of [0, .48, .55, .62, .69, .76, 1]) {
-      const floor = easeStep(.48, .76, stop);
-      const rgb = colours[0].map((value, channel) => {
-        const colour = value * (1 - floor) + colours[1][channel] * floor;
-        return Math.round(255 * (neutral + (colour - neutral) * grade.strength));
-      });
-      gradient.addColorStop(stop, `rgb(${rgb.join(' ')})`);
-    }
-    context.globalCompositeOperation = operation;
-    context.fillStyle = gradient;
-    context.fillRect(dx, dy, dw, dh);
-  };
-  fill('multiply', grade.multiply, 1);
-  if (grade.lift) fill('screen', grade.lift, 0);
-  // Soft light gives both clips a consistent midtone without flattening bronze folds or window highlights.
-  fill('soft-light', grade.tone, .5);
-  context.globalCompositeOperation = 'source-over';
-}
 // Intro timing, in ms, counted from "I agree".
 const GATE_OUT = 650;
 const LOGO_HOLD = 1700;
 const TRAVEL = 1150;
 
-// Film frames where one clip ends and the next begins (pair lo, lo+1): never blended.
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 // The opening keeps its straight segments exactly as before. From the courtroom reveal on, the map is a monotone cubic through the same points,
@@ -163,10 +125,11 @@ function frameAt(p) {
 }
 const sourceUrl = (set, index) => {
   const name = String(index + 1).padStart(4, '0') + '.webp';
+  if (JOIN_REPAIRS.some(([from, to]) => index >= from && index <= to)) return '/cinematic/join-repair/' + set + '/' + name + '?v=1';
   if (index >= 1383 || (set === 'portrait' && index >= 1374)) return '/cinematic/mission-handoff/' + set + '/' + name + '?v=2';
   if (index >= 858 && index <= 945) return '/cinematic/bank-continuity-v3/' + set + '/' + name + '?v=3';
   if (set === 'portrait') return '/cinematic/motion-portrait/' + name + '?v=2';
-  const patched = (index >= 548 && index <= 580) || (index >= 1188 && index <= 1203) || (index >= 1383 && index <= LAST);
+  const patched = (index >= 548 && index <= 580) || (index >= 1188 && index <= 1195);
   return (patched ? '/cinematic/motion-polish/' : '/cinematic/film20/') + set + '/' + name + (patched ? '?v=2' : '');
 };
 const url = (set, index) => sourceUrl(set, sourceFrame(index));
@@ -455,10 +418,26 @@ export default function Walkthrough() {
     let bitmaps = new Map(), decoding = new Map();
     let requests = new Map();
     let disposed = false, work = 0, lastTick = 0, generation = 0;
-    let target = 0, current = 0, wanted = 0, seekWanted = 0, direction = 1, displayed = -1;
+    // goal: the film frame the scroll asks for. head: where playback is. displayed: the frame on screen. All in film frames.
+    let goal = 0, head = 0, wanted = 0, direction = 1, displayed = -1;
+    let scrolledAt = 0, lastChange = 0, leapSince = 0, pastEnd = false;
     let crop = null, size = [0, 0], dest = [0, 0, 0, 0], budget = 40;
     let trackTop = 0, trackSpan = 1, drawnKey = '', started = false;
-    const written = {};
+    const dip = createDip();
+    const copy = createCopyFade(SCENES.length);
+    copy.set(0);
+    const articles = SCENES.map(([name]) => stage.querySelector('[data-cta-scene="' + name + '"]'));
+    // On phones a smaller stretch of film is kept ready, in memory and on the network.
+    const ahead = () => narrow.matches ? 80 : 130;
+    const hasFailed = (index) => failed.has(index) && (attempts.get(index) || 0) >= 3;
+    // The last frame that can be shown, normally LAST.
+    const terminal = () => { let k = LAST; while (k > 0 && hasFailed(k)) k--; return k; };
+    // Frames between the picture and the scroll position, counting on into the final scene.
+    const behind = () => Math.abs(destination() - displayed) + (pastEnd ? handoff.final?.remaining() ?? 0 : 0);
+    // Smooth-scrolling keys and the scrollbar take a moment to arrive: change the picture once, when they have.
+    const landed = (now) => now - scrolledAt > 90 || now - leapSince > 700;
+    const destination = () => pastEnd || handoff.owner === 'final' ? terminal() : goal;
+    const written = {}, shown = [], corrupt = new Set();
 
     const pending = () => fetching.size;
     const wants = (index) => index % stride === 0 || index === LAST;
@@ -466,31 +445,30 @@ export default function Walkthrough() {
     const write = (name, value) => { if (written[name] !== value) { written[name] = value; stage.style.setProperty(name, value); } };
     const flag = (name, value) => { if (stage.dataset[name] !== value) stage.dataset[name] = value; };
 
-    // Keep compressed frames near the playhead, fetching nearby frames first.
-    // Coarse to fine: every 8th frame near the playhead first, then the gaps, so on a slow link the scrub
-    // still moves through the whole scene (at a lower frame rate) instead of stalling at the last loaded frame.
+    // Compressed frames, in the order they are needed. When the film has ground to cover, every 8th frame on the way comes first,
+    // so on a slow link it keeps moving in small even steps. The gaps are filled in as playback closes on its destination.
     function nextToFetch() {
       if (!started) for (let i = 0; i < 8; i++) { const k = i * stride; if (k <= LAST && !blobs[k] && !fetching.has(k) && !failed.has(k)) return k; }
-      const destination = stride === 2 && seekWanted !== LAST ? Math.floor(seekWanted / 2) * 2 : seekWanted;
-      if (started && Math.abs(destination - wanted) > 24 && !blobs[destination] && !fetching.has(destination) && !failed.has(destination)) return destination;
-      let best = -1, score = 1e9;
-      for (let k = 0; k <= LAST; k++) {
-        if (!wants(k) || blobs[k] || fetching.has(k) || failed.has(k)) continue;
-        const distance = Math.abs(k - wanted);
-        const seekDistance = Math.abs(k - seekWanted);
-        const globalAnchor = k % 32 === 0 || k === LAST;
-        if (distance > 150 && seekDistance > 24 && !globalAnchor && (k % 8 !== 0 || distance > 300)) continue;
-        const d = (k - wanted) * direction;
-        const weight = Math.abs(d) < 18 ? .1 : k % 8 === 0 ? .4 : 1;
-        const priority = distance > 300 && globalAnchor ? 35 + distance / 300 : (d < 0 ? -d * 2 : d) * weight;
-        const value = seekDistance < 24 ? Math.min(priority, 1 + seekDistance * .3) : priority;
-        if (value < score) { score = value; best = k; }
-      }
-      return best;
+      // Nothing here may reach further than the cache keeps (see reach in tick), or frames would be fetched, dropped and fetched again.
+      const missing = (k) => k >= 0 && k <= LAST && wants(k) && !blobs[k] && !fetching.has(k) && !failed.has(k);
+      const end = Math.round(destination()), at = wanted, way = end === at ? direction : Math.sign(end - at), distance = Math.abs(end - at);
+      if (dip.busy) for (let d = 0; d <= 8; d++) { if (missing(end + d)) return end + d; if (missing(end - d)) return end - d; }
+      // Every nth frame from the playhead outwards, on the multiples of n so that earlier downloads are reused.
+      const sweep = (step, from, to, toward) => {
+        for (let k = toward > 0 ? Math.ceil((at + from) / step) * step : Math.floor((at - from) / step) * step; Math.abs(k - at) <= to; k += step * toward) if (missing(k)) return k;
+        return -1;
+      };
+      if (missing(at)) return at;
+      const plan = distance > 48
+        ? [[8, 0, Math.min(distance, 240), way], [4, 0, Math.min(distance, 160), way], [1, 0, 24, way]]
+        : [[1, 0, 24, way], [8, 0, 240, way], [1, 0, 10, -way], [8, 0, 96, -way], [1, 0, ahead(), way], [1, 0, 30, -way]];
+      for (const [step, from, to, toward] of plan) { const k = sweep(step, from, to, toward); if (k >= 0) return k; }
+      if (Math.abs(end - at) <= 240 && missing(LAST) && LAST - at < 240) return LAST;
+      return -1;
     }
     function begin() { started = true; setReady(true); }
     function pump() {
-      if (started && scrollY > trackTop + trackSpan + innerHeight) return;
+      if (started && handoff.owner === 'final' && scrollY > trackTop + trackSpan + innerHeight * 3) return;
       // The first frame travels alone so it lands as early as possible; then several lanes in parallel.
       const lanes = started ? 6 : blobs[0] || (attempts.get(0) || 0) >= 3 ? 4 : 1;
       while (!disposed && pending() < lanes) {
@@ -500,14 +478,16 @@ export default function Walkthrough() {
         const request = new AbortController();
         requests.set(index, request);
         fetching.add(index);
-        fetch(url(set, index), { priority: index < 8 || Math.abs(index - wanted) < 16 || Math.abs(index - seekWanted) < 8 ? 'high' : 'low', credentials: 'same-origin', signal: request.signal })
+        fetch(url(set, index), { priority: index < 8 || Math.abs(index - wanted) < 24 || Math.abs(index - destination()) < 8 ? 'high' : 'low', credentials: 'same-origin', signal: request.signal })
           .then((response) => { if (!response.ok) throw new Error(response.status); return response.blob(); })
           .then((blob) => { if (mine === generation) blobs[index] = blob; })
           .catch((error) => {
             if (mine !== generation || error.name === 'AbortError') return;
             if (debug) console.warn('frame', index, String(error));
-            // Retry a failed frame twice with a short backoff before giving up on it.
-            const tries = (attempts.get(index) || 0) + 1;
+            // Retry a failed frame twice with a short backoff before giving up on it. One the server does not have is given up at once.
+            const gone = /^4(04|10)$/.test(error.message);
+            if (gone) corrupt.add(index);
+            const tries = gone ? 3 : (attempts.get(index) || 0) + 1;
             attempts.set(index, tries);
             failed.add(index);
             if (tries < 3) setTimeout(() => { if (mine === generation) { failed.delete(index); pump(); } }, 700 * tries);
@@ -548,6 +528,9 @@ export default function Walkthrough() {
         .catch((error) => {
           if (disposed || mine !== generation || c !== crop) return;
           if (debug) console.warn('frame decode', index, String(error));
+          // A corrupt image will not get better: never ask for it again, and let playback step over it.
+          attempts.set(index, 3);
+          corrupt.add(index);
           failed.add(index);
           blobs[index] = undefined;
         })
@@ -555,26 +538,25 @@ export default function Walkthrough() {
       decoding.set(index, job);
     }
     function decodeAround() {
-      const ahead = Math.round(budget * .65), behind = budget - ahead;
-      const seekFrame = stride === 2 && seekWanted !== LAST ? Math.floor(seekWanted / 2) * 2 : seekWanted;
-      let queued = 0;
-      // Prepare the destination as well as the current playhead after a large scroll.
-      if (Math.abs(seekFrame - wanted) > 8) decode(seekFrame);
-      for (let step = 0; step <= ahead && decoding.size < 6; step++) {
-        for (const k of step <= behind ? [wanted + direction * step, wanted - direction * step] : [wanted + direction * step]) {
-          if (k >= 0 && k <= LAST && wants(k) && !bitmaps.has(k)) { decode(k); queued++; }
-        }
+      const lanes = narrow.matches ? 4 : 6;
+      const end = Math.round(destination()), distance = Math.abs(end - wanted);
+      const way = distance ? Math.sign(end - wanted) : direction;
+      const line = [];
+      if (dip.busy) for (let d = 0; d <= 4; d++) line.push(end + d * way, end - d * way);
+      line.push(wanted);
+      // Racing to catch up shows about every sixth frame, so decode every fourth and spend the time further ahead.
+      if (distance > 40) for (let k = way > 0 ? Math.ceil((wanted + 1) / 4) * 4 : Math.floor((wanted - 1) / 4) * 4, n = 0; n < 12 && (end - k) * way >= 0; k += 4 * way, n++) line.push(k);
+      const front = Math.min(Math.round(budget * .6), budget - 6), back = Math.min(8, budget - front - 2);
+      for (let d = 1; d <= front; d++) { line.push(wanted + d * way); if (d <= back) line.push(wanted - d * way); }
+      // The last frames settle onto LAST, so it has to be there with them.
+      if (LAST - wanted < 24) line.splice(1, 0, LAST);
+      const keep = new Set([displayed]);
+      for (const k of line) {
+        if (k < 0 || k > LAST) continue;
+        if (keep.size < budget) keep.add(k); else break;
+        if (decoding.size < lanes) decode(k);
       }
-      if (bitmaps.size > budget) {
-        const far = [...bitmaps.keys()].sort((a, b) => Math.abs(b - wanted) - Math.abs(a - wanted));
-        for (const k of far) {
-          if (bitmaps.size <= budget) break;
-          if (k === displayed || k === seekFrame) continue;
-          bitmaps.get(k).bitmap.close();
-          bitmaps.delete(k);
-        }
-      }
-      return queued;
+      if (bitmaps.size > budget) for (const k of [...bitmaps.keys()]) if (!keep.has(k)) { bitmaps.get(k).bitmap.close(); bitmaps.delete(k); }
     }
 
     let joinCanvas = null, joinKey = '';
@@ -594,8 +576,7 @@ export default function Walkthrough() {
         context.fillRect(dx, dy, dw, dh);
         context.globalCompositeOperation = 'source-over';
       }
-      gradeFirmFrame(context, sourceFrame(index), SOURCE[set][1], y, h, dest);
-      gradeMissionOutgoing(context, sourceFrame(index), SOURCE[set][1], y, h, dest);
+      gradeMissionOutgoing(context, sourceFrame(index), dest);
       // Finish with a short matched-frame blend after the camera has been aligned.
       // Keep it to three frames so the walk continues and no second silhouette lingers.
       const endpoint = index >= LAST - 3 && index < LAST ? bitmaps.get(LAST) : null;
@@ -611,7 +592,6 @@ export default function Walkthrough() {
           const target = endpoint.bitmap, rect = endpoint.rect;
           const scaleX = target.width / rect.w, scaleY = target.height / rect.h;
           joinContext.drawImage(target, (crop.x - rect.x) * scaleX, (crop.y - rect.y) * scaleY, crop.w * scaleX, crop.h * scaleY, dx, dy, dw, dh);
-          gradeMissionOutgoing(joinContext, LAST, SOURCE[set][1], crop.y, crop.h, dest);
           joinKey = key;
         }
         context.globalAlpha = [0.15, 0.35, 0.65][index - (LAST - 3)];
@@ -653,121 +633,128 @@ export default function Walkthrough() {
       }
       const box = track.getBoundingClientRect();
       trackTop = box.top + scrollY;
-      trackSpan = Math.max(1, track.offsetHeight - innerHeight);
+      // The section is eight screens longer than the film, so this stage stays put behind the final scene (see .timeline).
+      trackSpan = Math.max(1, track.offsetHeight - stage.offsetHeight * 9);
       onScroll();
     }
     function onScroll() {
-      target = clamp01((scrollY - trackTop) / trackSpan);
-      const nextSeek = Math.round(frameAt(target));
-      if (started && Math.abs(nextSeek - seekWanted) > 72) {
-        direction = nextSeek > seekWanted ? 1 : -1;
-        current = target;
-        wanted = nextSeek;
-        for (const [index, request] of requests) if (Math.abs(index - nextSeek) > 48) request.abort();
-      }
-      seekWanted = nextSeek;
+      const past = scrollY - trackTop - trackSpan;
+      pastEnd = past >= 0;
+      goal = frameAt(clamp01(1 + past / trackSpan));
+      scrolledAt = performance.now();
+      // Drop downloads that are neither on the way nor near either end of it. The margin covers everything nextToFetch asks for in
+      // either direction; a tighter one would cancel and re-request the same frame on every scroll event.
+      const end = destination(), low = Math.min(head, end) - 260, high = Math.max(head, end) + 260;
+      if (started && !dip.busy) for (const [index, request] of requests) if (index >= 8 && (index < low || index > high)) request.abort();
       schedule();
     }
 
+    function blackout() { context.fillStyle = '#080706'; context.fillRect(0, 0, surface.width, surface.height); drawnKey = ''; }
+
     function tick(now) {
       work = 0;
-      const dt = Math.min(.05, (now - (lastTick || now - 16)) / 1000); lastTick = now;
-      const delta = target - current;
-      // Critically damped follow: quick to start, no overshoot, settles in about a quarter of a second.
-      current = Math.abs(delta) < .00015 ? target : current + delta * (1 - Math.exp(-dt * (target > .985 ? 28 : target > .90 ? 19 : 11)));
-      if (Math.abs(delta) > .00015) direction = delta < 0 ? -1 : 1;
-      const frame = frameAt(current);
-      wanted = Math.min(LAST, Math.max(0, Math.round(frame)));
+      const dt = Math.min(.05, Math.max(.001, (now - (lastTick || now - 16)) / 1000)); lastTick = now;
+      if (handoff.owner === 'final') {
+        // Out of sight. Keep the last frame, and stay warm only while the visitor is close enough to come back.
+        lastTick = 0;
+        const last = head = wanted = terminal();
+        if (drawnKey === '' && crop && bitmaps.has(last)) { paint(bitmaps.get(last), 1, last); displayed = last; drawnKey = 'parked'; }
+        if (scrollY > trackTop + trackSpan + innerHeight * 3) { for (const [k, entry] of bitmaps) if (k !== displayed) { entry.bitmap.close(); bitmaps.delete(k); } }
+        else { direction = -1; pump(); decodeAround(); }
+        return;
+      }
+      const end = destination();
+      // A leap, or too far behind with nothing arriving: go to where the visitor is instead of playing everything between.
+      if (displayed >= 0 && !dip.busy && (behind() > LEAP || (Math.abs(end - displayed) > 120 && displayed !== wanted && now - lastChange > 900))) { dip.request(); leapSince = now; }
+      if (dip.state === 'wait' && dip.shade === 0 && behind() < 72) dip.cancel();
+      if (dip.update(dt, dip.busy && landed(now) && nearestTo(bitmaps, end, now - leapSince) >= 0)) {
+        blackout();
+        head = end; displayed = -1;
+        copy.set(-1);
+        if (pastEnd) { displayed = terminal(); dip.settle(); handoff.give('final', true); schedule(); return; }
+      } else if (displayed < 0) head = end;
+      else if (dip.state !== 'down') head = advance({ head, goal: end, displayed, dt, isFailed: hasFailed });
+      if (Math.abs(end - head) > .02) direction = end < head ? -1 : 1;
+      wanted = Math.min(LAST, Math.max(0, Math.round(head)));
 
-      // The opening layers keep their original timings: q is scroll progress on the old 560svh scale.
-      const q = Math.min(1, current * K);
+      // The opening push-in: a small zoom over the first forty frames.
+      const q = Math.min(66, head) / 66 * .28;
       const push = smooth(0, .05, q) * (1 - smooth(.08, .17, q));
       const zoom = 1 + .06 * push;
 
-      // Copy follows the frame actually presented. A shared handoff keeps copy visible through each doorway.
-      if (scrollY > trackTop + trackSpan + innerHeight) {
-        for (const [i, entry] of bitmaps) if (i !== displayed) { entry.bitmap.close(); bitmaps.delete(i); }
-        return;
-      }
       pump();
       decodeAround();
 
-      // Draw the wanted frame, or the nearest decoded one while it arrives. No blending between frames.
-      // While the wanted frame is still decoding, step to the closest decoded frame between the one on screen
-      // and the wanted one, never past it. Jumping ahead and then back again is what reads as flicker.
-      let best = -1;
-      if (bitmaps.has(wanted)) best = wanted;
-      else if (displayed >= 0 && bitmaps.has(displayed)) {
-        best = displayed;
-        const lo = Math.min(displayed, wanted), hi = Math.max(displayed, wanted);
-        for (const k of bitmaps.keys()) if (k > lo && k < hi && Math.abs(k - wanted) < Math.abs(best - wanted)) best = k;
-      } else {
-        let gap = 1e9;
-        for (const k of bitmaps.keys()) { const d = Math.abs(k - wanted); if (d < gap) { gap = d; best = k; } }
-      }
-      if (best >= 0 && crop) {
+      const best = pickFrame(bitmaps, displayed, wanted);
+      if (best >= 0 && crop && bitmaps.has(best)) {
         const joinReady = best >= LAST - 3 && best < LAST && bitmaps.has(LAST);
-        const key = best + ':' + zoom.toFixed(4) + ':' + crop.key + ':' + joinReady;
+        const key = best + ':' + zoom.toFixed(4) + ':' + crop.key + ':' + joinReady + ':' + dip.shade.toFixed(2);
         if (key !== drawnKey) {
           const t = debug ? performance.now() : 0;
           paint(bitmaps.get(best), zoom, best);
+          if (dip.shade > 0) { context.fillStyle = 'rgb(8 7 6 / ' + dip.shade.toFixed(3) + ')'; context.fillRect(0, 0, surface.width, surface.height); }
           write('--film-ready', '1');
+          if (best !== displayed) lastChange = now;
           drawnKey = key; displayed = best;
           if (debug) {
             const gap = Math.abs(best - wanted);
-            if (stats.log) stats.log.push([Math.round(now), wanted, best, bitmaps.size, decoding.size, blobs.filter(Boolean).length]);
             stats.draws++; stats.drawMs += performance.now() - t; stats.gapSum += gap; stats.maxGap = Math.max(stats.maxGap, gap); if (gap > stride) stats.misses++;
           }
         }
       }
+      if (displayed === wanted) lastChange = now;
+
+      // Copy, labels and door light all follow the frame on screen, not the scroll position.
       const presented = sourceFrame(displayed >= 0 ? displayed : wanted);
-      flag("frame", String(presented + 1));
-      flag("requestedFrame", String(sourceFrame(wanted) + 1));
-      const points = [
-        ['hero', 0], ['mid', 76], ['court', 240], ['arb', 416],
-        ['prop', 572], ['bank', 700], ['corp', 835], ['fam', 974],
-        ['firm', 1145], ['mis', 1326],
-      ];
-      const activeIndex = points.findLastIndex(([, start]) => presented >= start);
-      const paused = Math.abs(target - current) <= .00015;
-      for (let i = 0; i < points.length; i++) {
-        const [name, from] = points[i];
-        const to = points[i + 1]?.[1] ?? LAST + 24;
-        const enter = i === 0 ? 1 : smooth(from - 12, from + 12, presented);
-        const leave = i === points.length - 1 ? 1 : 1 - smooth(to - 12, to + 12, presented);
-        // Keep one readable block through a scene handoff. The new block arrives on its own anchor.
-        let opacity = i === activeIndex ? (paused ? 1 : Math.max(.78, enter * leave)) : 0;
-        let copyShift = paused ? 0 : (1 - enter) * 14 - (1 - leave) * 14;
-        // Allow the Firm copy to leave with the door, then reveal Mission as the rotunda comes into view.
-        if (presented >= 1312 && presented <= 1341) {
-          if (name === 'firm') {
-            opacity = 1 - smooth(1312, 1325, presented);
-            copyShift = -14 * (1 - opacity);
-          } else if (name === 'mis') {
-            opacity = smooth(1327, 1341, presented);
-            copyShift = 14 * (1 - opacity);
-          }
-        }
-        write('--' + name, enter.toFixed(3));
-        write('--' + name + '-out', leave.toFixed(3));
-        flag(name, opacity > .015 ? 'on' : 'off');
-        const article = stage.querySelector('[data-cta-scene="' + name + '"]');
-        if (article) {
-          article.style.setProperty('--copy-v', opacity.toFixed(3));
-          article.style.setProperty('--copy-shift', copyShift.toFixed(2) + 'px');
-          article.inert = opacity <= .58;
-          article.setAttribute('aria-hidden', opacity <= .015 ? 'true' : 'false');
-        }
-      }
+      flag('frame', String(presented + 1));
+      flag('requestedFrame', String(sourceFrame(wanted) + 1));
+      let active = SCENES.length - 1;
+      while (active > 0 && presented < SCENES[active][1]) active--;
+      const racing = Math.abs(end - head) > 240;
+      const fading = copy.update(dip.shade > 0 || dip.state === 'down' ? -1 : active, dt, !racing);
+      showCopy();
       write('--cta-frame', displayed >= 0 ? '1' : '0');
       let glow = 0;
       for (const d of DOORS) glow = Math.max(glow, 1 - Math.abs(presented - d) / 24);
-      write('--glow', Math.max(0, glow).toFixed(3));
-      for (let i = 8; i < blobs.length; i++) {
-        if (blobs[i] && Math.abs(i - wanted) > 360 && i !== LAST && i % 32 !== 0) blobs[i] = undefined;
-      }
-      if (Math.abs(target - current) > .00015) schedule(); else lastTick = 0;
+      write('--glow', Math.max(0, glow).toFixed(2));
+
+      const reach = narrow.matches ? 250 : 340;
+      for (let i = 8; i < blobs.length; i++) if (blobs[i] && Math.abs(i - wanted) > reach && Math.abs(i - end) > 24) blobs[i] = undefined;
+
+      if (pastEnd && !dip.busy && atEnd() && (!handoff.final || handoff.final.atStart())) { copy.set(SCENES.length - 1); showCopy(); handoff.give('final'); return; }
+      if (pastEnd) handoff.final?.wake();
+      if (head !== end || fading || dip.busy || (displayed !== wanted && !hasFailed(wanted))) schedule(); else lastTick = 0;
     }
+    function showCopy() {
+      for (let i = 0; i < SCENES.length; i++) {
+        const v = copy.values[i], article = articles[i], text = v.toFixed(3);
+        if (shown[i] === text || !article) continue;
+        const arriving = shown[i] === undefined || Number(shown[i]) < v;
+        shown[i] = text;
+        flag(SCENES[i][0], v > 0 ? 'on' : 'off');
+        article.style.setProperty('--copy-v', text);
+        article.style.setProperty('--copy-shift', ((1 - v) * (arriving ? 12 : -8)).toFixed(1) + 'px');
+        article.inert = v < .6;
+        article.setAttribute('aria-hidden', v > 0 ? 'false' : 'true');
+      }
+    }
+    const atEnd = () => displayed === terminal() && drawnKey !== '';
+    handoff.owner = 'walk';
+    handoff.walkthrough = {
+      atEnd,
+      remaining: () => LAST - goal,
+      take(dark) {
+        // Back from the final scene. After a leap the screen is dark and playback resumes wherever the scroll now is.
+        stage.inert = false;
+        if (dark) { blackout(); displayed = -1; copy.set(-1); showCopy(); dip.arrive(); leapSince = performance.now(); }
+        else head = wanted = displayed;
+        lastTick = 0;
+        schedule();
+      },
+      wake() { if (handoff.owner === 'final') stage.inert = true; schedule(); },
+    };
+    // Frames given up on while the connection was down are worth another try once it is back.
+    const onOnline = () => { for (const k of [...failed]) if (!corrupt.has(k)) { failed.delete(k); attempts.delete(k); } schedule(); };
 
     function switchSet() {
       generation++;
@@ -775,6 +762,7 @@ export default function Walkthrough() {
       requests = new Map();
       set = setFor();
       for (const entry of bitmaps.values()) entry.bitmap.close();
+      corrupt.clear();
       blobs = []; fetching = new Set(); failed = new Set(); attempts = new Map(); bitmaps = new Map(); decoding = new Map();
       crop = null;
       measure();
@@ -784,10 +772,11 @@ export default function Walkthrough() {
     let resizeTimer = 0;
     const onResize = () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => setFor() !== set ? switchSet() : measure(), 120); };
     measure();
-    current = target;
+    head = destination();
     pump();
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize);
+    window.addEventListener('online', onOnline);
     narrow.addEventListener('change', onResize);
     return () => {
       disposed = true;
@@ -798,6 +787,10 @@ export default function Walkthrough() {
       for (const entry of bitmaps.values()) entry.bitmap.close();
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
+      window.removeEventListener('online', onOnline);
+      stage.inert = false;
+      handoff.walkthrough = null;
+      handoff.final?.wake();
       narrow.removeEventListener('change', onResize);
     };
   }, [checked, reduced]);
